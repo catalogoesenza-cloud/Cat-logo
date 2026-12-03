@@ -1,0 +1,759 @@
+package com.example.ui.state
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.example.data.model.CartItem
+import com.example.data.model.CatalogSortOption
+import com.example.data.model.DailyFinancePoint
+import com.example.data.model.ExpenseRecord
+import com.example.data.model.GenderCategory
+import com.example.data.model.OrderRecord
+import com.example.data.model.Product
+import com.example.data.model.ProductUniverse
+import com.example.data.model.StoreConfig
+import com.example.data.model.TrainingGoal
+import com.example.data.repository.EsenzaRepository
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.roundToLong
+import kotlin.math.sin
+
+enum class AppTab(val label: String) {
+    HOME("Inicio"),
+    CATALOG("Catálogo"),
+    TRAINING("Entreno"),
+    ORDERS("Pedidos"),
+}
+
+enum class AdminTab(val label: String) {
+    STORE("Tienda"),
+    CATALOG("Catálogo"),
+    FINANCE("Finanzas"),
+}
+
+data class CountdownParts(
+    val days: Int = 7,
+    val hours: Int = 0,
+    val minutes: Int = 0,
+    val seconds: Int = 0,
+)
+
+data class FinanceSummary(
+    val totalIncomeCop: Long = 0L,
+    val totalExpenseCop: Long = 0L,
+    val netProfitCop: Long = 0L,
+    val marginPercent: Float = 0f,
+    val totalOrdersCount: Int = 46,
+    val averageTicketCop: Long = 0L,
+    val chartPoints: List<DailyFinancePoint> = emptyList(),
+)
+
+data class EsenzaUiState(
+    val currentTab: AppTab = AppTab.HOME,
+    val storeConfig: StoreConfig = StoreConfig(),
+    val countdown: CountdownParts = CountdownParts(),
+    val products: List<Product> = emptyList(),
+    val searchQuery: String = "",
+    val selectedUniverse: ProductUniverse? = null,
+    val favoritesOnly: Boolean = false,
+    val availableOnly: Boolean = false,
+    val sortOption: CatalogSortOption = CatalogSortOption.FEATURED,
+    val selectedGender: GenderCategory = GenderCategory.ALL,
+    val selectedTrainingGoal: TrainingGoal = TrainingGoal.MUSCLE,
+    val selectedProduct: Product? = null,
+    val cartItems: List<CartItem> = emptyList(),
+    val promoCode: String = "",
+    val promoDiscountPercent: Int = 0,
+    val promoFeedback: String? = null,
+    val isCartOpen: Boolean = false,
+    val isCheckoutOpen: Boolean = false,
+    val isAuthPromptOpen: Boolean = false,
+    val authPromptReason: String = "",
+    val pendingCheckoutAfterAuth: Boolean = false,
+    val lastPlacedOrder: OrderRecord? = null,
+    val orders: List<OrderRecord> = emptyList(),
+    val expenses: List<ExpenseRecord> = emptyList(),
+    val financeSummary: FinanceSummary = FinanceSummary(),
+    val isAdminOpen: Boolean = false,
+    val isAdminUnlocked: Boolean = false,
+    val adminTab: AdminTab = AdminTab.STORE,
+    val adminPinError: String? = null,
+    val toastMessage: String? = null,
+) {
+    val cartCount: Int
+        get() = cartItems.sumOf { it.quantity }
+
+    val cartSubtotalCop: Long
+        get() = cartItems.sumOf { it.lineTotalCop }
+
+    val cartDiscountCop: Long
+        get() {
+            if (promoDiscountPercent <= 0) return 0L
+            return (cartSubtotalCop * promoDiscountPercent) / 100L
+        }
+
+    val cartAfterDiscountCop: Long
+        get() = max(0L, cartSubtotalCop - cartDiscountCop)
+
+    val hasFreeShipping: Boolean
+        get() = cartSubtotalCop >= storeConfig.freeShippingThresholdCop && cartItems.isNotEmpty()
+
+    val amountToFreeShippingCop: Long
+        get() = max(0L, storeConfig.freeShippingThresholdCop - cartSubtotalCop)
+
+    val shippingProgress: Float
+        get() = if (storeConfig.freeShippingThresholdCop <= 0L) 1f
+        else (cartSubtotalCop.toFloat() / storeConfig.freeShippingThresholdCop.toFloat()).coerceIn(0f, 1f)
+
+    val cartShippingCop: Long
+        get() = if (cartItems.isEmpty() || hasFreeShipping) 0L else 14_000L
+
+    val cartFinalTotalCop: Long
+        get() = cartAfterDiscountCop + cartShippingCop
+
+    val filteredProducts: List<Product>
+        get() {
+            val base = products.filter { product ->
+                val matchesUniverse = selectedUniverse == null || product.universe == selectedUniverse
+                val matchesFav = !favoritesOnly || product.isFavorite
+                val matchesAvail = !availableOnly || product.isAvailable
+                val matchesGender = selectedUniverse != ProductUniverse.FRAGRANCE ||
+                    selectedGender == GenderCategory.ALL ||
+                    product.gender == selectedGender
+                val q = searchQuery.trim().lowercase()
+                val matchesSearch = q.isEmpty() ||
+                    product.name.lowercase().contains(q) ||
+                    product.inspiredBy.lowercase().contains(q) ||
+                    product.categoryLabel.lowercase().contains(q) ||
+                    product.description.lowercase().contains(q)
+                matchesUniverse && matchesFav && matchesAvail && matchesGender && matchesSearch
+            }
+            return when (sortOption) {
+                CatalogSortOption.FEATURED -> base
+                CatalogSortOption.PRICE_LOW -> base.sortedBy { it.minPriceCop }
+                CatalogSortOption.PRICE_HIGH -> base.sortedByDescending { it.minPriceCop }
+                CatalogSortOption.TOP_RATED -> base.sortedWith(
+                    compareByDescending<Product> { it.rating }.thenByDescending { it.reviewCount }
+                )
+            }
+        }
+}
+
+private data class LocalTransientState(
+    val currentTab: AppTab = AppTab.HOME,
+    val searchQuery: String = "",
+    val selectedUniverse: ProductUniverse? = null,
+    val favoritesOnly: Boolean = false,
+    val availableOnly: Boolean = false,
+    val sortOption: CatalogSortOption = CatalogSortOption.FEATURED,
+    val selectedGender: GenderCategory = GenderCategory.ALL,
+    val selectedTrainingGoal: TrainingGoal = TrainingGoal.MUSCLE,
+    val selectedProductId: String? = null,
+    val promoCode: String = "",
+    val promoDiscountPercent: Int = 0,
+    val promoFeedback: String? = null,
+    val isCartOpen: Boolean = false,
+    val isCheckoutOpen: Boolean = false,
+    val isAuthPromptOpen: Boolean = false,
+    val authPromptReason: String = "",
+    val pendingCheckoutAfterAuth: Boolean = false,
+    val lastPlacedOrder: OrderRecord? = null,
+    val isAdminOpen: Boolean = false,
+    val isAdminUnlocked: Boolean = false,
+    val adminTab: AdminTab = AdminTab.STORE,
+    val adminPinError: String? = null,
+    val toastMessage: String? = null,
+)
+
+class EsenzaViewModel(
+    private val repository: EsenzaRepository,
+) : ViewModel() {
+
+    private val localState = MutableStateFlow(LocalTransientState())
+
+    private val tickerFlow = flow {
+        while (true) {
+            emit(System.currentTimeMillis())
+            delay(1000L)
+        }
+    }
+
+    init {
+        viewModelScope.launch {
+            repository.initializeDefaults()
+        }
+    }
+
+    private val coreDataFlow = combine(
+        repository.storeConfig,
+        repository.catalogProducts,
+        repository.cartItems,
+        repository.orders,
+        repository.expenses,
+    ) { config, products, cart, orders, expenses ->
+        CoreDataBundle(config, products, cart, orders, expenses)
+    }
+
+    val uiState: StateFlow<EsenzaUiState> = combine(
+        coreDataFlow,
+        localState,
+        tickerFlow,
+    ) { core, local, nowMillis ->
+        val config = core.config
+        val endMillis = if (config.offerEndEpochMillis > 0L) config.offerEndEpochMillis else nowMillis + 7 * 86_400_000L
+        val remaining = max(0L, endMillis - nowMillis)
+        val days = (remaining / 86_400_000L).toInt()
+        val hours = ((remaining % 86_400_000L) / 3_600_000L).toInt()
+        val minutes = ((remaining % 3_600_000L) / 60_000L).toInt()
+        val seconds = ((remaining % 60_000L) / 1_000L).toInt()
+
+        val selectedProd = local.selectedProductId?.let { id -> core.products.find { it.id == id } }
+        val finance = computeFinanceSummary(core.expenses, core.orders)
+
+        EsenzaUiState(
+            currentTab = local.currentTab,
+            storeConfig = config,
+            countdown = CountdownParts(days, hours, minutes, seconds),
+            products = core.products,
+            searchQuery = local.searchQuery,
+            selectedUniverse = local.selectedUniverse,
+            favoritesOnly = local.favoritesOnly,
+            availableOnly = local.availableOnly,
+            sortOption = local.sortOption,
+            selectedGender = local.selectedGender,
+            selectedTrainingGoal = local.selectedTrainingGoal,
+            selectedProduct = selectedProd,
+            cartItems = core.cart,
+            promoCode = local.promoCode,
+            promoDiscountPercent = local.promoDiscountPercent,
+            promoFeedback = local.promoFeedback,
+            isCartOpen = local.isCartOpen,
+            isCheckoutOpen = local.isCheckoutOpen,
+            isAuthPromptOpen = local.isAuthPromptOpen,
+            authPromptReason = local.authPromptReason,
+            pendingCheckoutAfterAuth = local.pendingCheckoutAfterAuth,
+            lastPlacedOrder = local.lastPlacedOrder,
+            orders = core.orders,
+            expenses = core.expenses,
+            financeSummary = finance,
+            isAdminOpen = local.isAdminOpen,
+            isAdminUnlocked = local.isAdminUnlocked,
+            adminTab = local.adminTab,
+            adminPinError = local.adminPinError,
+            toastMessage = local.toastMessage,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = EsenzaUiState(),
+    )
+
+    private fun computeFinanceSummary(
+        expenses: List<ExpenseRecord>,
+        orders: List<OrderRecord>,
+    ): FinanceSummary {
+        val baseDailyIncomes = List(14) { i ->
+            ((180.0 + (sin(i * 1.7) * 0.5 + 0.5) * 420.0) * 1000.0).roundToLong()
+        }.toMutableList()
+
+        // Add live placed orders to today's bar (day 14)
+        val liveOrderRevenue = orders.sumOf { it.totalCop }
+        baseDailyIncomes[13] = baseDailyIncomes[13] + liveOrderRevenue
+
+        val totalExpense = expenses.sumOf { it.amountCop }
+        val weights = List(14) { i -> 0.6 + (cos(i * 1.3) * 0.5 + 0.5) }
+        val weightSum = weights.sum().coerceAtLeast(1.0)
+        val dailyExpenses = weights.map { w -> (totalExpense * w / weightSum).roundToLong() }
+
+        val totalIncome = baseDailyIncomes.sum()
+        val netProfit = totalIncome - totalExpense
+        val margin = if (totalIncome > 0L) (netProfit.toFloat() / totalIncome.toFloat()) * 100f else 0f
+        val totalOrders = 46 + orders.size
+        val avgTicket = if (totalOrders > 0) totalIncome / totalOrders else 0L
+
+        val points = (0 until 14).map { idx ->
+            DailyFinancePoint(
+                dayIndex = idx,
+                label = if (idx == 13) "Hoy" else "D-${13 - idx}",
+                incomeCop = baseDailyIncomes[idx],
+                expenseCop = dailyExpenses[idx],
+            )
+        }
+
+        return FinanceSummary(
+            totalIncomeCop = totalIncome,
+            totalExpenseCop = totalExpense,
+            netProfitCop = netProfit,
+            marginPercent = margin,
+            totalOrdersCount = totalOrders,
+            averageTicketCop = avgTicket,
+            chartPoints = points,
+        )
+    }
+
+    fun selectTab(tab: AppTab) {
+        localState.update { it.copy(currentTab = tab) }
+    }
+
+    fun openCatalogForUniverse(universe: ProductUniverse?) {
+        localState.update {
+            it.copy(
+                currentTab = AppTab.CATALOG,
+                selectedUniverse = universe,
+                favoritesOnly = false,
+            )
+        }
+    }
+
+    fun updateSearchQuery(query: String) {
+        localState.update { it.copy(searchQuery = query) }
+    }
+
+    fun selectUniverseFilter(universe: ProductUniverse?, favoritesOnly: Boolean = false) {
+        localState.update {
+            it.copy(
+                selectedUniverse = universe,
+                favoritesOnly = favoritesOnly,
+                selectedGender = if (universe == ProductUniverse.FRAGRANCE) it.selectedGender else GenderCategory.ALL,
+            )
+        }
+    }
+
+    fun selectGenderFilter(gender: GenderCategory) {
+        localState.update { it.copy(selectedGender = gender) }
+    }
+
+    fun selectSortOption(option: CatalogSortOption) {
+        localState.update { it.copy(sortOption = option) }
+    }
+
+    fun toggleAvailableOnly() {
+        localState.update { it.copy(availableOnly = !it.availableOnly) }
+    }
+
+    fun selectTrainingGoal(goal: TrainingGoal) {
+        localState.update { it.copy(selectedTrainingGoal = goal) }
+    }
+
+    fun openProductDetail(product: Product) {
+        localState.update { it.copy(selectedProductId = product.id) }
+    }
+
+    fun closeProductDetail() {
+        localState.update { it.copy(selectedProductId = null) }
+    }
+
+    fun toggleFavorite(productId: String) {
+        viewModelScope.launch {
+            repository.toggleFavorite(productId)
+        }
+    }
+
+    fun addToCart(product: Product, variantLabel: String, unitPriceCop: Long, quantity: Int = 1) {
+        if (!product.isAvailable) {
+            showToast("Producto temporalmente agotado")
+            return
+        }
+        viewModelScope.launch {
+            repository.addToCart(product, variantLabel, unitPriceCop, quantity)
+            showToast("✓ ${product.name} ($variantLabel) añadido al carrito")
+        }
+    }
+
+    fun addRecommendedStack(goal: TrainingGoal) {
+        val products = uiState.value.products
+        val plan = products.find { it.id == goal.recommendedPlanId }
+        val sup = products.find { it.id == goal.recommendedSupplementId }
+        val frag = products.find { it.id == goal.recommendedFragranceId }
+        viewModelScope.launch {
+            plan?.let { repository.addToCart(it, "Programa", it.basePriceCop, 1) }
+            sup?.let { repository.addToCart(it, it.categoryLabel.substringBefore(" ·"), it.basePriceCop, 1) }
+            frag?.let {
+                val opt = it.sizes.getOrNull(1) ?: it.sizes.firstOrNull()
+                if (opt != null) repository.addToCart(it, opt.label, opt.priceCop, 1)
+            }
+            showToast("✓ Stack ${goal.title} añadido al carrito")
+        }
+    }
+
+    fun buyNow(
+        product: Product,
+        variantLabel: String,
+        unitPriceCop: Long,
+        quantity: Int = 1,
+        isAuthenticated: Boolean,
+    ) {
+        if (!product.isAvailable) {
+            showToast("Producto temporalmente agotado")
+            return
+        }
+        viewModelScope.launch {
+            repository.addToCart(product, variantLabel, unitPriceCop, quantity)
+            localState.update { it.copy(selectedProductId = null) }
+            if (isAuthenticated) {
+                localState.update { it.copy(isCheckoutOpen = true, isCartOpen = false) }
+            } else {
+                localState.update {
+                    it.copy(
+                        isAuthPromptOpen = true,
+                        pendingCheckoutAfterAuth = true,
+                        authPromptReason = "Inicia sesión con Google para confirmar tu pedido.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun updateCartQuantity(itemId: Long, quantity: Int) {
+        viewModelScope.launch {
+            repository.updateCartQuantity(itemId, quantity)
+        }
+    }
+
+    fun removeCartItem(itemId: Long) {
+        viewModelScope.launch {
+            repository.removeCartItem(itemId)
+        }
+    }
+
+    fun clearCart() {
+        viewModelScope.launch {
+            repository.clearCart()
+            localState.update {
+                it.copy(promoCode = "", promoDiscountPercent = 0, promoFeedback = null)
+            }
+            showToast("Carrito vaciado")
+        }
+    }
+
+    fun applyPromoCode(rawCode: String) {
+        val code = rawCode.trim().uppercase()
+        val offerDiscount = uiState.value.storeConfig.discountPercent
+        when (code) {
+            "" -> localState.update {
+                it.copy(promoCode = "", promoDiscountPercent = 0, promoFeedback = null)
+            }
+            "ESENZA10" -> localState.update {
+                it.copy(
+                    promoCode = code,
+                    promoDiscountPercent = 10,
+                    promoFeedback = "Código ESENZA10 aplicado (-10%)",
+                )
+            }
+            "ESENZA20", "VIP", "OFERTA" -> localState.update {
+                it.copy(
+                    promoCode = code,
+                    promoDiscountPercent = offerDiscount,
+                    promoFeedback = "Descuento VIP aplicado (-$offerDiscount%)",
+                )
+            }
+            else -> localState.update {
+                it.copy(
+                    promoCode = code,
+                    promoDiscountPercent = 0,
+                    promoFeedback = "Código inválido. Prueba ESENZA10 o ESENZA20",
+                )
+            }
+        }
+    }
+
+    fun setCartOpen(open: Boolean) {
+        localState.update { it.copy(isCartOpen = open) }
+    }
+
+    fun requestCheckout(isAuthenticated: Boolean) {
+        if (uiState.value.cartItems.isEmpty()) {
+            showToast("Agrega productos antes de finalizar compra")
+            return
+        }
+        if (isAuthenticated) {
+            setCheckoutOpen(true)
+        } else {
+            localState.update {
+                it.copy(
+                    isCartOpen = false,
+                    isAuthPromptOpen = true,
+                    pendingCheckoutAfterAuth = true,
+                    authPromptReason = "Inicia sesión con Google para realizar tu pedido y hacer seguimiento.",
+                )
+            }
+        }
+    }
+
+    fun openAuthPrompt(reason: String = "Inicia sesión para guardar tus pedidos y agilizar tus compras.") {
+        localState.update {
+            it.copy(
+                isAuthPromptOpen = true,
+                pendingCheckoutAfterAuth = false,
+                authPromptReason = reason,
+            )
+        }
+    }
+
+    fun dismissAuthPrompt() {
+        localState.update {
+            it.copy(
+                isAuthPromptOpen = false,
+                pendingCheckoutAfterAuth = false,
+            )
+        }
+    }
+
+    fun onAuthSuccessCompleted() {
+        val current = localState.value
+        val hasItems = uiState.value.cartItems.isNotEmpty()
+        if (current.pendingCheckoutAfterAuth && hasItems) {
+            localState.update {
+                it.copy(
+                    isAuthPromptOpen = false,
+                    pendingCheckoutAfterAuth = false,
+                    isCheckoutOpen = true,
+                )
+            }
+            showToast("✓ Sesión iniciada · Confirma tu pedido")
+        } else {
+            localState.update {
+                it.copy(
+                    isAuthPromptOpen = false,
+                    pendingCheckoutAfterAuth = false,
+                )
+            }
+            showToast("✓ Sesión iniciada en ESENZA")
+        }
+    }
+
+    fun setCheckoutOpen(open: Boolean) {
+        localState.update {
+            it.copy(
+                isCheckoutOpen = open,
+                isCartOpen = if (open) false else it.isCartOpen,
+                lastPlacedOrder = if (!open) null else it.lastPlacedOrder,
+            )
+        }
+    }
+
+    fun submitOrder(
+        customerName: String,
+        customerPhone: String,
+        city: String,
+        address: String,
+        paymentMethod: String,
+    ) {
+        val state = uiState.value
+        if (state.cartItems.isEmpty()) return
+        viewModelScope.launch {
+            val id = repository.placeOrder(
+                customerName = customerName.trim(),
+                customerPhone = customerPhone.trim(),
+                city = city.trim(),
+                address = address.trim(),
+                paymentMethod = paymentMethod,
+                items = state.cartItems,
+                subtotalCop = state.cartSubtotalCop,
+                discountCop = state.cartDiscountCop,
+                shippingCop = state.cartShippingCop,
+                totalCop = state.cartFinalTotalCop,
+            )
+            val confirmed = OrderRecord(
+                id = id,
+                customerName = customerName.trim(),
+                customerPhone = customerPhone.trim(),
+                city = city.trim(),
+                address = address.trim(),
+                paymentMethod = paymentMethod,
+                itemsSummary = state.cartItems.joinToString(" · ") {
+                    "${it.productName} (${it.variantLabel} ×${it.quantity})"
+                },
+                subtotalCop = state.cartSubtotalCop,
+                discountCop = state.cartDiscountCop,
+                shippingCop = state.cartShippingCop,
+                totalCop = state.cartFinalTotalCop,
+                createdAtMillis = System.currentTimeMillis(),
+                status = "Confirmado",
+            )
+            localState.update {
+                it.copy(
+                    lastPlacedOrder = confirmed,
+                    promoCode = "",
+                    promoDiscountPercent = 0,
+                    promoFeedback = null,
+                )
+            }
+            showToast("✓ Pedido #$id confirmado")
+        }
+    }
+
+    fun reorder(order: OrderRecord) {
+        val products = uiState.value.products
+        val matched = products.filter { prod ->
+            prod.isAvailable && order.itemsSummary.contains(prod.name, ignoreCase = true)
+        }
+        if (matched.isEmpty()) {
+            localState.update { it.copy(currentTab = AppTab.CATALOG) }
+            showToast("Explora el catálogo para repetir tu compra")
+            return
+        }
+        viewModelScope.launch {
+            matched.forEach { prod ->
+                val opt = prod.sizes.firstOrNull()
+                val variant = opt?.label ?: when (prod.universe) {
+                    ProductUniverse.SUPPLEMENT -> prod.categoryLabel.substringBefore(" ·")
+                    ProductUniverse.TRAINING -> "Programa"
+                    ProductUniverse.FRAGRANCE -> "Estándar"
+                }
+                val price = opt?.priceCop ?: prod.basePriceCop
+                repository.addToCart(prod, variant, price, 1)
+            }
+            localState.update { it.copy(isCartOpen = true) }
+            showToast("✓ ${matched.size} productos añadidos al carrito")
+        }
+    }
+
+    // Admin controls
+    fun openAdmin() {
+        localState.update { it.copy(isAdminOpen = true, adminPinError = null) }
+    }
+
+    fun closeAdmin(lock: Boolean = true) {
+        localState.update {
+            it.copy(
+                isAdminOpen = false,
+                isAdminUnlocked = if (lock) false else it.isAdminUnlocked,
+                adminPinError = null,
+            )
+        }
+    }
+
+    fun verifyAdminPin(pin: String) {
+        val expected = uiState.value.storeConfig.adminPin
+        if (pin == expected) {
+            localState.update { it.copy(isAdminUnlocked = true, adminPinError = null) }
+        } else {
+            localState.update { it.copy(adminPinError = "Contraseña incorrecta") }
+        }
+    }
+
+    fun selectAdminTab(tab: AdminTab) {
+        localState.update { it.copy(adminTab = tab) }
+    }
+
+    fun updateStoreConfig(transform: (StoreConfig) -> StoreConfig) {
+        viewModelScope.launch {
+            repository.updateStoreConfig(transform)
+        }
+    }
+
+    fun updateOfferDurationDays(days: Int) {
+        val safeDays = days.coerceIn(1, 90)
+        viewModelScope.launch {
+            repository.updateStoreConfig {
+                it.copy(
+                    offerDurationDays = safeDays,
+                    offerEndEpochMillis = System.currentTimeMillis() + safeDays * 86_400_000L,
+                )
+            }
+        }
+    }
+
+    fun toggleProductAvailability(product: Product) {
+        viewModelScope.launch {
+            repository.setProductAvailability(
+                productId = product.id,
+                available = !product.isAvailable,
+                featured = product.badgeTag == "Destacado",
+            )
+        }
+    }
+
+    fun updateProductPhoto(productId: String, imageUri: String) {
+        viewModelScope.launch {
+            repository.updateProductPhoto(productId, imageUri)
+            showToast(if (imageUri.isNotBlank()) "✓ Foto actualizada en el catálogo" else "Foto eliminada")
+        }
+    }
+
+    fun deleteCustomProduct(productId: String) {
+        viewModelScope.launch {
+            repository.deleteProduct(productId)
+            showToast("Producto eliminado del catálogo")
+        }
+    }
+
+    fun addCustomProduct(
+        name: String,
+        universe: ProductUniverse,
+        categoryLabel: String,
+        description: String,
+        priceCop: Long,
+        badgeTag: String,
+        imageUri: String = "",
+    ) {
+        if (name.isBlank() || priceCop <= 0L) {
+            showToast("Completa nombre y precio válido")
+            return
+        }
+        viewModelScope.launch {
+            repository.addCustomProduct(
+                name = name.trim(),
+                universe = universe,
+                categoryLabel = categoryLabel.ifBlank { universe.labelEs.uppercase() },
+                description = description.ifBlank { "Edición exclusiva ESENZA." },
+                priceCop = priceCop,
+                badgeTag = badgeTag.ifBlank { "Nuevo" },
+                imageUri = imageUri,
+            )
+            showToast("✓ Producto agregado al catálogo")
+        }
+    }
+
+    fun addExpense(concept: String, category: String, amountCop: Long) {
+        if (concept.isBlank() || amountCop <= 0L) {
+            showToast("Completa concepto y monto válido")
+            return
+        }
+        viewModelScope.launch {
+            repository.addExpense(concept.trim(), category, amountCop)
+            showToast("✓ Egreso registrado")
+        }
+    }
+
+    fun deleteExpense(id: Long) {
+        viewModelScope.launch {
+            repository.deleteExpense(id)
+            showToast("Egreso eliminado")
+        }
+    }
+
+    fun showToast(message: String) {
+        localState.update { it.copy(toastMessage = message) }
+    }
+
+    fun clearToast() {
+        localState.update { it.copy(toastMessage = null) }
+    }
+
+    private data class CoreDataBundle(
+        val config: StoreConfig,
+        val products: List<Product>,
+        val cart: List<CartItem>,
+        val orders: List<OrderRecord>,
+        val expenses: List<ExpenseRecord>,
+    )
+
+    class Factory(private val repository: EsenzaRepository) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return EsenzaViewModel(repository) as T
+        }
+    }
+}

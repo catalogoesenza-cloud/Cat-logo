@@ -1,0 +1,116 @@
+package com.example.data.local
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.example.data.model.StoreConfig
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.esenzaDataStore: DataStore<Preferences> by preferencesDataStore(name = "esenza_store_prefs")
+
+class EsenzaDataStore(private val context: Context) {
+
+    private object Keys {
+        val BRAND_NAME = stringPreferencesKey("brand_name")
+        val SLOGAN = stringPreferencesKey("slogan")
+        val ACCENT_HEX = stringPreferencesKey("accent_hex")
+        val PHONE = stringPreferencesKey("phone")
+        val EMAIL = stringPreferencesKey("email")
+        val CITY = stringPreferencesKey("city")
+        val HERO_TEXT = stringPreferencesKey("hero_text")
+        val FREE_SHIP = longPreferencesKey("free_ship")
+        val DISCOUNT_PCT = intPreferencesKey("discount_pct")
+        val OFFER_DAYS = intPreferencesKey("offer_days")
+        val OFFER_END = longPreferencesKey("offer_end")
+        val SHOW_OFFER = booleanPreferencesKey("show_offer")
+        val ADMIN_PIN = stringPreferencesKey("admin_pin")
+        val SEEDED_FINANCE = booleanPreferencesKey("seeded_finance")
+    }
+
+    val storeConfig: Flow<StoreConfig> = context.esenzaDataStore.data.map { prefs ->
+        val default = StoreConfig()
+        val days = prefs[Keys.OFFER_DAYS] ?: default.offerDurationDays
+        val storedEnd = prefs[Keys.OFFER_END] ?: 0L
+        StoreConfig(
+            brandName = prefs[Keys.BRAND_NAME] ?: default.brandName,
+            slogan = prefs[Keys.SLOGAN] ?: default.slogan,
+            accentHex = prefs[Keys.ACCENT_HEX] ?: default.accentHex,
+            phone = prefs[Keys.PHONE] ?: default.phone,
+            email = prefs[Keys.EMAIL] ?: default.email,
+            city = prefs[Keys.CITY] ?: default.city,
+            heroText = prefs[Keys.HERO_TEXT] ?: default.heroText,
+            freeShippingThresholdCop = prefs[Keys.FREE_SHIP] ?: default.freeShippingThresholdCop,
+            discountPercent = prefs[Keys.DISCOUNT_PCT] ?: default.discountPercent,
+            offerDurationDays = days,
+            offerEndEpochMillis = storedEnd,
+            showOffer = prefs[Keys.SHOW_OFFER] ?: default.showOffer,
+            adminPin = prefs[Keys.ADMIN_PIN] ?: default.adminPin,
+        )
+    }
+
+    suspend fun ensureOfferEndInitialized(durationDays: Int = 7) {
+        context.esenzaDataStore.edit { prefs ->
+            val currentEnd = prefs[Keys.OFFER_END] ?: 0L
+            val now = System.currentTimeMillis()
+            if (currentEnd < now) {
+                val days = prefs[Keys.OFFER_DAYS] ?: durationDays
+                prefs[Keys.OFFER_END] = now + days * 86_400_000L
+            }
+        }
+    }
+
+    suspend fun isFinanceSeeded(): Boolean {
+        var seeded = false
+        context.esenzaDataStore.edit { prefs ->
+            seeded = prefs[Keys.SEEDED_FINANCE] ?: false
+            if (!seeded) {
+                prefs[Keys.SEEDED_FINANCE] = true
+            }
+        }
+        return seeded
+    }
+
+    suspend fun updateStoreConfig(transform: (StoreConfig) -> StoreConfig) {
+        context.esenzaDataStore.edit { prefs ->
+            val current = StoreConfig(
+                brandName = prefs[Keys.BRAND_NAME] ?: "ESENZA",
+                slogan = prefs[Keys.SLOGAN] ?: "Tu esencia, tu transformación",
+                accentHex = prefs[Keys.ACCENT_HEX] ?: "#C9A961",
+                phone = prefs[Keys.PHONE] ?: "+57 321 655 5106",
+                email = prefs[Keys.EMAIL] ?: "contacto@esenza.com",
+                city = prefs[Keys.CITY] ?: "Colombia",
+                heroText = prefs[Keys.HERO_TEXT]
+                    ?: "Entrenamiento personalizado, suplementos de alto rendimiento y fragancias exclusivas.",
+                freeShippingThresholdCop = prefs[Keys.FREE_SHIP] ?: 150_000L,
+                discountPercent = prefs[Keys.DISCOUNT_PCT] ?: 20,
+                offerDurationDays = prefs[Keys.OFFER_DAYS] ?: 7,
+                offerEndEpochMillis = prefs[Keys.OFFER_END] ?: (System.currentTimeMillis() + 7 * 86_400_000L),
+                showOffer = prefs[Keys.SHOW_OFFER] ?: true,
+                adminPin = prefs[Keys.ADMIN_PIN] ?: "2398",
+            )
+            val updated = transform(current)
+            prefs[Keys.BRAND_NAME] = updated.brandName
+            prefs[Keys.SLOGAN] = updated.slogan
+            prefs[Keys.ACCENT_HEX] = updated.accentHex
+            prefs[Keys.PHONE] = updated.phone
+            prefs[Keys.EMAIL] = updated.email
+            prefs[Keys.CITY] = updated.city
+            prefs[Keys.HERO_TEXT] = updated.heroText
+            prefs[Keys.FREE_SHIP] = updated.freeShippingThresholdCop
+            prefs[Keys.DISCOUNT_PCT] = updated.discountPercent
+            prefs[Keys.OFFER_DAYS] = updated.offerDurationDays
+            if (updated.offerEndEpochMillis > 0L) {
+                prefs[Keys.OFFER_END] = updated.offerEndEpochMillis
+            }
+            prefs[Keys.SHOW_OFFER] = updated.showOffer
+            prefs[Keys.ADMIN_PIN] = updated.adminPin
+        }
+    }
+}

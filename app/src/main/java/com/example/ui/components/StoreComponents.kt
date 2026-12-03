@@ -1,0 +1,743 @@
+package com.example.ui.components
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SupportAgent
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.model.CurrencyFormatter
+import com.example.data.model.Product
+import com.example.data.model.ProductUniverse
+import com.example.data.model.StoreConfig
+import com.example.ui.state.CountdownParts
+import com.example.ui.theme.CardSurface
+import com.example.ui.theme.ElevatedSurface
+import com.example.ui.theme.LocalEsenzaAccent
+import com.example.ui.theme.MutedGray
+import com.example.ui.theme.ObsidianBg
+import com.example.ui.theme.OffWhite
+import com.example.ui.theme.PlayfairDisplayFamily
+import com.example.ui.theme.SoftWhite
+
+@Composable
+fun EsenzaBrandLogo(
+    brandName: String,
+    modifier: Modifier = Modifier,
+) {
+    val accent = LocalEsenzaAccent.current.accent
+    val clean = brandName.trim().ifEmpty { "ESENZA" }.uppercase()
+    val annotated = remember(clean, accent) {
+        buildAnnotatedString {
+            if (clean.length >= 3) {
+                append(clean.dropLast(2))
+                withStyle(SpanStyle(color = accent)) {
+                    append(clean[clean.length - 2])
+                }
+                append(clean.last())
+            } else {
+                append(clean)
+            }
+        }
+    }
+    Text(
+        text = annotated,
+        fontFamily = PlayfairDisplayFamily,
+        fontWeight = FontWeight.Black,
+        fontSize = 21.sp,
+        letterSpacing = 5.sp,
+        color = OffWhite,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun GoldGradientButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    compact: Boolean = false,
+) {
+    val accent = LocalEsenzaAccent.current.accent
+    val accentLight = LocalEsenzaAccent.current.accentLight
+    val shape = RoundedCornerShape(if (compact) 10.dp else 99.dp)
+
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = shape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.Transparent,
+            contentColor = ObsidianBg,
+            disabledContainerColor = ElevatedSurface,
+            disabledContentColor = MutedGray,
+        ),
+        contentPadding = PaddingValues(0.dp),
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(
+                if (enabled) {
+                    Brush.linearGradient(listOf(accent, accentLight))
+                } else {
+                    Brush.linearGradient(listOf(ElevatedSurface, ElevatedSurface))
+                }
+            ),
+    ) {
+        Text(
+            text = text.uppercase(),
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = if (compact) 11.sp else 12.sp,
+                letterSpacing = 1.2.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = if (compact) 14.dp else 24.dp, vertical = 12.dp),
+        )
+    }
+}
+
+@Composable
+fun HeroSection(
+    config: StoreConfig,
+    onExploreFragrances: () -> Unit,
+    onExploreTraining: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val accent = LocalEsenzaAccent.current.accent
+    val accentLight = LocalEsenzaAccent.current.accentLight
+    val borderSubtle = LocalEsenzaAccent.current.borderSubtle
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(
+                        accent.copy(alpha = 0.18f),
+                        Color(0xFF0E0C08),
+                        ObsidianBg,
+                    ),
+                )
+            )
+            .padding(horizontal = 20.dp, vertical = 22.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(99.dp))
+                    .border(1.dp, borderSubtle, RoundedCornerShape(99.dp))
+                    .background(accent.copy(alpha = 0.08f))
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = config.slogan.uppercase(),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.4.sp),
+                    color = accent,
+                    textAlign = TextAlign.Center,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            val headline = remember(accent) {
+                buildAnnotatedString {
+                    append("Tres universos,\nuna sola ")
+                    withStyle(SpanStyle(color = accent, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Normal)) {
+                        append("esencia")
+                    }
+                    append(".")
+                }
+            }
+            Text(
+                text = headline,
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 34.sp,
+                    lineHeight = 39.sp,
+                ),
+                color = OffWhite,
+                textAlign = TextAlign.Center,
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = config.heroText,
+                style = MaterialTheme.typography.bodyLarge,
+                color = SoftWhite,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GoldGradientButton(
+                    text = "Explorar catálogo",
+                    onClick = onExploreFragrances,
+                    modifier = Modifier.testTag("hero_explore_button"),
+                )
+                Surface(
+                    onClick = onExploreTraining,
+                    shape = RoundedCornerShape(99.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, borderSubtle),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("hero_training_button"),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                    ) {
+                        Text(
+                            text = "MI PLAN",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = accentLight,
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            ) {
+                listOf("Catálogo libre", "Pago contra entrega", "Inicia sesión al pedir").forEach { tag ->
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(CardSurface.copy(alpha = 0.72f))
+                            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(99.dp))
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = tag,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                            color = SoftWhite,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TrustStrip(modifier: Modifier = Modifier) {
+    val accent = LocalEsenzaAccent.current.accent
+    val borderSubtle = LocalEsenzaAccent.current.borderSubtle
+
+    val items = remember {
+        listOf(
+            Triple(Icons.Default.LocalShipping, "Envío a Colombia", "Despacho en 24 horas"),
+            Triple(Icons.Default.Security, "Compra segura", "Pago contra entrega"),
+            Triple(Icons.Default.Verified, "Calidad garantizada", "Productos premium"),
+            Triple(Icons.Default.SupportAgent, "Soporte directo", "Atención WhatsApp"),
+        )
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Color(0xFF0B0B0B))
+            .border(width = 1.dp, color = borderSubtle.copy(alpha = 0.25f))
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        for (rowIdx in 0..1) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                for (colIdx in 0..1) {
+                    val (icon, title, sub) = items[rowIdx * 2 + colIdx]
+                    TrustTile(
+                        icon = icon,
+                        title = title,
+                        subtitle = sub,
+                        accent = accent,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrustTile(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(CardSurface.copy(alpha = 0.65f))
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(18.dp),
+        )
+        Column {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                color = OffWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MutedGray,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+fun OfferCountdownBanner(
+    config: StoreConfig,
+    countdown: CountdownParts,
+    onShopOffer: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val accent = LocalEsenzaAccent.current.accent
+    AnimatedVisibility(visible = config.showOffer) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF0E0A00), Color(0xFF1C1504), Color(0xFF0E0A00))
+                    )
+                )
+                .border(1.dp, accent.copy(alpha = 0.65f))
+                .clickable(onClick = onShopOffer)
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    val offerTitle = remember(config.discountPercent, accent) {
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(color = accent, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Normal)) {
+                                append("Oferta especial ")
+                            }
+                            append("— ${config.discountPercent}% OFF")
+                        }
+                    }
+                    Text(
+                        text = offerTitle,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = OffWhite,
+                    )
+                    Text(
+                        text = "En toda la línea de fragancias exclusivas · Código ESENZA20",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SoftWhite,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CountdownCell(value = countdown.days, label = "Días", accent = accent, modifier = Modifier.weight(1f))
+                CountdownCell(value = countdown.hours, label = "Horas", accent = accent, modifier = Modifier.weight(1f))
+                CountdownCell(value = countdown.minutes, label = "Mins", accent = accent, modifier = Modifier.weight(1f))
+                CountdownCell(value = countdown.seconds, label = "Segs", accent = accent, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CountdownCell(
+    value: Int,
+    label: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(ObsidianBg.copy(alpha = 0.72f))
+            .border(1.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(10.dp))
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = value.toString().padStart(2, '0'),
+            fontFamily = PlayfairDisplayFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 20.sp,
+            color = accent,
+        )
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+            color = MutedGray,
+        )
+    }
+}
+
+@Composable
+fun SectionHeader(
+    titleLeading: String,
+    titleAccent: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+) {
+    val accent = LocalEsenzaAccent.current.accent
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val annotated = remember(titleLeading, titleAccent, accent) {
+            buildAnnotatedString {
+                append(titleLeading)
+                append(" ")
+                withStyle(SpanStyle(color = accent, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Normal)) {
+                    append(titleAccent)
+                }
+            }
+        }
+        Text(
+            text = annotated,
+            style = MaterialTheme.typography.headlineLarge,
+            color = OffWhite,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Box(
+            modifier = Modifier
+                .width(50.dp)
+                .height(2.dp)
+                .background(accent)
+        )
+        if (!subtitle.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MutedGray,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+fun ProductCard(
+    product: Product,
+    onOpenDetail: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onAddToCart: (variantLabel: String, priceCop: Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val accent = LocalEsenzaAccent.current.accent
+    val borderSubtle = LocalEsenzaAccent.current.borderSubtle
+    var selectedSizeIdx by remember(product.id) { mutableIntStateOf(0) }
+    val activeOption = product.sizes.getOrNull(selectedSizeIdx)
+
+    Surface(
+        onClick = onOpenDetail,
+        shape = RoundedCornerShape(16.dp),
+        color = CardSurface,
+        tonalElevation = 2.dp,
+        border = BorderStroke(1.dp, borderSubtle),
+        modifier = modifier.testTag("product_card_${product.id}"),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1.18f),
+            ) {
+                ProductArtwork(
+                    product = product,
+                    modifier = Modifier.matchParentSize(),
+                )
+
+                // Soft bottom vignette blending artwork into card surface
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.Transparent,
+                                    CardSurface.copy(alpha = 0.78f),
+                                )
+                            )
+                        )
+                )
+
+                if (product.badgeTag.isNotBlank() || !product.isAvailable) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(10.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (product.isAvailable) accent else MutedGray)
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = if (product.isAvailable) product.badgeTag.uppercase() else "AGOTADO",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.sp),
+                            color = ObsidianBg,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+
+                // Frosted rating pill in artwork corner
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(10.dp)
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(ObsidianBg.copy(alpha = 0.78f))
+                        .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(99.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(11.dp),
+                    )
+                    Text(
+                        text = "${product.rating}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = OffWhite,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "(${product.reviewCount})",
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
+                        color = MutedGray,
+                    )
+                }
+
+                IconButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp)
+                        .clip(CircleShape)
+                        .background(ObsidianBg.copy(alpha = 0.48f))
+                        .minimumInteractiveComponentSize()
+                        .testTag("fav_btn_${product.id}"),
+                ) {
+                    Icon(
+                        imageVector = if (product.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                        contentDescription = if (product.isFavorite) "Quitar de favoritos" else "Guardar en favoritos",
+                        tint = if (product.isFavorite) accent else SoftWhite,
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(13.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Text(
+                    text = product.categoryLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.6.sp),
+                    color = accent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                Text(
+                    text = product.name,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = OffWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                Text(
+                    text = product.inspiredBy.ifBlank { product.description },
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontStyle = if (product.inspiredBy.isNotBlank()) FontStyle.Italic else FontStyle.Normal,
+                    ),
+                    color = MutedGray,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                val displayPrice = activeOption?.priceCop ?: product.basePriceCop
+                val pricePrefix = if (product.sizes.isNotEmpty() && selectedSizeIdx == 0) "Desde " else ""
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(top = 2.dp),
+                ) {
+                    Text(
+                        text = pricePrefix + CurrencyFormatter.formatCop(displayPrice),
+                        fontFamily = PlayfairDisplayFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                        color = accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (product.isDiscounted && product.isAvailable) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(accent.copy(alpha = 0.16f))
+                                .padding(horizontal = 5.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = "OFERTA",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.6.sp),
+                                color = accent,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+
+                if (product.sizes.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(top = 3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        product.sizes.forEachIndexed { idx, opt ->
+                            val selected = idx == selectedSizeIdx
+                            Surface(
+                                onClick = { selectedSizeIdx = idx },
+                                shape = RoundedCornerShape(7.dp),
+                                color = if (selected) accent.copy(alpha = 0.22f) else ElevatedSurface,
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (selected) accent else Color.White.copy(alpha = 0.1f),
+                                ),
+                            ) {
+                                Text(
+                                    text = opt.label,
+                                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.3.sp),
+                                    color = if (selected) accent else SoftWhite,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                val variantLabel = activeOption?.label ?: when (product.universe) {
+                    ProductUniverse.SUPPLEMENT -> product.categoryLabel.substringBefore(" ·")
+                    ProductUniverse.TRAINING -> "Programa"
+                    ProductUniverse.FRAGRANCE -> "Estándar"
+                }
+
+                GoldGradientButton(
+                    text = if (product.isAvailable) "Añadir" else "Agotado",
+                    enabled = product.isAvailable,
+                    compact = true,
+                    onClick = { onAddToCart(variantLabel, displayPrice) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("add_cart_${product.id}"),
+                )
+            }
+        }
+    }
+}

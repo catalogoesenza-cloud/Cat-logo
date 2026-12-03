@@ -1,0 +1,6 @@
+{
+  "name": "ESENZA",
+  "description": "Boutique de lujo con fragancias exclusivas, suplementos deportivos, entrenamiento personalizado y panel administrativo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">ESENZA</string>
+    <string name="tagline">Tu esencia, tu transformación</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_catalog">Catálogo</string>
+    <string name="nav_training">Entreno</string>
+    <string name="nav_orders">Pedidos</string>
+</resources>
