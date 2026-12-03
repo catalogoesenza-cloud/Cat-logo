@@ -441,11 +441,16 @@ fun CheckoutBottomSheet(
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var name by remember(user.uid) { mutableStateOf(user.displayName.orEmpty()) }
-    var phone by remember { mutableStateOf("") }
-    var city by remember { mutableStateOf("Medellín") }
-    var address by remember { mutableStateOf("") }
-    var paymentMethod by remember { mutableStateOf("Pago contra entrega") }
+    val saved = state.userAccountDetails
+    var name by remember(user.uid, saved.fullName) {
+        mutableStateOf(saved.fullName.ifBlank { user.displayName.orEmpty() })
+    }
+    var phone by remember(saved.phone) { mutableStateOf(saved.phone) }
+    var city by remember(saved.city) { mutableStateOf(saved.city.ifBlank { "Medellín" }) }
+    var address by remember(saved.address) { mutableStateOf(saved.address) }
+    var paymentMethod by remember(saved.preferredPaymentMethod) {
+        mutableStateOf(saved.preferredPaymentMethod.ifBlank { "Pago contra entrega" })
+    }
     var errorText by remember { mutableStateOf<String?>(null) }
 
     val paymentOptions = remember {

@@ -13,7 +13,10 @@ import com.example.data.model.Product
 import com.example.data.model.ProductUniverse
 import com.example.data.model.StoreConfig
 import com.example.data.model.TrainingGoal
+import com.example.data.model.UserAccountDetails
 import com.example.data.repository.EsenzaRepository
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.userProfileChangeRequest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToLong
@@ -88,10 +92,14 @@ data class EsenzaUiState(
     val isAdminUnlocked: Boolean = false,
     val adminTab: AdminTab = AdminTab.STORE,
     val adminPinError: String? = null,
+    val userAccountDetails: UserAccountDetails = UserAccountDetails(),
     val toastMessage: String? = null,
 ) {
     val cartCount: Int
         get() = cartItems.sumOf { it.quantity }
+
+    val wishlistCount: Int
+        get() = products.count { it.isFavorite }
 
     val cartSubtotalCop: Long
         get() = cartItems.sumOf { it.lineTotalCop }
@@ -194,14 +202,21 @@ class EsenzaViewModel(
         }
     }
 
-    private val coreDataFlow = combine(
+    private val settingsAndProductsFlow = combine(
         repository.storeConfig,
+        repository.userAccountDetails,
         repository.catalogProducts,
+    ) { config, accountDetails, products ->
+        Triple(config, accountDetails, products)
+    }
+
+    private val coreDataFlow = combine(
+        settingsAndProductsFlow,
         repository.cartItems,
         repository.orders,
         repository.expenses,
-    ) { config, products, cart, orders, expenses ->
-        CoreDataBundle(config, products, cart, orders, expenses)
+    ) { (config, accountDetails, products), cart, orders, expenses ->
+        CoreDataBundle(config, accountDetails, products, cart, orders, expenses)
     }
 
     val uiState: StateFlow<EsenzaUiState> = combine(
@@ -250,6 +265,7 @@ class EsenzaViewModel(
             isAdminUnlocked = local.isAdminUnlocked,
             adminTab = local.adminTab,
             adminPinError = local.adminPinError,
+            userAccountDetails = core.accountDetails,
             toastMessage = local.toastMessage,
         )
     }.stateIn(
@@ -355,7 +371,8 @@ class EsenzaViewModel(
 
     fun toggleFavorite(productId: String) {
         viewModelScope.launch {
-            repository.toggleFavorite(productId)
+            val added = repository.toggleFavorite(productId)
+            showToast(if (added) "♥ Guardado en tu wishlist" else "Eliminado de tu wishlist")
         }
     }
 
@@ -581,6 +598,15 @@ class EsenzaViewModel(
                 createdAtMillis = System.currentTimeMillis(),
                 status = "Confirmado",
             )
+            repository.updateUserAccountDetails(
+                UserAccountDetails(
+                    fullName = customerName.trim(),
+                    phone = customerPhone.trim(),
+                    city = city.trim().ifBlank { "Medellín" },
+                    address = address.trim(),
+                    preferredPaymentMethod = paymentMethod,
+                )
+            )
             localState.update {
                 it.copy(
                     lastPlacedOrder = confirmed,
@@ -734,6 +760,34 @@ class EsenzaViewModel(
         }
     }
 
+    fun saveUserAccountDetails(
+        details: UserAccountDetails,
+        currentUser: FirebaseUser? = null,
+    ) {
+        val cleanName = details.fullName.trim()
+        if (cleanName.isBlank()) {
+            showToast("Ingresa tu nombre completo")
+            return
+        }
+        viewModelScope.launch {
+            val normalized = details.copy(
+                fullName = cleanName,
+                phone = details.phone.trim(),
+                city = details.city.trim().ifBlank { "Medellín" },
+                address = details.address.trim(),
+                preferredPaymentMethod = details.preferredPaymentMethod.trim().ifBlank { "Pago contra entrega" },
+            )
+            repository.updateUserAccountDetails(normalized)
+            if (currentUser != null && currentUser.displayName != cleanName) {
+                runCatching {
+                    val request = userProfileChangeRequest { displayName = cleanName }
+                    currentUser.updateProfile(request).await()
+                }
+            }
+            showToast("✓ Datos de cuenta actualizados")
+        }
+    }
+
     fun showToast(message: String) {
         localState.update { it.copy(toastMessage = message) }
     }
@@ -744,6 +798,7 @@ class EsenzaViewModel(
 
     private data class CoreDataBundle(
         val config: StoreConfig,
+        val accountDetails: UserAccountDetails,
         val products: List<Product>,
         val cart: List<CartItem>,
         val orders: List<OrderRecord>,

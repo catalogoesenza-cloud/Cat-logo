@@ -5,7 +5,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -14,6 +16,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.EsenzaDataStore
 import com.example.data.local.EsenzaDatabase
 import com.example.data.model.ProductUniverse
+import com.example.data.model.UserAccountDetails
 import com.example.data.repository.EsenzaRepository
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
@@ -27,7 +30,9 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import android.os.Looper
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -48,7 +53,9 @@ class ExampleRobolectricTest {
                 )
             }
             runBlocking {
-                EsenzaDatabase.getInstance(context).cartDao().clearAll()
+                val db = EsenzaDatabase.getInstance(context)
+                db.cartDao().clearAll()
+                db.wishlistDao().clearAll()
             }
         }
     }
@@ -185,6 +192,131 @@ class ExampleRobolectricTest {
             assertEquals("file:///data/user/0/com.example/files/product_photos/noir.jpg", updatedNoir.imageUri)
         } finally {
             db.close()
+        }
+    }
+
+    @Test
+    fun `top account button opens profile screen for guests`() {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("top_account_button").assertIsDisplayed().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("profile_guest_card").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("profile_google_sign_in_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("profile_back_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("hero_explore_button").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun `repository persists and updates user account details cleanly`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, EsenzaDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val repository = EsenzaRepository(db, EsenzaDataStore(context))
+            repository.initializeDefaults()
+
+            val expected = UserAccountDetails(
+                fullName = "Camila Restrepo",
+                phone = "+57 300 555 1234",
+                city = "Bogotá",
+                address = "Calle 93 #12-45",
+                preferredPaymentMethod = "Nequi / Bancolombia",
+            )
+            repository.updateUserAccountDetails(expected)
+
+            val saved = repository.userAccountDetails.first()
+            assertEquals("Camila Restrepo", saved.fullName)
+            assertEquals("+57 300 555 1234", saved.phone)
+            assertEquals("Bogotá", saved.city)
+            assertEquals("Calle 93 #12-45", saved.address)
+            assertEquals("Nequi / Bancolombia", saved.preferredPaymentMethod)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `wishlist table stores full product info when toggled via repository`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, EsenzaDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val repository = EsenzaRepository(db, EsenzaDataStore(context))
+            repository.initializeDefaults()
+
+            val added = repository.toggleFavorite("frag_oud_royale")
+            assertTrue(added)
+            assertTrue(db.wishlistDao().isInWishlist("frag_oud_royale"))
+
+            val wishlistRows = repository.wishlistItems.first()
+            assertEquals(1, wishlistRows.size)
+            assertEquals("frag_oud_royale", wishlistRows.first().productId)
+            assertEquals("Oud Royale", wishlistRows.first().productName)
+            assertEquals(40_000L, wishlistRows.first().basePriceCop)
+
+            val catalogItem = repository.catalogProducts.first().first { it.id == "frag_oud_royale" }
+            assertTrue(catalogItem.isFavorite)
+
+            val removed = repository.toggleFavorite("frag_oud_royale")
+            assertFalse(removed)
+            assertFalse(db.wishlistDao().isInWishlist("frag_oud_royale"))
+            assertTrue(repository.wishlistItems.first().isEmpty())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `tapping heart icon on catalog grid item saves product to local room wishlist table`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("switcher_fragrance_catalog").assertIsDisplayed().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("catalog_lazy_grid").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag("catalog_lazy_grid")
+            .performScrollToNode(hasTestTag("product_card_frag_noir_absolu"))
+        composeRule.onNodeWithTag("fav_btn_frag_noir_absolu").assertIsDisplayed().performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            runBlocking {
+                EsenzaDatabase.getInstance(context).wishlistDao().isInWishlist("frag_noir_absolu")
+            }
+        }
+
+        val savedRows = runBlocking {
+            EsenzaDatabase.getInstance(context).wishlistDao().observeWishlist().first()
+        }
+        assertEquals(1, savedRows.size)
+        assertEquals("Noir Absolu", savedRows.first().productName)
+
+        // Filter catalog by Wishlist pill and verify product renders
+        composeRule.onNodeWithTag("catalog_lazy_grid")
+            .performScrollToNode(hasTestTag("filter_wishlist_pill"))
+        composeRule.onNodeWithTag("filter_wishlist_pill").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            composeRule.onAllNodesWithText("Tu Wishlist").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("catalog_lazy_grid")
+            .performScrollToNode(hasTestTag("product_card_frag_noir_absolu"))
+        composeRule.onNodeWithTag("product_card_frag_noir_absolu").assertIsDisplayed()
+
+        // Tap heart again to remove from Room wishlist table
+        composeRule.onNodeWithTag("fav_btn_frag_noir_absolu").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            runBlocking {
+                !EsenzaDatabase.getInstance(context).wishlistDao().isInWishlist("frag_noir_absolu")
+            }
         }
     }
 }

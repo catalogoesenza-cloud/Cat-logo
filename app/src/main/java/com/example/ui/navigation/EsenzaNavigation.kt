@@ -14,6 +14,7 @@ import com.example.ui.components.AdminScreen
 import com.example.ui.screens.CatalogScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.OrdersScreen
+import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.TrainingScreen
 import com.example.ui.state.AppTab
 import com.example.ui.state.EsenzaUiState
@@ -26,6 +27,7 @@ object EsenzaRoutes {
     const val TRAINING = "training"
     const val ORDERS = "orders"
     const val ADMIN_PANEL = "admin"
+    const val PROFILE = "profile"
 }
 
 fun AppTab.toRoute(): String = when (this) {
@@ -57,6 +59,10 @@ fun NavHostController.navigateToAdminPanel() {
     navigateTopLevel(EsenzaRoutes.ADMIN_PANEL)
 }
 
+fun NavHostController.navigateToProfile() {
+    navigateTopLevel(EsenzaRoutes.PROFILE)
+}
+
 fun NavHostController.toggleCatalogAndAdmin(
     currentRoute: String?,
     viewModel: EsenzaViewModel,
@@ -74,6 +80,7 @@ fun EsenzaNavHost(
     state: EsenzaUiState,
     viewModel: EsenzaViewModel,
     currentUser: FirebaseUser?,
+    onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     NavHost(
@@ -127,6 +134,9 @@ fun EsenzaNavHost(
                 onExploreCatalog = {
                     navController.navigateToFragranceCatalog(viewModel, null)
                 },
+                onOpenProfile = {
+                    navController.navigateToProfile()
+                },
             )
         }
 
@@ -140,6 +150,23 @@ fun EsenzaNavHost(
                 onLockAndExit = {
                     viewModel.closeAdmin(lock = true)
                     navController.navigateToFragranceCatalog(viewModel, ProductUniverse.FRAGRANCE)
+                },
+            )
+        }
+
+        composable(EsenzaRoutes.PROFILE) {
+            ProfileScreen(
+                state = state,
+                viewModel = viewModel,
+                currentUser = currentUser,
+                onSignOut = onSignOut,
+                onExploreCatalog = {
+                    navController.navigateToFragranceCatalog(viewModel, null)
+                },
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigateTopLevel(EsenzaRoutes.HOME)
+                    }
                 },
             )
         }

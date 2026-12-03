@@ -10,8 +10,11 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.model.ProductSizeOption
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
@@ -81,10 +84,14 @@ data class OrderEntity(
     val status: String,
 )
 
-@Entity(tableName = "favorites")
-data class FavoriteEntity(
+@Entity(tableName = "wishlist")
+data class WishlistEntity(
     @PrimaryKey val productId: String,
-    val createdAtMillis: Long,
+    val productName: String = "",
+    val categoryLabel: String = "",
+    val basePriceCop: Long = 0L,
+    val universeName: String = "",
+    val createdAtMillis: Long = System.currentTimeMillis(),
 )
 
 class EsenzaConverters {
@@ -142,6 +149,9 @@ class EsenzaConverters {
 interface ProductDao {
     @Query("SELECT * FROM products ORDER BY sortOrder ASC, id ASC")
     fun observeAllProducts(): Flow<List<ProductEntity>>
+
+    @Query("SELECT * FROM products WHERE id = :productId LIMIT 1")
+    suspend fun findById(productId: String): ProductEntity?
 
     @Query("SELECT COUNT(*) FROM products")
     suspend fun count(): Int
@@ -211,18 +221,48 @@ interface OrderDao {
 }
 
 @Dao
-interface FavoriteDao {
-    @Query("SELECT * FROM favorites")
-    fun observeFavorites(): Flow<List<FavoriteEntity>>
+interface WishlistDao {
+    @Query("SELECT * FROM wishlist ORDER BY createdAtMillis DESC")
+    fun observeWishlist(): Flow<List<WishlistEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(favorite: FavoriteEntity)
+    suspend fun insert(item: WishlistEntity)
 
-    @Query("DELETE FROM favorites WHERE productId = :productId")
+    @Query("DELETE FROM wishlist WHERE productId = :productId")
     suspend fun delete(productId: String)
 
-    @Query("SELECT EXISTS(SELECT 1 FROM favorites WHERE productId = :productId)")
-    suspend fun isFavorite(productId: String): Boolean
+    @Query("SELECT EXISTS(SELECT 1 FROM wishlist WHERE productId = :productId)")
+    suspend fun isInWishlist(productId: String): Boolean
+
+    @Query("DELETE FROM wishlist")
+    suspend fun clearAll()
+
+    @Transaction
+    suspend fun toggleWishlist(
+        productId: String,
+        productName: String,
+        categoryLabel: String,
+        basePriceCop: Long,
+        universeName: String,
+        createdAtMillis: Long = System.currentTimeMillis(),
+    ): Boolean {
+        return if (isInWishlist(productId)) {
+            delete(productId)
+            false
+        } else {
+            insert(
+                WishlistEntity(
+                    productId = productId,
+                    productName = productName,
+                    categoryLabel = categoryLabel,
+                    basePriceCop = basePriceCop,
+                    universeName = universeName,
+                    createdAtMillis = createdAtMillis,
+                )
+            )
+            true
+        }
+    }
 }
 
 @Database(
@@ -231,9 +271,9 @@ interface FavoriteDao {
         CartItemEntity::class,
         ExpenseEntity::class,
         OrderEntity::class,
-        FavoriteEntity::class,
+        WishlistEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 @TypeConverters(EsenzaConverters::class)
@@ -242,11 +282,43 @@ abstract class EsenzaDatabase : RoomDatabase() {
     abstract fun cartDao(): CartDao
     abstract fun expenseDao(): ExpenseDao
     abstract fun orderDao(): OrderDao
-    abstract fun favoriteDao(): FavoriteDao
+    abstract fun wishlistDao(): WishlistDao
 
     companion object {
         @Volatile
         private var INSTANCE: EsenzaDatabase? = null
+
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `wishlist` (
+                        `productId` TEXT NOT NULL,
+                        `productName` TEXT NOT NULL,
+                        `categoryLabel` TEXT NOT NULL,
+                        `basePriceCop` INTEGER NOT NULL,
+                        `universeName` TEXT NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`productId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO `wishlist` (`productId`, `productName`, `categoryLabel`, `basePriceCop`, `universeName`, `createdAtMillis`)
+                    SELECT f.`productId`,
+                           COALESCE(p.`name`, ''),
+                           COALESCE(p.`categoryLabel`, ''),
+                           COALESCE(p.`basePriceCop`, 0),
+                           COALESCE(p.`universeName`, ''),
+                           f.`createdAtMillis`
+                    FROM `favorites` f
+                    LEFT JOIN `products` p ON p.`id` = f.`productId`
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE IF EXISTS `favorites`")
+            }
+        }
 
         fun getInstance(context: Context): EsenzaDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -255,6 +327,7 @@ abstract class EsenzaDatabase : RoomDatabase() {
                     EsenzaDatabase::class.java,
                     "esenza_luxury.db",
                 )
+                    .addMigrations(MIGRATION_3_4)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }

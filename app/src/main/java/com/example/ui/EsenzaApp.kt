@@ -28,7 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.AccountCircle
@@ -41,10 +40,8 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Storefront
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,19 +52,15 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -98,6 +91,7 @@ import com.example.ui.navigation.EsenzaNavHost
 import com.example.ui.navigation.EsenzaRoutes
 import com.example.ui.navigation.navigateToAdminPanel
 import com.example.ui.navigation.navigateToFragranceCatalog
+import com.example.ui.navigation.navigateToProfile
 import com.example.ui.navigation.navigateTopLevel
 import com.example.ui.navigation.toRoute
 import com.example.ui.navigation.toggleCatalogAndAdmin
@@ -105,7 +99,6 @@ import com.example.ui.screens.SignInBottomSheet
 import com.example.ui.state.AppTab
 import com.example.ui.state.EsenzaViewModel
 import com.example.ui.theme.CardSurface
-import com.example.ui.theme.DangerCoral
 import com.example.ui.theme.ElevatedSurface
 import com.example.ui.theme.EsenzaTheme
 import com.example.ui.theme.LocalEsenzaAccent
@@ -145,12 +138,12 @@ private fun EsenzaStorefrontContent(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
-    var showAccountDialog by remember { mutableStateOf(false) }
 
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: EsenzaRoutes.HOME
     val isAdminRoute = currentRoute == EsenzaRoutes.ADMIN_PANEL
+    val isProfileRoute = currentRoute == EsenzaRoutes.PROFILE
     val isFragranceCatalogRoute = currentRoute == EsenzaRoutes.FRAGRANCE_CATALOG
 
     // Silently recognize an already-authorized Google session without blocking guest browsing
@@ -180,14 +173,12 @@ private fun EsenzaStorefrontContent(
 
     // Intercept system Back button for modal sheets; NavHost handles screen backstack
     BackHandler(
-        enabled = showAccountDialog ||
-            state.isAuthPromptOpen ||
+        enabled = state.isAuthPromptOpen ||
             state.isCheckoutOpen ||
             state.isCartOpen ||
             state.selectedProduct != null,
     ) {
         when {
-            showAccountDialog -> showAccountDialog = false
             state.isAuthPromptOpen -> viewModel.dismissAuthPrompt()
             state.isCheckoutOpen -> viewModel.setCheckoutOpen(false)
             state.isCartOpen -> viewModel.setCartOpen(false)
@@ -235,20 +226,25 @@ private fun EsenzaStorefrontContent(
                             ) {
                                 IconButton(
                                     onClick = {
-                                        if (user != null) {
-                                            showAccountDialog = true
+                                        if (isProfileRoute) {
+                                            if (!navController.popBackStack()) {
+                                                navController.navigateTopLevel(EsenzaRoutes.HOME)
+                                            }
                                         } else {
-                                            viewModel.openAuthPrompt(
-                                                reason = "Inicia sesión para guardar tus pedidos y agilizar tu compra."
-                                            )
+                                            navController.navigateToProfile()
                                         }
                                     },
                                     modifier = Modifier
                                         .size(48.dp)
                                         .clip(CircleShape)
+                                        .background(if (isProfileRoute) accent.copy(alpha = 0.16f) else Color.Transparent)
                                         .border(
                                             1.dp,
-                                            if (user != null) SuccessEmerald.copy(alpha = 0.7f) else borderSubtle,
+                                            when {
+                                                isProfileRoute -> accent
+                                                user != null -> SuccessEmerald.copy(alpha = 0.7f)
+                                                else -> borderSubtle
+                                            },
                                             CircleShape,
                                         )
                                         .minimumInteractiveComponentSize()
@@ -256,9 +252,9 @@ private fun EsenzaStorefrontContent(
                                 ) {
                                     Box {
                                         Icon(
-                                            imageVector = if (user != null) Icons.Filled.AccountCircle else Icons.Outlined.AccountCircle,
-                                            contentDescription = if (user != null) "Cuenta activa" else "Iniciar sesión",
-                                            tint = if (user != null) accent else SoftWhite,
+                                            imageVector = if (user != null || isProfileRoute) Icons.Filled.AccountCircle else Icons.Outlined.AccountCircle,
+                                            contentDescription = if (user != null) "Perfil y cuenta" else "Perfil e iniciar sesión",
+                                            tint = if (user != null || isProfileRoute) accent else SoftWhite,
                                             modifier = Modifier.size(21.dp),
                                         )
                                         if (user != null) {
@@ -524,12 +520,16 @@ private fun EsenzaStorefrontContent(
                             state = state,
                             viewModel = viewModel,
                             currentUser = user,
+                            onSignOut = {
+                                signOut(credentialManager = credentialManager, scope = scope)
+                                viewModel.showToast("Sesión cerrada")
+                            },
                             modifier = Modifier.fillMaxSize(),
                         )
 
                         // Sticky floating mini-cart bar when cart has items on storefront destinations
                         androidx.compose.animation.AnimatedVisibility(
-                            visible = state.cartCount > 0 && !hasOpenModal && !isAdminRoute && state.toastMessage == null,
+                            visible = state.cartCount > 0 && !hasOpenModal && !isAdminRoute && !isProfileRoute && state.toastMessage == null,
                             enter = fadeIn() + slideInVertically { it / 2 },
                             exit = fadeOut() + slideOutVertically { it / 2 },
                             modifier = Modifier
@@ -622,58 +622,6 @@ private fun EsenzaStorefrontContent(
                         }
                     }
                 }
-            }
-
-            if (showAccountDialog && user != null) {
-                AlertDialog(
-                    onDismissRequest = { showAccountDialog = false },
-                    containerColor = CardSurface,
-                    titleContentColor = OffWhite,
-                    textContentColor = SoftWhite,
-                    title = { Text("Sesión activa", style = MaterialTheme.typography.headlineSmall) },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                text = user.displayName?.takeIf { it.isNotBlank() } ?: "Cliente ESENZA",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = accent,
-                            )
-                            Text(
-                                text = user.email ?: "UID: ${user.uid.take(10)}...",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MutedGray,
-                            )
-                            Text(
-                                text = "${state.orders.size} ${if (state.orders.size == 1) "pedido registrado" else "pedidos registrados"}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = SoftWhite,
-                            )
-                        }
-                    },
-                    confirmButton = {
-                        OutlinedButton(
-                            onClick = {
-                                showAccountDialog = false
-                                signOut(credentialManager = credentialManager, scope = scope)
-                            },
-                            border = BorderStroke(1.dp, DangerCoral.copy(alpha = 0.6f)),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerCoral),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Logout,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Cerrar sesión")
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showAccountDialog = false }) {
-                            Text("Cerrar", color = accent)
-                        }
-                    },
-                )
             }
 
             // Full Product Detail View when a catalog/grid product is clicked

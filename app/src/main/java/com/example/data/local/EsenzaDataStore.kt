@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.StoreConfig
+import com.example.data.model.UserAccountDetails
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -32,6 +33,11 @@ class EsenzaDataStore(private val context: Context) {
         val SHOW_OFFER = booleanPreferencesKey("show_offer")
         val ADMIN_PIN = stringPreferencesKey("admin_pin")
         val SEEDED_FINANCE = booleanPreferencesKey("seeded_finance")
+        val USER_FULL_NAME = stringPreferencesKey("user_full_name")
+        val USER_PHONE = stringPreferencesKey("user_phone")
+        val USER_CITY = stringPreferencesKey("user_city")
+        val USER_ADDRESS = stringPreferencesKey("user_address")
+        val USER_PAYMENT = stringPreferencesKey("user_payment")
     }
 
     val storeConfig: Flow<StoreConfig> = context.esenzaDataStore.data.map { prefs ->
@@ -111,6 +117,26 @@ class EsenzaDataStore(private val context: Context) {
             }
             prefs[Keys.SHOW_OFFER] = updated.showOffer
             prefs[Keys.ADMIN_PIN] = updated.adminPin
+        }
+    }
+
+    val userAccountDetails: Flow<UserAccountDetails> = context.esenzaDataStore.data.map { prefs ->
+        UserAccountDetails(
+            fullName = prefs[Keys.USER_FULL_NAME].orEmpty(),
+            phone = prefs[Keys.USER_PHONE].orEmpty(),
+            city = prefs[Keys.USER_CITY] ?: "Medellín",
+            address = prefs[Keys.USER_ADDRESS].orEmpty(),
+            preferredPaymentMethod = prefs[Keys.USER_PAYMENT] ?: "Pago contra entrega",
+        )
+    }
+
+    suspend fun updateUserAccountDetails(details: UserAccountDetails) {
+        context.esenzaDataStore.edit { prefs ->
+            prefs[Keys.USER_FULL_NAME] = details.fullName.trim()
+            prefs[Keys.USER_PHONE] = details.phone.trim()
+            prefs[Keys.USER_CITY] = details.city.trim().ifBlank { "Medellín" }
+            prefs[Keys.USER_ADDRESS] = details.address.trim()
+            prefs[Keys.USER_PAYMENT] = details.preferredPaymentMethod.trim().ifBlank { "Pago contra entrega" }
         }
     }
 }

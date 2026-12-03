@@ -504,7 +504,7 @@ fun CatalogScreen(
         state.selectedGender != GenderCategory.ALL
 
     val (eyebrow, title) = when {
-        state.favoritesOnly -> "SELECCIÓN PERSONAL" to "Tus Favoritos"
+        state.favoritesOnly -> "SELECCIÓN PERSONAL" to "Tu Wishlist"
         state.selectedUniverse == ProductUniverse.FRAGRANCE -> "COLECCIÓN PRIVADA" to "Catálogo de Fragancias"
         state.selectedUniverse == ProductUniverse.SUPPLEMENT -> "ALTA NUTRICIÓN" to "Suplementos Premium"
         state.selectedUniverse == ProductUniverse.TRAINING -> "PROGRAMAS 1:1" to "Entrenamiento Élite"
@@ -669,10 +669,11 @@ fun CatalogScreen(
                             )
                         }
                         FilterPill(
-                            label = "Favoritos",
+                            label = if (state.wishlistCount > 0) "Wishlist (${state.wishlistCount})" else "Wishlist",
                             selected = state.favoritesOnly,
                             accent = accent,
                             icon = Icons.Default.Favorite,
+                            modifier = Modifier.testTag("filter_wishlist_pill"),
                             onClick = { viewModel.selectUniverseFilter(null, favoritesOnly = true) },
                         )
                         FilterPill(
@@ -767,13 +768,13 @@ fun CatalogScreen(
                                 modifier = Modifier.size(44.dp),
                             )
                             Text(
-                                text = if (state.favoritesOnly) "Aún no tienes favoritos" else "Sin resultados",
+                                text = if (state.favoritesOnly) "Tu wishlist está vacía" else "Sin resultados",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = OffWhite,
                             )
                             Text(
                                 text = if (state.favoritesOnly) {
-                                    "Toca el corazón en cualquier producto para guardarlo aquí."
+                                    "Toca el corazón en cualquier producto del catálogo para guardarlo en tu wishlist."
                                 } else {
                                     "Prueba con otro término o restablece los filtros activos."
                                 },
@@ -824,6 +825,7 @@ private fun FilterPill(
     selected: Boolean,
     accent: Color,
     icon: ImageVector? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -834,6 +836,7 @@ private fun FilterPill(
             width = 1.dp,
             color = if (selected) accent else Color.White.copy(alpha = 0.12f),
         ),
+        modifier = modifier,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),

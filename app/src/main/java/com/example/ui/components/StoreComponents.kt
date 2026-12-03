@@ -1,6 +1,9 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -606,20 +610,36 @@ fun ProductCard(
                     )
                 }
 
+                val heartScale by animateFloatAsState(
+                    targetValue = if (product.isFavorite) 1.15f else 1.0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMedium,
+                    ),
+                    label = "heart_scale",
+                )
                 IconButton(
                     onClick = onToggleFavorite,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(4.dp)
                         .clip(CircleShape)
-                        .background(ObsidianBg.copy(alpha = 0.48f))
+                        .background(
+                            if (product.isFavorite) ObsidianBg.copy(alpha = 0.78f) else ObsidianBg.copy(alpha = 0.48f)
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (product.isFavorite) accent.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.14f),
+                            shape = CircleShape,
+                        )
                         .minimumInteractiveComponentSize()
                         .testTag("fav_btn_${product.id}"),
                 ) {
                     Icon(
                         imageVector = if (product.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = if (product.isFavorite) "Quitar de favoritos" else "Guardar en favoritos",
+                        contentDescription = if (product.isFavorite) "Quitar de wishlist" else "Guardar en wishlist",
                         tint = if (product.isFavorite) accent else SoftWhite,
+                        modifier = Modifier.scale(heartScale),
                     )
                 }
             }

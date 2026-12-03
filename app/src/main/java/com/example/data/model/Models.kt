@@ -158,6 +158,14 @@ data class DailyFinancePoint(
     val expenseCop: Long,
 )
 
+data class UserAccountDetails(
+    val fullName: String = "",
+    val phone: String = "",
+    val city: String = "Medellín",
+    val address: String = "",
+    val preferredPaymentMethod: String = "Pago contra entrega",
+)
+
 object CurrencyFormatter {
     private val coLocale = Locale.forLanguageTag("es-CO")
 

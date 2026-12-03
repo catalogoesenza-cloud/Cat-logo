@@ -310,6 +310,7 @@ fun OrdersScreen(
     viewModel: EsenzaViewModel,
     currentUser: FirebaseUser? = null,
     onExploreCatalog: () -> Unit = { viewModel.openCatalogForUniverse(null) },
+    onOpenProfile: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val accent = LocalEsenzaAccent.current.accent
@@ -370,6 +371,49 @@ fun OrdersScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("orders_sign_in_button"),
+                        )
+                    }
+                }
+            }
+        } else {
+            item {
+                Surface(
+                    onClick = onOpenProfile,
+                    shape = RoundedCornerShape(16.dp),
+                    color = CardSurface,
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("orders_open_profile_button"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AccountCircle,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(28.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = currentUser.displayName?.takeIf { it.isNotBlank() } ?: "Mi perfil ESENZA",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = OffWhite,
+                            )
+                            Text(
+                                text = "Gestionar mis datos de cuenta, dirección y historial completo",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MutedGray,
+                            )
+                        }
+                        Text(
+                            text = "Ver perfil →",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = accent,
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 }
@@ -505,10 +549,11 @@ fun OrdersScreen(
 }
 
 @Composable
-private fun OrderHistoryCard(
+fun OrderHistoryCard(
     order: OrderRecord,
     accent: Color,
     onReorder: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val dateLabel = remember(order.createdAtMillis) {
         SimpleDateFormat("dd MMM yyyy · HH:mm", Locale.forLanguageTag("es-CO"))
@@ -519,7 +564,9 @@ private fun OrderHistoryCard(
         shape = RoundedCornerShape(14.dp),
         color = CardSurface,
         border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("order_history_card_${order.id}"),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

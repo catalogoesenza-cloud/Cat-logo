@@ -4,9 +4,9 @@ import com.example.data.local.CartItemEntity
 import com.example.data.local.EsenzaDataStore
 import com.example.data.local.EsenzaDatabase
 import com.example.data.local.ExpenseEntity
-import com.example.data.local.FavoriteEntity
 import com.example.data.local.OrderEntity
 import com.example.data.local.ProductEntity
+import com.example.data.local.WishlistEntity
 import com.example.data.model.CartItem
 import com.example.data.model.ExpenseRecord
 import com.example.data.model.GenderCategory
@@ -15,6 +15,7 @@ import com.example.data.model.Product
 import com.example.data.model.ProductSizeOption
 import com.example.data.model.ProductUniverse
 import com.example.data.model.StoreConfig
+import com.example.data.model.UserAccountDetails
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -27,16 +28,18 @@ class EsenzaRepository(
     private val cartDao = database.cartDao()
     private val expenseDao = database.expenseDao()
     private val orderDao = database.orderDao()
-    private val favoriteDao = database.favoriteDao()
+    private val wishlistDao = database.wishlistDao()
 
     val storeConfig: Flow<StoreConfig> = dataStore.storeConfig
+    val userAccountDetails: Flow<UserAccountDetails> = dataStore.userAccountDetails
+    val wishlistItems: Flow<List<WishlistEntity>> = wishlistDao.observeWishlist()
 
     val catalogProducts: Flow<List<Product>> = combine(
         productDao.observeAllProducts(),
-        favoriteDao.observeFavorites(),
+        wishlistItems,
         dataStore.storeConfig,
-    ) { entities, favorites, config ->
-        val favIds = favorites.map { it.productId }.toSet()
+    ) { entities, wishlist, config ->
+        val favIds = wishlist.map { it.productId }.toSet()
         val discountLabel = "-${config.discountPercent}%"
         entities.map { entity ->
             val universe = runCatching { ProductUniverse.valueOf(entity.universeName) }
@@ -228,12 +231,15 @@ class EsenzaRepository(
         return orderId
     }
 
-    suspend fun toggleFavorite(productId: String) {
-        if (favoriteDao.isFavorite(productId)) {
-            favoriteDao.delete(productId)
-        } else {
-            favoriteDao.insert(FavoriteEntity(productId, System.currentTimeMillis()))
-        }
+    suspend fun toggleFavorite(productId: String): Boolean {
+        val product = productDao.findById(productId)
+        return wishlistDao.toggleWishlist(
+            productId = productId,
+            productName = product?.name.orEmpty(),
+            categoryLabel = product?.categoryLabel.orEmpty(),
+            basePriceCop = product?.basePriceCop ?: 0L,
+            universeName = product?.universeName.orEmpty(),
+        )
     }
 
     suspend fun addExpense(concept: String, category: String, amountCop: Long) {
@@ -255,6 +261,10 @@ class EsenzaRepository(
         dataStore.updateStoreConfig(transform)
     }
 
+    suspend fun updateUserAccountDetails(details: UserAccountDetails) {
+        dataStore.updateUserAccountDetails(details)
+    }
+
     suspend fun setProductAvailability(productId: String, available: Boolean, @Suppress("UNUSED_PARAMETER") featured: Boolean) {
         productDao.updateAvailability(productId, available)
     }
@@ -265,6 +275,7 @@ class EsenzaRepository(
 
     suspend fun deleteProduct(productId: String) {
         productDao.deleteById(productId)
+        wishlistDao.delete(productId)
     }
 
     suspend fun addCustomProduct(
