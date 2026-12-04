@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,7 +28,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -52,17 +55,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import com.example.data.model.CatalogSortOption
 import com.example.data.model.CurrencyFormatter
 import com.example.data.model.GenderCategory
@@ -799,11 +808,11 @@ fun CatalogScreen(
                     }
                 }
             } else {
-                items(
+                itemsIndexed(
                     items = state.filteredProducts,
-                    key = { it.id },
-                    contentType = { "product_card" },
-                ) { product ->
+                    key = { _, product -> product.id },
+                    contentType = { _, _ -> "product_card" },
+                ) { index, product ->
                     ProductCard(
                         product = product,
                         onOpenDetail = { viewModel.openProductDetail(product) },
@@ -811,7 +820,8 @@ fun CatalogScreen(
                         onAddToCart = { variant, price -> viewModel.addToCart(product, variant, price) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .animateItem(),
+                            .animateItem()
+                            .boutiqueItemEntrance(staggerIndex = index % columns),
                     )
                 }
             }
@@ -875,17 +885,42 @@ fun ProductGridRow(
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        products.forEach { product ->
+        products.forEachIndexed { idx, product ->
             ProductCard(
                 product = product,
                 onOpenDetail = { onOpenDetail(product) },
                 onToggleFavorite = { onToggleFavorite(product) },
                 onAddToCart = { variant, price -> onAddToCart(product, variant, price) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .boutiqueItemEntrance(staggerIndex = idx),
             )
         }
         repeat(columns - products.size) {
             Spacer(modifier = Modifier.weight(1f))
         }
+    }
+}
+
+private fun Modifier.boutiqueItemEntrance(staggerIndex: Int): Modifier = composed {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        val delayMs = staggerIndex.coerceIn(0, 3) * 45L
+        if (delayMs > 0L) delay(delayMs)
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(
+                durationMillis = 320,
+                easing = FastOutSlowInEasing,
+            ),
+        )
+    }
+    val slideOffsetPx = with(LocalDensity.current) { 22.dp.toPx() }
+    graphicsLayer {
+        val t = progress.value
+        alpha = t
+        translationY = (1f - t) * slideOffsetPx
+        scaleX = 0.97f + 0.03f * t
+        scaleY = 0.97f + 0.03f * t
     }
 }
