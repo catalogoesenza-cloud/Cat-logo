@@ -1,0 +1,2211 @@
+(() => {
+  const STORAGE_KEYS = {
+    CONFIG: 'esenza_web_config_v1',
+    PRODUCTS: 'esenza_web_products_v1',
+    WISHLIST: 'esenza_web_wishlist_v1',
+    CART: 'esenza_web_cart_v1',
+    ORDERS: 'esenza_web_orders_v1',
+    EXPENSES: 'esenza_web_expenses_v1',
+    USER: 'esenza_web_user_v1',
+    ACCOUNT: 'esenza_web_account_v1',
+  };
+
+  const DEFAULT_CONFIG = {
+    brandName: 'ESENZA',
+    slogan: 'Tu esencia, tu transformación',
+    accentHex: '#C9A961',
+    phone: '+57 321 655 5106',
+    email: 'contacto@esenza.com',
+    city: 'Colombia',
+    heroText: 'Entrenamiento personalizado, suplementos de alto rendimiento y fragancias exclusivas.',
+    freeShippingThresholdCop: 150000,
+    discountPercent: 20,
+    offerDurationDays: 7,
+    offerEndEpochMillis: Date.now() + 7 * 86400000,
+    showOffer: true,
+    adminPin: '2398',
+  };
+
+  const LUXURY_ACCENT_PRESETS = [
+    { name: 'Oro Clásico', hex: '#C9A961' },
+    { name: 'Champán', hex: '#D4AF37' },
+    { name: 'Bronce', hex: '#D99B52' },
+    { name: 'Rosa Oro', hex: '#D4958A' },
+    { name: 'Esmeralda', hex: '#4CA67A' },
+    { name: 'Titanio', hex: '#8FA7C4' },
+  ];
+
+  const TRAINING_GOALS = {
+    MUSCLE: {
+      key: 'MUSCLE',
+      title: 'Ganar Masa',
+      subtitle: 'Hipertrofia progresiva + superávit limpio',
+      recommendedPlanId: 'trn_transformacion_12s',
+      recommendedSupplementId: 'sup_whey_gold',
+      recommendedFragranceId: 'frag_noir_absolu',
+      weeklySplit: [
+        'Lun: Pecho & Tríceps',
+        'Mar: Espalda & Bíceps',
+        'Mié: Pierna Fuerza',
+        'Vie: Hombro & Core',
+      ],
+    },
+    DEFINITION: {
+      key: 'DEFINITION',
+      title: 'Definición',
+      subtitle: 'Pérdida de grasa preservando tono muscular',
+      recommendedPlanId: 'trn_esencia_4s',
+      recommendedSupplementId: 'sup_bcaa_elite',
+      recommendedFragranceId: 'frag_rose_eternelle',
+      weeklySplit: [
+        'Lun: Full Body Metabólico',
+        'Mié: Tren Superior + HIIT',
+        'Vie: Tren Inferior + Core',
+        'Sáb: Cardio Zona 2',
+      ],
+    },
+    PERFORMANCE: {
+      key: 'PERFORMANCE',
+      title: 'Rendimiento',
+      subtitle: 'Potencia explosiva, fuerza y recuperación',
+      recommendedPlanId: 'trn_elite_stack',
+      recommendedSupplementId: 'sup_creatina',
+      recommendedFragranceId: 'frag_oud_royale',
+      weeklySplit: [
+        'Lun: Empuje Potencia',
+        'Mar: Tracción & Agarre',
+        'Jue: Pierna Explosiva',
+        'Sáb: Acondicionamiento',
+      ],
+    },
+  };
+
+  const INITIAL_PRODUCTS = [
+    {
+      id: 'frag_noir_absolu',
+      name: 'Noir Absolu',
+      universe: 'FRAGRANCE',
+      categoryLabel: 'HOMBRE · EXTRAIT DE PARFUM',
+      gender: 'HOMBRE',
+      inspiredBy: 'Inspirado en Sauvage',
+      description: 'Estela magnética de bergamota calabresa, pimienta de Sichuan y ambroxan amaderado de alta fijación.',
+      highlights: ['Fijación +10h', 'Alta proyección', 'Maceración artesanal'],
+      olfactoryTop: 'Bergamota de Calabria, Pimienta Rosa',
+      olfactoryHeart: 'Lavanda Silvestre, Geranio, Vetiver',
+      olfactoryBase: 'Ambroxan, Cedro Negro, Ládano',
+      intensityLevel: 5,
+      longevityText: '10 - 12 horas',
+      rating: 5.0,
+      reviewCount: 42,
+      badgeTag: 'Destacado',
+      isDiscounted: false,
+      sizes: [
+        { value: 10, label: '10 ml', priceCop: 35000 },
+        { value: 30, label: '30 ml', priceCop: 75000 },
+        { value: 50, label: '50 ml', priceCop: 110000 },
+        { value: 100, label: '100 ml', priceCop: 180000 },
+      ],
+      basePriceCop: 35000,
+      accentTintHex: '#C9A961',
+      imageUri: '',
+      isAvailable: true,
+    },
+    {
+      id: 'frag_oud_royale',
+      name: 'Oud Royale',
+      universe: 'FRAGRANCE',
+      categoryLabel: 'UNISEX · OUD DE AUTOR',
+      gender: 'UNISEX',
+      inspiredBy: 'Inspirado en Oud Wood',
+      description: 'Madera de agar ahumada envuelta en cardamomo especiado, sándalo cremoso y vainilla oscura.',
+      highlights: ['Edición Oro', 'Oud Ahumado', 'Larga duración'],
+      olfactoryTop: 'Cardamomo Negro, Palo de Rosa',
+      olfactoryHeart: 'Madera de Oud, Sándalo Australiano',
+      olfactoryBase: 'Haba Tonka, Ámbar Seco, Vetiver',
+      intensityLevel: 5,
+      longevityText: '12+ horas',
+      rating: 5.0,
+      reviewCount: 68,
+      badgeTag: '-20%',
+      isDiscounted: true,
+      sizes: [
+        { value: 10, label: '10 ml', priceCop: 40000 },
+        { value: 30, label: '30 ml', priceCop: 85000 },
+        { value: 50, label: '50 ml', priceCop: 130000 },
+        { value: 100, label: '100 ml', priceCop: 210000 },
+      ],
+      basePriceCop: 40000,
+      accentTintHex: '#D99B52',
+      imageUri: '',
+      isAvailable: true,
+    },
+    {
+      id: 'frag_rose_eternelle',
+      name: 'Rose Éternelle',
+      universe: 'FRAGRANCE',
+      categoryLabel: 'MUJER · FLORAL CHYPRE',
+      gender: 'MUJER',
+      inspiredBy: 'Inspirado en Miss Dior',
+      description: 'Bouquet aterciopelado de rosa de Grasse, peonía luminosa y almizcle blanco sedoso.',
+      highlights: ['Elegancia diaria', 'Floral aterciopelado', 'Fijación 9h'],
+      olfactoryTop: 'Mandarina Sanguina, Pera Fresca',
+      olfactoryHeart: 'Rosa Centifolia, Peonía, Lirio',
+      olfactoryBase: 'Almizcle Blanco, Pachulí Suave',
+      intensityLevel: 4,
+      longevityText: '8 - 10 horas',
+      rating: 5.0,
+      reviewCount: 35,
+      badgeTag: 'Destacado',
+      isDiscounted: false,
+      sizes: [
+        { value: 10, label: '10 ml', priceCop: 35000 },
+        { value: 30, label: '30 ml', priceCop: 75000 },
+        { value: 50, label: '50 ml', priceCop: 110000 },
+        { value: 100, label: '100 ml', priceCop: 180000 },
+      ],
+      basePriceCop: 35000,
+      accentTintHex: '#D4958A',
+      imageUri: '',
+      isAvailable: true,
+    },
+    {
+      id: 'frag_vanille_noir',
+      name: 'Vanille Noir',
+      universe: 'FRAGRANCE',
+      categoryLabel: 'MUJER · ORIENTAL GOURMAND',
+      gender: 'MUJER',
+      inspiredBy: 'Inspirado en Black Opium',
+      description: 'Café espresso recién molido fundido con vainilla de Madagascar, flor de azahar y cedro.',
+      highlights: ['Noche & Gala', 'Vainilla Bourbon', 'Adicción intensa'],
+      olfactoryTop: 'Pimienta Rosa, Flor de Naranjo',
+      olfactoryHeart: 'Café Negro, Jazmín Sambac',
+      olfactoryBase: 'Vainilla Negra, Pachulí, Cedro',
+      intensityLevel: 5,
+      longevityText: '10 - 12 horas',
+      rating: 5.0,
+      reviewCount: 73,
+      badgeTag: '-20%',
+      isDiscounted: true,
+      sizes: [
+        { value: 10, label: '10 ml', priceCop: 40000 },
+        { value: 30, label: '30 ml', priceCop: 80000 },
+        { value: 50, label: '50 ml', priceCop: 120000 },
+        { value: 100, label: '100 ml', priceCop: 200000 },
+      ],
+      basePriceCop: 40000,
+      accentTintHex: '#C77D63',
+      imageUri: '',
+      isAvailable: true,
+    },
+    {
+      id: 'frag_ambre_imperial',
+      name: 'Ambre Impérial',
+      universe: 'FRAGRANCE',
+      categoryLabel: 'HOMBRE · AMADERADO AROMÁTICO',
+      gender: 'HOMBRE',
+      inspiredBy: 'Inspirado en Bleu de Chanel',
+      description: 'Frescura cítrica cristalina sobre incienso noble, jengibre y sándalo de Nueva Caledonia.',
+      highlights: ['Versátil 24/7', 'Firma ejecutiva', 'Estela limpia'],
+      olfactoryTop: 'Pomelo, Limón Siciliano, Menta',
+      olfactoryHeart: 'Jengibre, Nuez Moscada, Jazmín',
+      olfactoryBase: 'Incienso, Sándalo, Cedro',
+      intensityLevel: 4,
+      longevityText: '9 - 11 horas',
+      rating: 4.9,
+      reviewCount: 51,
+      badgeTag: 'Nuevo',
+      isDiscounted: false,
+      sizes: [
+        { value: 10, label: '10 ml', priceCop: 38000 },
+        { value: 30, label: '30 ml', priceCop: 82000 },
+        { value: 50, label: '50 ml', priceCop: 125000 },
+        { value: 100, label: '100 ml', priceCop: 195000 },
+      ],
+      basePriceCop: 38000,
+      accentTintHex: '#8FA7C4',
+      imageUri: '',
+      isAvailable: true,
+    },
+    {
+      id: 'frag_bois_cedre',
+      name: 'Bois de Cèdre',
+      universe: 'FRAGRANCE',
+      categoryLabel: 'UNISEX · CUERO & SÁNDALO',
+      gender: 'UNISEX',
+      inspiredBy: 'Inspirado en Santal 33',
+      description: 'Acorde icónico de sándalo cremoso, cuero suave, iris empolvado y papiro especiado.',
+      highlights: ['Nicho Unisex', 'Pureza botánica', 'Alta concentración'],
+      olfactoryTop: 'Cardamomo, Violeta, Iris',
+      olfactoryHeart: 'Sándalo, Cedro de Virginia',
+      olfactoryBase: 'Cuero Blanco, Papiro, Ámbar',
+      intensityLevel: 4,
+      longevityText: '10 horas',
+      rating: 4.9,
+      reviewCount: 29,
+      badgeTag: 'Exclusivo',
+      isDiscounted: false,
+      sizes: [
+        { value: 10, label: '10 ml', priceCop: 42000 },
+        { value: 30, label: '30 ml', priceCop: 88000 },
+        { value: 50, label: '50 ml', priceCop: 135000 },
+        { value: 100, label: '100 ml', priceCop: 215000 },
+      ],
+      basePriceCop: 42000,
+      accentTintHex: '#A5B58C',
+      imageUri: '',
+      isAvailable: true,
+    },
+    {
+      id: 'sup_whey_gold',
+      name: 'Whey Protein Gold',
+      universe: 'SUPPLEMENT',
+      categoryLabel: '2 LB · 25G PROTEÍNA',
+      gender: 'UNISEX',
+      inspiredBy: '',
+      description: 'Aislado e hidrolizado de suero de rápida absorción con 5.5g de BCAAs para síntesis muscular óptima.',
+      highlights: ['25g proteína/scoop', 'Cero azúcar añadido', 'Digestión limpia'],
+      olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
+      intensityLevel: 5,
+      longevityText: '',
+      rating: 5.0,
+      reviewCount: 57,
+      badgeTag: 'Top Ventas',
+      isDiscounted: false,
+      sizes: [],
+      basePriceCop: 150000,
+      accentTintHex: '#C9A961',
+      imageUri: '',
+      isAvailable: true,
+    },
+    {
+      id: 'sup_creatina',
+      name: 'Creatina Monohidratada',
+      universe: 'SUPPLEMENT',
+      categoryLabel: '300 G · MICRONIZADA',
+      gender: 'UNISEX',
+      inspiredBy: '',
+      description: 'Creatina pura 200 mesh sin sabor para máxima fuerza explosiva, volumen celular y recuperación.',
+      highlights: ['60 servicios puros', 'Grado farmacéutico', 'Sin rellenos'],
+      olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
+      intensityLevel: 5,
+      longevityText: '',
+      rating: 5.0,
+      reviewCount: 93,
+      badgeTag: 'Esencial',
+      isDiscounted: false,
+      sizes: [],
+      basePriceCop: 85000,
+      accentTintHex: '#E6CF95',
+      imageUri: '',
+      isAvailable: true,
+    },
+    {
+      id: 'sup_ignite',
+      name: 'Pre-Entreno Ignite',
+      universe: 'SUPPLEMENT',
+      categoryLabel: '30 SERVICIOS · FOCO EXTREMO',
+      gender: 'UNISEX',
+      inspiredBy: '',
+      description: 'Matriz de L-Citrulina, Beta-Alanina y cafeína anhidra para congestión muscular y enfoque láser.',
+      highlights: ['6g Citrulina', 'Energía sostenida', 'Sin crash'],
+      olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
+      intensityLevel: 5,
+      longevityText: '',
+      rating: 5.0,
+      reviewCount: 64,
+      badgeTag: 'Energía',
+      isDiscounted: false,
+      sizes: [],
+      basePriceCop: 120000,
+      accentTintHex: '#E07A5F',
+      imageUri: '',
+      isAvailable: true,
+    },
+    {
+      id: 'sup_shaker',
+      name: 'Shaker Premium',
+      universe: 'SUPPLEMENT',
+      categoryLabel: '700 ML · ACERO & ORO',
+      gender: 'UNISEX',
+      inspiredBy: '',
+      description: 'Mezclador hermético libre de BPA con rejilla silenciosa y compartimento inferior para dosis.',
+      highlights: ['Antifugas 100%', 'Acabado mate', '700 ml'],
+      olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
+      intensityLevel: 4,
+      longevityText: '',
+      rating: 5.0,
+      reviewCount: 42,
+      badgeTag: '',
+      isDiscounted: false,
+      sizes: [],
+      basePriceCop: 45000,
+      accentTintHex: '#B8C0CC',
+      imageUri: '',
+      isAvailable: true,
+    },
+    {
+      id: 'sup_bcaa_elite',
+      name: 'BCAA Recovery Elite',
+      universe: 'SUPPLEMENT',
+      categoryLabel: '30 SERVICIOS · 2:1:1 + ELECTRO',
+      gender: 'UNISEX',
+      inspiredBy: '',
+      description: 'Aminoácidos esenciales ramificados con electrolitos marinos para entrenar sin fatiga ni calambres.',
+      highlights: ['Ratio 2:1:1', 'Hidratación celular', 'Cero calorías'],
+      olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
+      intensityLevel: 4,
+      longevityText: '',
+      rating: 4.9,
+      reviewCount: 38,
+      badgeTag: 'Recuperación',
+      isDiscounted: false,
+      sizes: [],
+      basePriceCop: 95000,
+      accentTintHex: '#4CA67A',
+      imageUri: '',
+      isAvailable: true,
+    },
+    {
+      id: 'sup_omega3',
+      name: 'Omega-3 Ultra Pure',
+      universe: 'SUPPLEMENT',
+      categoryLabel: '90 CÁPSULAS · EPA/DHA',
+      gender: 'UNISEX',
+      inspiredBy: '',
+      description: 'Aceite marino destilado molecularmente para salud cardiovascular, articular y cognitiva.',
+      highlights: ['1000mg EPA/DHA', 'Sin retrogusto', '90 días'],
+      olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
+      intensityLevel: 4,
+      longevityText: '',
+      rating: 4.8,
+      reviewCount: 31,
+      badgeTag: '',
+      isDiscounted: false,
+      sizes: [],
+      basePriceCop: 72000,
+      accentTintHex: '#7CA9C9',
+      imageUri: '',
+      isAvailable: true,
+    },
+    {
+      id: 'trn_esencia_4s',
+      name: 'Plan Esencia 4 Semanas',
+      universe: 'TRAINING',
+      categoryLabel: 'COACHING · ONLINE 1:1',
+      gender: 'UNISEX',
+      inspiredBy: '',
+      description: 'Rutina periodizada a tu biotipo, guía nutricional flexible por macros y check-in semanal por WhatsApp.',
+      highlights: ['Plan a medida', 'Guía de macros', 'Check-in semanal'],
+      olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
+      intensityLevel: 4,
+      longevityText: '',
+      rating: 5.0,
+      reviewCount: 44,
+      badgeTag: 'Inicio Ideal',
+      isDiscounted: false,
+      sizes: [],
+      basePriceCop: 140000,
+      accentTintHex: '#C9A961',
+      imageUri: '',
+      isAvailable: true,
+    },
+    {
+      id: 'trn_transformacion_12s',
+      name: 'Transformación 12 Semanas',
+      universe: 'TRAINING',
+      categoryLabel: 'COACHING · CAMBIO TOTAL',
+      gender: 'UNISEX',
+      inspiredBy: '',
+      description: 'Programa integral de recomposición corporal con ajustes quincenales, videos de técnica y soporte diario.',
+      highlights: ['3 meses completos', 'Soporte WhatsApp', 'Corrección técnica'],
+      olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
+      intensityLevel: 5,
+      longevityText: '',
+      rating: 5.0,
+      reviewCount: 81,
+      badgeTag: 'Más Elegido',
+      isDiscounted: false,
+      sizes: [],
+      basePriceCop: 360000,
+      accentTintHex: '#E6CF95',
+      imageUri: '',
+      isAvailable: true,
+    },
+    {
+      id: 'trn_elite_stack',
+      name: 'Coaching Élite + Stack',
+      universe: 'TRAINING',
+      categoryLabel: 'VIP · ENTRENO + SUPLEMENTOS',
+      gender: 'UNISEX',
+      inspiredBy: '',
+      description: 'Asesoría mensual VIP más Creatina Monohidratada y asesoría de suplementación según tus metas.',
+      highlights: ['Incluye Creatina', 'Acceso prioritario', 'Protocolo completo'],
+      olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
+      intensityLevel: 5,
+      longevityText: '',
+      rating: 5.0,
+      reviewCount: 53,
+      badgeTag: 'VIP',
+      isDiscounted: false,
+      sizes: [],
+      basePriceCop: 240000,
+      accentTintHex: '#4CA67A',
+      imageUri: '',
+      isAvailable: true,
+    },
+  ];
+
+  const INITIAL_EXPENSES = [
+    { id: 1, concept: 'Compra de inventario', category: 'Inventario', amountCop: 1850000, createdAtMillis: Date.now() - 3 * 86400000 },
+    { id: 2, concept: 'Publicidad Instagram', category: 'Publicidad', amountCop: 420000, createdAtMillis: Date.now() - 2 * 86400000 },
+    { id: 3, concept: 'Envíos y domicilios', category: 'Envíos', amountCop: 310000, createdAtMillis: Date.now() - 86400000 },
+    { id: 4, concept: 'Arriendo local', category: 'Arriendo', amountCop: 900000, createdAtMillis: Date.now() - 5 * 86400000 },
+  ];
+
+  function loadJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Ignore quota errors cleanly
+    }
+  }
+
+  const state = {
+    route: 'home',
+    config: { ...DEFAULT_CONFIG, ...loadJson(STORAGE_KEYS.CONFIG, {}) },
+    products: loadJson(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS),
+    wishlist: loadJson(STORAGE_KEYS.WISHLIST, []), // [{ productId, productName, basePriceCop, createdAtMillis }]
+    cart: loadJson(STORAGE_KEYS.CART, []), // [{ uid, productId, productName, variantLabel, unitPriceCop, quantity, universe }]
+    orders: loadJson(STORAGE_KEYS.ORDERS, []),
+    expenses: loadJson(STORAGE_KEYS.EXPENSES, INITIAL_EXPENSES),
+    user: loadJson(STORAGE_KEYS.USER, null), // { name, email } | null
+    accountDetails: {
+      fullName: '',
+      phone: '',
+      city: 'Medellín',
+      address: '',
+      preferredPaymentMethod: 'Pago contra entrega',
+      ...loadJson(STORAGE_KEYS.ACCOUNT, {}),
+    },
+    searchQuery: '',
+    selectedUniverse: null,
+    favoritesOnly: false,
+    availableOnly: false,
+    sortOption: 'FEATURED',
+    selectedGender: 'ALL',
+    selectedTrainingGoal: 'MUSCLE',
+    selectedSizeByProduct: {},
+    detailProductId: null,
+    detailQty: 1,
+    promoCode: '',
+    promoDiscountPercent: 0,
+    promoFeedback: '',
+    pendingCheckoutAfterAuth: false,
+    lastPlacedOrder: null,
+    isAdminUnlocked: false,
+    adminTab: 'STORE',
+    adminSearchQuery: '',
+    newProductDraftImage: '',
+  };
+
+  let toastTimer = null;
+  let cardRevealObserver = null;
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatCop(amount) {
+    return '$' + Math.round(Number(amount || 0)).toLocaleString('es-CO');
+  }
+
+  function hexToRgbTuple(hex) {
+    const clean = String(hex || '#C9A961').replace('#', '');
+    if (clean.length !== 6) return '201, 169, 97';
+    const num = parseInt(clean, 16);
+    if (Number.isNaN(num)) return '201, 169, 97';
+    return `${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}`;
+  }
+
+  function applyTheme() {
+    const root = document.documentElement;
+    root.style.setProperty('--accent', state.config.accentHex || '#C9A961');
+    root.style.setProperty('--accent-rgb', hexToRgbTuple(state.config.accentHex));
+    root.style.setProperty('--border-subtle', `rgba(${hexToRgbTuple(state.config.accentHex)}, 0.25)`);
+    const logo = document.getElementById('brandLogo');
+    if (logo) {
+      const name = state.config.brandName || 'ESENZA';
+      if (name.length >= 2) {
+        const idx = name.length - 2;
+        logo.innerHTML = `${escapeHtml(name.slice(0, idx))}<span class="accent-letter">${escapeHtml(name[idx])}</span>${escapeHtml(name.slice(idx + 1))}`;
+      } else {
+        logo.textContent = name;
+      }
+    }
+  }
+
+  function showToast(message) {
+    const banner = document.getElementById('toastBanner');
+    if (!banner) return;
+    banner.textContent = message;
+    banner.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      banner.classList.remove('visible');
+    }, 2300);
+  }
+
+  function isInWishlist(productId) {
+    return state.wishlist.some((w) => w.productId === productId);
+  }
+
+  function toggleWishlist(productId) {
+    const exists = isInWishlist(productId);
+    if (exists) {
+      state.wishlist = state.wishlist.filter((w) => w.productId !== productId);
+      showToast('Eliminado de tu wishlist');
+    } else {
+      const p = state.products.find((item) => item.id === productId);
+      state.wishlist = [
+        {
+          productId,
+          productName: p ? p.name : '',
+          categoryLabel: p ? p.categoryLabel : '',
+          basePriceCop: p ? p.basePriceCop : 0,
+          universe: p ? p.universe : '',
+          createdAtMillis: Date.now(),
+        },
+        ...state.wishlist,
+      ];
+      showToast('♥ Guardado en tu wishlist');
+    }
+    saveJson(STORAGE_KEYS.WISHLIST, state.wishlist);
+    render();
+  }
+
+  function getSelectedOption(product) {
+    if (!product.sizes || product.sizes.length === 0) return null;
+    const idx = state.selectedSizeByProduct[product.id] ?? 0;
+    return product.sizes[idx] || product.sizes[0];
+  }
+
+  function getDefaultVariant(product) {
+    const opt = getSelectedOption(product);
+    if (opt) return { label: opt.label, priceCop: opt.priceCop };
+    if (product.universe === 'SUPPLEMENT') {
+      return { label: product.categoryLabel.split(' ·')[0] || 'Unidad', priceCop: product.basePriceCop };
+    }
+    if (product.universe === 'TRAINING') {
+      return { label: 'Programa', priceCop: product.basePriceCop };
+    }
+    return { label: 'Estándar', priceCop: product.basePriceCop };
+  }
+
+  function addToCart(product, variantLabel, unitPriceCop, quantity = 1) {
+    if (!product.isAvailable) {
+      showToast('Producto temporalmente agotado');
+      return;
+    }
+    const existing = state.cart.find(
+      (c) => c.productId === product.id && c.variantLabel === variantLabel
+    );
+    if (existing) {
+      existing.quantity += quantity;
+    } else {
+      state.cart.push({
+        uid: `${product.id}__${variantLabel}__${Date.now()}`,
+        productId: product.id,
+        productName: product.name,
+        variantLabel,
+        unitPriceCop,
+        quantity,
+        universe: product.universe,
+      });
+    }
+    saveJson(STORAGE_KEYS.CART, state.cart);
+    updateCartIndicators();
+    showToast(`✓ ${product.name} (${variantLabel}) añadido al carrito`);
+  }
+
+  function cartStats() {
+    const count = state.cart.reduce((sum, i) => sum + i.quantity, 0);
+    const subtotal = state.cart.reduce((sum, i) => sum + i.unitPriceCop * i.quantity, 0);
+    const discount = state.promoDiscountPercent > 0 ? Math.floor((subtotal * state.promoDiscountPercent) / 100) : 0;
+    const afterDiscount = Math.max(0, subtotal - discount);
+    const threshold = Number(state.config.freeShippingThresholdCop || 150000);
+    const freeShipping = count > 0 && subtotal >= threshold;
+    const shipping = count === 0 || freeShipping ? 0 : 14000;
+    const total = afterDiscount + shipping;
+    const progress = threshold <= 0 ? 100 : Math.min(100, Math.round((subtotal / threshold) * 100));
+    const missing = Math.max(0, threshold - subtotal);
+    return { count, subtotal, discount, freeShipping, shipping, total, progress, missing };
+  }
+
+  function updateCartIndicators() {
+    const stats = cartStats();
+    const badge = document.getElementById('cartCountBadge');
+    const floatingBar = document.getElementById('floatingCartBar');
+    const floatingCount = document.getElementById('floatingCartCount');
+    const floatingLabel = document.getElementById('floatingCartLabel');
+    const floatingTotal = document.getElementById('floatingCartTotal');
+
+    if (badge) {
+      badge.textContent = String(stats.count);
+      badge.hidden = stats.count === 0;
+    }
+    if (floatingBar) {
+      const showFloating = stats.count > 0 && state.route !== 'admin' && state.route !== 'profile';
+      floatingBar.hidden = !showFloating;
+      if (floatingCount) floatingCount.textContent = String(stats.count);
+      if (floatingLabel) {
+        floatingLabel.textContent = state.user ? 'Ver carrito y confirmar' : 'Ver carrito · Inicia sesión al pagar';
+      }
+      if (floatingTotal) floatingTotal.textContent = formatCop(stats.total);
+    }
+  }
+
+  function filteredProducts() {
+    const q = state.searchQuery.trim().toLowerCase();
+    const list = state.products.filter((p) => {
+      if (state.selectedUniverse && p.universe !== state.selectedUniverse) return false;
+      if (state.favoritesOnly && !isInWishlist(p.id)) return false;
+      if (state.availableOnly && !p.isAvailable) return false;
+      if (state.selectedUniverse === 'FRAGRANCE' && state.selectedGender !== 'ALL' && p.gender !== state.selectedGender) {
+        return false;
+      }
+      if (q) {
+        const hay = `${p.name} ${p.inspiredBy} ${p.categoryLabel} ${p.description}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const minPrice = (p) => (p.sizes && p.sizes.length ? Math.min(...p.sizes.map((s) => s.priceCop)) : p.basePriceCop);
+    if (state.sortOption === 'PRICE_LOW') return [...list].sort((a, b) => minPrice(a) - minPrice(b));
+    if (state.sortOption === 'PRICE_HIGH') return [...list].sort((a, b) => minPrice(b) - minPrice(a));
+    if (state.sortOption === 'TOP_RATED') {
+      return [...list].sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount);
+    }
+    return list;
+  }
+
+  function navigate(route) {
+    state.route = route;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    render();
+  }
+
+  function renderCountdownHtml() {
+    if (!state.config.showOffer) return '';
+    const rem = Math.max(0, Number(state.config.offerEndEpochMillis || Date.now()) - Date.now());
+    const d = Math.floor(rem / 86400000);
+    const h = Math.floor((rem % 86400000) / 3600000);
+    const m = Math.floor((rem % 3600000) / 60000);
+    const s = Math.floor((rem % 60000) / 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `
+      <div class="offer-banner" id="offerBanner">
+        <div>
+          <h3><em>Oferta especial</em> — ${escapeHtml(state.config.discountPercent)}% OFF</h3>
+          <p>En toda la línea de fragancias exclusivas · Código <strong>ESENZA20</strong></p>
+        </div>
+        <div class="countdown-grid" id="countdownGrid">
+          <div class="countdown-cell"><b data-cd="d">${pad(d)}</b><span>Días</span></div>
+          <div class="countdown-cell"><b data-cd="h">${pad(h)}</b><span>Horas</span></div>
+          <div class="countdown-cell"><b data-cd="m">${pad(m)}</b><span>Mins</span></div>
+          <div class="countdown-cell"><b data-cd="s">${pad(s)}</b><span>Segs</span></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderProductArtworkHtml(product, large = false) {
+    const initials = product.name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join('');
+    if (product.imageUri) {
+      return `
+        <div class="card-artwork">
+          <img src="${escapeHtml(product.imageUri)}" alt="${escapeHtml(product.name)}" loading="lazy" />
+          <div class="card-vignette"></div>
+        </div>
+      `;
+    }
+    const tint = product.accentTintHex || '#C9A961';
+    const fontSize = large ? '62px' : '38px';
+    return `
+      <div class="card-artwork" style="background: radial-gradient(circle at 30% 25%, ${escapeHtml(tint)}38, #141414 75%);">
+        <span class="card-monogram" style="color:${escapeHtml(tint)};font-size:${fontSize};">${escapeHtml(initials)}</span>
+        <div class="card-vignette"></div>
+      </div>
+    `;
+  }
+
+  function renderProductCardHtml(product, index = 0) {
+    const activeOpt = getSelectedOption(product);
+    const displayPrice = activeOpt ? activeOpt.priceCop : product.basePriceCop;
+    const selectedIdx = state.selectedSizeByProduct[product.id] ?? 0;
+    const prefix = product.sizes && product.sizes.length && selectedIdx === 0 ? 'Desde ' : '';
+    const fav = isInWishlist(product.id);
+    const badgeLabel = !product.isAvailable
+      ? 'AGOTADO'
+      : product.isDiscounted
+        ? `-${state.config.discountPercent}%`
+        : product.badgeTag;
+
+    return `
+      <article class="product-card reveal-pending" data-product-id="${escapeHtml(product.id)}" data-stagger="${index % 4}">
+        <div class="card-media" data-action="open-detail" data-id="${escapeHtml(product.id)}">
+          ${renderProductArtworkHtml(product)}
+          ${badgeLabel ? `<span class="card-badge ${product.isAvailable ? '' : 'out'}">${escapeHtml(badgeLabel)}</span>` : ''}
+          <span class="card-rating-pill">★ ${product.rating.toFixed(1)} <small style="color:var(--muted)">(${product.reviewCount})</small></span>
+          <button
+            class="heart-btn ${fav ? 'active' : ''}"
+            data-action="toggle-fav"
+            data-id="${escapeHtml(product.id)}"
+            aria-label="${fav ? 'Quitar de wishlist' : 'Guardar en wishlist'}"
+            title="${fav ? 'Quitar de wishlist' : 'Guardar en wishlist'}"
+          >${fav ? '♥' : '♡'}</button>
+        </div>
+        <div class="card-body">
+          <div class="card-cat">${escapeHtml(product.categoryLabel)}</div>
+          <h3 class="card-title" data-action="open-detail" data-id="${escapeHtml(product.id)}">${escapeHtml(product.name)}</h3>
+          <p class="card-sub">${escapeHtml(product.inspiredBy || product.description)}</p>
+          <div class="card-price-row">
+            <span class="serif-price">${prefix}${formatCop(displayPrice)}</span>
+            ${product.isDiscounted && product.isAvailable ? '<span class="offer-chip">OFERTA</span>' : ''}
+          </div>
+          ${product.sizes && product.sizes.length
+            ? `<div class="variant-scroll">
+                ${product.sizes
+                  .map(
+                    (s, i) => `
+                  <button
+                    class="variant-chip ${i === selectedIdx ? 'active' : ''}"
+                    data-action="select-size"
+                    data-id="${escapeHtml(product.id)}"
+                    data-idx="${i}"
+                  >${escapeHtml(s.label)}</button>`
+                  )
+                  .join('')}
+              </div>`
+            : ''}
+          <button
+            class="gold-btn compact"
+            data-action="add-cart"
+            data-id="${escapeHtml(product.id)}"
+            ${product.isAvailable ? '' : 'disabled'}
+          >${product.isAvailable ? 'Añadir' : 'Agotado'}</button>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderHomeView() {
+    const featured = state.products.slice(0, 4);
+    return `
+      <section class="hero">
+        <span class="pill-outline">${escapeHtml(state.config.slogan)}</span>
+        <h1>Tres universos,<br>una sola <em>esencia</em>.</h1>
+        <p>${escapeHtml(state.config.heroText)}</p>
+        <div class="hero-actions">
+          <button class="gold-btn" data-action="go-catalog-fragrances">Explorar catálogo</button>
+          <button class="outline-btn" data-route="training">Mi plan</button>
+        </div>
+        <div class="hero-pills">
+          <span class="micro-pill">Catálogo libre</span>
+          <span class="micro-pill">Pago contra entrega</span>
+          <span class="micro-pill">Inicia sesión al pedir</span>
+        </div>
+      </section>
+
+      <section class="trust-strip">
+        <div class="trust-tile"><span class="trust-icon">🚚</span><div><strong>Envío a Colombia</strong><span>Despacho en 24 horas</span></div></div>
+        <div class="trust-tile"><span class="trust-icon">🛡</span><div><strong>Compra segura</strong><span>Pago contra entrega</span></div></div>
+        <div class="trust-tile"><span class="trust-icon">✦</span><div><strong>Calidad garantizada</strong><span>Productos premium</span></div></div>
+        <div class="trust-tile"><span class="trust-icon">💬</span><div><strong>Soporte directo</strong><span>Atención WhatsApp</span></div></div>
+      </section>
+
+      ${renderCountdownHtml()}
+
+      <div class="section-head">
+        <h2>Explora los <em>universos</em></h2>
+        <div class="section-divider"></div>
+        <p class="section-sub">Perfumería de autor, suplementación limpia y entrenamiento guiado en un solo lugar.</p>
+      </div>
+
+      <section class="universe-grid">
+        <button class="universe-card" data-action="go-universe" data-universe="FRAGRANCE">
+          <span class="u-icon">✦</span>
+          <h3>Alta Perfumería</h3>
+          <p>Extractos de larga duración en presentaciones de 10 ml a 100 ml.</p>
+        </button>
+        <button class="universe-card" data-action="go-universe" data-universe="SUPPLEMENT">
+          <span class="u-icon">◈</span>
+          <h3>Suplementos</h3>
+          <p>Proteína aislada, creatina pura 200 mesh y fórmulas pre-entreno.</p>
+        </button>
+        <button class="universe-card" data-action="go-universe" data-universe="TRAINING">
+          <span class="u-icon">⚡</span>
+          <h3>Entrenamiento</h3>
+          <p>Programas personalizados y seguimiento 1:1 adaptado a tus metas.</p>
+        </button>
+      </section>
+
+      <div class="section-head">
+        <h2>Selección <em>destacada</em></h2>
+        <div class="section-divider"></div>
+      </div>
+
+      <section class="product-grid">
+        ${featured.map((p, idx) => renderProductCardHtml(p, idx)).join('')}
+      </section>
+    `;
+  }
+
+  function renderCatalogView() {
+    const items = filteredProducts();
+    const wishCount = state.wishlist.length;
+    let eyebrow = 'BOUTIQUE ESENZA';
+    let title = 'Catálogo Exclusivo';
+    if (state.favoritesOnly) {
+      eyebrow = 'SELECCIÓN PERSONAL';
+      title = 'Tu Wishlist';
+    } else if (state.selectedUniverse === 'FRAGRANCE') {
+      eyebrow = 'COLECCIÓN PRIVADA';
+      title = 'Catálogo de Fragancias';
+    } else if (state.selectedUniverse === 'SUPPLEMENT') {
+      eyebrow = 'ALTA NUTRICIÓN';
+      title = 'Suplementos Premium';
+    } else if (state.selectedUniverse === 'TRAINING') {
+      eyebrow = 'PROGRAMAS 1:1';
+      title = 'Entrenamiento Élite';
+    }
+
+    const sortOptions = [
+      { id: 'FEATURED', label: 'Destacados' },
+      { id: 'PRICE_LOW', label: 'Menor precio' },
+      { id: 'PRICE_HIGH', label: 'Mayor precio' },
+      { id: 'TOP_RATED', label: 'Mejor valorados' },
+    ];
+
+    const hasActiveFilters =
+      state.searchQuery.trim() !== '' ||
+      state.selectedUniverse !== null ||
+      state.favoritesOnly ||
+      state.availableOnly ||
+      state.selectedGender !== 'ALL';
+
+    return `
+      <div class="catalog-header-row">
+        <div>
+          <span class="eyebrow">${eyebrow}</span>
+          <h1>${title}</h1>
+        </div>
+        <div class="catalog-meta-pills">
+          <span class="count-pill">✓ ${items.length} productos</span>
+          <button class="outline-btn" style="min-height:36px;padding:6px 14px;" data-route="admin">⚙ Admin</button>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input
+          type="search"
+          class="search-input"
+          id="catalogSearchInput"
+          placeholder="Buscar fragancias, suplementos o planes..."
+          value="${escapeHtml(state.searchQuery)}"
+        />
+      </div>
+
+      <div class="filter-scroll">
+        <button class="filter-pill ${!state.selectedUniverse && !state.favoritesOnly ? 'active' : ''}" data-action="filter-universe" data-universe="">Todo</button>
+        <button class="filter-pill ${state.selectedUniverse === 'FRAGRANCE' && !state.favoritesOnly ? 'active' : ''}" data-action="filter-universe" data-universe="FRAGRANCE">Fragancias</button>
+        <button class="filter-pill ${state.selectedUniverse === 'SUPPLEMENT' && !state.favoritesOnly ? 'active' : ''}" data-action="filter-universe" data-universe="SUPPLEMENT">Suplementos</button>
+        <button class="filter-pill ${state.selectedUniverse === 'TRAINING' && !state.favoritesOnly ? 'active' : ''}" data-action="filter-universe" data-universe="TRAINING">Entrenamiento</button>
+        <button class="filter-pill ${state.favoritesOnly ? 'active' : ''}" data-action="filter-wishlist">♥ ${wishCount > 0 ? `Wishlist (${wishCount})` : 'Wishlist'}</button>
+        <button class="filter-pill ${state.availableOnly ? 'active' : ''}" data-action="filter-available">✓ En stock</button>
+      </div>
+
+      ${state.selectedUniverse === 'FRAGRANCE'
+        ? `<div class="filter-scroll">
+            ${['ALL', 'HOMBRE', 'MUJER', 'UNISEX']
+              .map(
+                (g) =>
+                  `<button class="filter-pill ${state.selectedGender === g ? 'active' : ''}" data-action="filter-gender" data-gender="${g}">${
+                    g === 'ALL' ? 'Todas' : g[0] + g.slice(1).toLowerCase()
+                  }</button>`
+              )
+              .join('')}
+          </div>`
+        : ''}
+
+      <div class="filter-scroll">
+        ${sortOptions
+          .map(
+            (s) =>
+              `<button class="filter-pill ${state.sortOption === s.id ? 'active' : ''}" data-action="filter-sort" data-sort="${s.id}">${s.label}</button>`
+          )
+          .join('')}
+        ${hasActiveFilters ? '<button class="filter-pill" data-action="clear-filters">↺ Limpiar</button>' : ''}
+      </div>
+
+      ${items.length === 0
+        ? `<div class="surface-card" style="text-align:center;padding:42px 20px;margin-top:16px;">
+            <div style="font-size:38px;color:var(--accent);margin-bottom:8px;">${state.favoritesOnly ? '♥' : '🔍'}</div>
+            <h3>${state.favoritesOnly ? 'Tu wishlist está vacía' : 'Sin resultados'}</h3>
+            <p style="color:var(--muted);font-size:13px;margin:8px auto 16px;max-width:360px;">
+              ${state.favoritesOnly
+                ? 'Toca el corazón en cualquier producto del catálogo para guardarlo en tu wishlist.'
+                : 'Prueba con otro término o restablece los filtros activos.'}
+            </p>
+            <button class="gold-btn compact" data-action="clear-filters">Ver todo el catálogo</button>
+          </div>`
+        : `<section class="product-grid">${items.map((p, idx) => renderProductCardHtml(p, idx)).join('')}</section>`}
+    `;
+  }
+
+  function renderTrainingView() {
+    const goal = TRAINING_GOALS[state.selectedTrainingGoal] || TRAINING_GOALS.MUSCLE;
+    const plan = state.products.find((p) => p.id === goal.recommendedPlanId);
+    const sup = state.products.find((p) => p.id === goal.recommendedSupplementId);
+    const frag = state.products.find((p) => p.id === goal.recommendedFragranceId);
+    const fragOpt = frag && frag.sizes && frag.sizes.length ? frag.sizes[1] || frag.sizes[0] : null;
+    const stackTotal =
+      (plan ? plan.basePriceCop : 0) +
+      (sup ? sup.basePriceCop : 0) +
+      (fragOpt ? fragOpt.priceCop : frag ? frag.basePriceCop : 0);
+    const trainingPlans = state.products.filter((p) => p.universe === 'TRAINING');
+
+    return `
+      <div class="section-head" style="margin-top:6px;">
+        <h2>Entrenamiento <em>personalizado</em></h2>
+        <div class="section-divider"></div>
+        <p class="section-sub">El tercer universo ESENZA: disciplina física, nutrición inteligente y presencia.</p>
+      </div>
+
+      <section class="surface-card" style="margin-bottom:22px;">
+        <span class="eyebrow">ASISTENTE DE TRANSFORMACIÓN</span>
+        <h3 style="margin:6px 0 12px;">¿Cuál es tu objetivo principal?</h3>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">
+          ${Object.values(TRAINING_GOALS)
+            .map(
+              (opt) => `
+            <button
+              class="filter-pill ${opt.key === goal.key ? 'active' : ''}"
+              style="justify-content:center;border-radius:10px;padding:10px;"
+              data-action="select-goal"
+              data-goal="${opt.key}"
+            >${escapeHtml(opt.title)}</button>`
+            )
+            .join('')}
+        </div>
+        <p style="font-size:13px;color:var(--soft-white);margin-bottom:12px;">${escapeHtml(goal.subtitle)}</p>
+        <span class="eyebrow-mini" style="color:var(--muted);margin-bottom:6px;">ESTRUCTURA SEMANAL SUGERIDA</span>
+        <div class="form-stack" style="gap:6px;margin-bottom:16px;">
+          ${goal.weeklySplit.map((line) => `<div style="font-size:13px;">✓ ${escapeHtml(line)}</div>`).join('')}
+        </div>
+        <span class="eyebrow-mini" style="margin-bottom:8px;">TU STACK DE LOS TRES UNIVERSOS</span>
+        <div class="form-stack" style="gap:8px;margin-bottom:14px;">
+          ${plan ? `<div class="cart-item"><div><small style="color:var(--muted)">PROGRAMA</small><strong>${escapeHtml(plan.name)}</strong></div><span class="serif-price" style="font-size:15px;">${formatCop(plan.basePriceCop)}</span></div>` : ''}
+          ${sup ? `<div class="cart-item"><div><small style="color:var(--muted)">SUPLEMENTO</small><strong>${escapeHtml(sup.name)}</strong></div><span class="serif-price" style="font-size:15px;">${formatCop(sup.basePriceCop)}</span></div>` : ''}
+          ${frag ? `<div class="cart-item"><div><small style="color:var(--muted)">FRAGANCIA</small><strong>${escapeHtml(frag.name)} (${escapeHtml(fragOpt ? fragOpt.label : '30 ml')})</strong></div><span class="serif-price" style="font-size:15px;">${formatCop(fragOpt ? fragOpt.priceCop : frag.basePriceCop)}</span></div>` : ''}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:12px;background:var(--surface-elev);margin-bottom:14px;">
+          <div><small style="color:var(--muted);display:block;">Total del stack</small><small style="color:var(--emerald);">Incluye envío gratis</small></div>
+          <span class="serif-price" style="font-size:20px;">${formatCop(stackTotal)}</span>
+        </div>
+        <button class="gold-btn" style="width:100%;" data-action="add-recommended-stack">Añadir stack completo</button>
+      </section>
+
+      <span class="eyebrow" style="margin-bottom:10px;">PROGRAMAS DISPONIBLES</span>
+      <section class="product-grid">
+        ${trainingPlans.map((p, idx) => renderProductCardHtml(p, idx)).join('')}
+      </section>
+    `;
+  }
+
+  function renderOrderCardHtml(order) {
+    const dt = new Date(order.createdAtMillis).toLocaleString('es-CO', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    return `
+      <article class="surface-card" style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong>Pedido #${order.id}</strong>
+          <span class="micro-pill" style="color:var(--emerald);border-color:rgba(76,166,122,0.4);">${escapeHtml(order.status)}</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${escapeHtml(dt)} · ${escapeHtml(order.city)}</div>
+        <div style="font-size:13px;color:var(--soft-white);margin-bottom:10px;">${escapeHtml(order.itemsSummary)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+          <div>
+            <small style="display:block;color:var(--muted);">${escapeHtml(order.paymentMethod)}</small>
+            <span class="serif-price">${formatCop(order.totalCop)}</span>
+          </div>
+          <button class="outline-btn" style="min-height:38px;padding:7px 14px;" data-action="reorder" data-order-id="${order.id}">↻ Repetir</button>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderOrdersView() {
+    const totalSpent = state.orders.reduce((s, o) => s + o.totalCop, 0);
+    const waClean = String(state.config.phone || '').replace(/\D/g, '');
+    const waUrl = `https://wa.me/${waClean}?text=${encodeURIComponent(`Hola ${state.config.brandName}, necesito asesoría personalizada.`)}`;
+    return `
+      <div class="section-head" style="margin-top:6px;">
+        <h2>Tus <em>pedidos</em></h2>
+        <div class="section-divider"></div>
+        <p class="section-sub">Historial guardado en tu navegador y soporte directo por WhatsApp.</p>
+      </div>
+
+      ${!state.user
+        ? `<div class="surface-card" style="margin-bottom:16px;">
+            <h3>Acceso requerido al pedir</h3>
+            <p style="font-size:13px;color:var(--muted);margin:6px 0 12px;">Explora libremente e inicia sesión cuando quieras confirmar tu orden.</p>
+            <button class="gold-btn compact" data-action="open-auth">Iniciar sesión</button>
+          </div>`
+        : `<button class="surface-card" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;" data-route="profile">
+            <div>
+              <strong>${escapeHtml(state.accountDetails.fullName || state.user.name || 'Mi perfil ESENZA')}</strong>
+              <small style="display:block;color:var(--muted);">Gestionar mis datos de cuenta, dirección e historial</small>
+            </div>
+            <span style="color:var(--accent);font-weight:700;font-size:13px;">Ver perfil →</span>
+          </button>`}
+
+      ${state.orders.length > 0
+        ? `<div class="kpi-grid">
+            <div class="kpi-card"><span>PEDIDOS</span><div class="kpi-value" style="color:var(--off-white);">${state.orders.length}</div></div>
+            <div class="kpi-card"><span>TOTAL INVERTIDO</span><div class="kpi-value">${formatCop(totalSpent)}</div></div>
+          </div>`
+        : ''}
+
+      <div class="surface-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
+        <div>
+          <strong>Asesoría VIP WhatsApp</strong>
+          <small style="display:block;color:var(--muted);">${escapeHtml(state.config.phone)} · ${escapeHtml(state.config.city)}</small>
+        </div>
+        <a href="${waUrl}" target="_blank" rel="noopener" class="gold-btn compact">Escribir</a>
+      </div>
+
+      ${state.orders.length === 0
+        ? `<div class="surface-card" style="text-align:center;padding:38px 20px;">
+            <h3>Aún no tienes pedidos</h3>
+            <p style="color:var(--muted);font-size:13px;margin:8px auto 16px;">Cuando confirmes tu compra desde el carrito, aparecerá aquí con su estado y resumen.</p>
+            <button class="gold-btn compact" data-action="go-catalog-all">Explorar catálogo</button>
+          </div>`
+        : state.orders.map(renderOrderCardHtml).join('')}
+    `;
+  }
+
+  function renderProfileView() {
+    if (!state.user) {
+      return `
+        <div class="catalog-header-row">
+          <div>
+            <span class="eyebrow">PERFIL DE CLIENTE</span>
+            <h1>Tu cuenta <em>ESENZA</em></h1>
+          </div>
+          <button class="outline-btn" style="min-height:40px;padding:6px 14px;" data-route="home">← Volver</button>
+        </div>
+        <div class="surface-card" style="text-align:center;padding:36px 22px;max-width:560px;margin:16px auto;">
+          <div style="font-size:44px;color:var(--accent);margin-bottom:10px;">👤</div>
+          <h2>Inicia sesión para ver tu perfil</h2>
+          <p style="font-size:13px;color:var(--soft-white);margin:10px auto 18px;max-width:440px;">
+            Accede con tu cuenta para gestionar tus datos de envío, método de pago preferido e historial completo de pedidos.
+          </p>
+          <div style="display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto;">
+            <button class="gold-btn" data-action="open-auth">Iniciar sesión</button>
+            <button class="outline-btn" data-action="go-catalog-all">Seguir explorando el catálogo</button>
+          </div>
+        </div>
+      `;
+    }
+
+    const resolvedName = state.accountDetails.fullName || state.user.name || 'Cliente ESENZA';
+    const initials = resolvedName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join('') || 'ES';
+    const totalSpent = state.orders.reduce((s, o) => s + o.totalCop, 0);
+    const payments = ['Pago contra entrega', 'Nequi / Bancolombia', 'Tarjeta crédito/débito'];
+
+    return `
+      <div class="catalog-header-row">
+        <div>
+          <span class="eyebrow">PERFIL DE CLIENTE</span>
+          <h1>Tu cuenta <em>ESENZA</em></h1>
+        </div>
+        <button class="outline-btn" style="min-height:40px;padding:6px 14px;" data-route="home">← Volver</button>
+      </div>
+
+      <section class="surface-card" style="margin-bottom:14px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
+          <div style="display:flex;align-items:center;gap:14px;">
+            <div style="width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-light));color:#080808;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:700;font-size:22px;">
+              ${escapeHtml(initials)}
+            </div>
+            <div>
+              <span class="micro-pill" style="color:var(--emerald);border-color:rgba(76,166,122,0.4);">✓ SESIÓN ACTIVA</span>
+              <h2 style="margin-top:4px;font-size:22px;">${escapeHtml(resolvedName)}</h2>
+              <small style="color:var(--muted);">${escapeHtml(state.user.email)}</small>
+            </div>
+          </div>
+          <button class="outline-btn danger-btn" style="min-height:40px;padding:8px 16px;" data-action="sign-out">Cerrar sesión</button>
+        </div>
+      </section>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><span>PEDIDOS</span><div class="kpi-value" style="color:var(--off-white);">${state.orders.length}</div></div>
+        <div class="kpi-card"><span>INVERTIDO</span><div class="kpi-value">${formatCop(totalSpent)}</div></div>
+        <div class="kpi-card"><span>WISHLIST</span><div class="kpi-value" style="color:var(--off-white);">${state.wishlist.length}</div></div>
+      </div>
+
+      <div class="two-col-grid">
+        <section class="surface-card">
+          <span class="eyebrow">GESTIÓN DE CUENTA</span>
+          <h3 style="margin:4px 0 14px;">Datos personales y envío</h3>
+          <form class="form-stack" id="profileForm">
+            <div>
+              <label class="form-label" for="profName">Nombre completo</label>
+              <input class="field-input" id="profName" type="text" required value="${escapeHtml(resolvedName)}" />
+            </div>
+            <div>
+              <label class="form-label" for="profPhone">WhatsApp / Teléfono</label>
+              <input class="field-input" id="profPhone" type="tel" value="${escapeHtml(state.accountDetails.phone)}" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:10px;">
+              <div>
+                <label class="form-label" for="profCity">Ciudad</label>
+                <input class="field-input" id="profCity" type="text" value="${escapeHtml(state.accountDetails.city || 'Medellín')}" />
+              </div>
+              <div>
+                <label class="form-label" for="profAddress">Dirección de entrega</label>
+                <input class="field-input" id="profAddress" type="text" value="${escapeHtml(state.accountDetails.address)}" />
+              </div>
+            </div>
+            <div>
+              <span class="form-label">Método de pago preferido</span>
+              <div class="filter-scroll">
+                ${payments
+                  .map(
+                    (pm) => `
+                  <button
+                    type="button"
+                    class="filter-pill ${state.accountDetails.preferredPaymentMethod === pm ? 'active' : ''}"
+                    data-action="profile-payment"
+                    data-method="${escapeHtml(pm)}"
+                  >${escapeHtml(pm)}</button>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+            <button type="submit" class="gold-btn" style="width:100%;">Guardar cambios</button>
+          </form>
+        </section>
+
+        <section>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div>
+              <span class="eyebrow">HISTORIAL DE PEDIDOS</span>
+              <h3>Tus compras recientes</h3>
+            </div>
+            <span class="micro-pill">${state.orders.length} pedidos</span>
+          </div>
+          ${state.orders.length === 0
+            ? `<div class="surface-card" style="text-align:center;padding:28px 18px;">
+                <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">Aún no has realizado pedidos.</p>
+                <button class="gold-btn compact" data-action="go-catalog-all">Explorar catálogo</button>
+              </div>`
+            : state.orders.map(renderOrderCardHtml).join('')}
+        </section>
+      </div>
+    `;
+  }
+
+  function renderAdminView() {
+    if (!state.isAdminUnlocked) {
+      return `
+        <div class="surface-card" style="max-width:440px;margin:28px auto;text-align:center;">
+          <div style="font-size:34px;color:var(--accent);margin-bottom:10px;">🔒</div>
+          <h2>Acceso Administrador</h2>
+          <p style="font-size:12px;color:var(--muted);margin:8px 0 16px;">Ingresa el PIN de propietario para editar catálogo, precios, fotos y finanzas (por defecto: 2398).</p>
+          <form class="form-stack" id="adminPinForm">
+            <input class="field-input" id="adminPinInput" type="password" inputmode="numeric" placeholder="••••" style="text-align:center;font-size:20px;letter-spacing:0.4em;" />
+            <button type="submit" class="gold-btn" style="width:100%;">Desbloquear panel</button>
+            <button type="button" class="outline-btn" style="width:100%;" data-action="go-catalog-fragrances">Ir al catálogo</button>
+          </form>
+        </div>
+      `;
+    }
+
+    const totalOrdersRevenue = state.orders.reduce((s, o) => s + o.totalCop, 0);
+    const totalIncome = 6200000 + totalOrdersRevenue;
+    const totalExpense = state.expenses.reduce((s, e) => s + e.amountCop, 0);
+    const netProfit = totalIncome - totalExpense;
+    const marginPct = totalIncome > 0 ? Math.round((netProfit / totalIncome) * 100) : 0;
+    const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const chartData = days.map((lbl, i) => ({
+      lbl,
+      inc: Math.round((totalIncome / 7) * (0.78 + 0.32 * Math.sin(i + 1))),
+      exp: Math.round((totalExpense / 7) * (0.7 + 0.35 * Math.cos(i + 0.5))),
+    }));
+    const maxChart = Math.max(1, ...chartData.flatMap((d) => [d.inc, d.exp]));
+
+    const adminFilteredProducts = state.products.filter((p) => {
+      const q = state.adminSearchQuery.trim().toLowerCase();
+      return !q || p.name.toLowerCase().includes(q) || p.categoryLabel.toLowerCase().includes(q);
+    });
+
+    return `
+      <div class="catalog-header-row">
+        <div>
+          <span class="eyebrow">MODO ADMINISTRACIÓN</span>
+          <h1>Panel de control</h1>
+        </div>
+        <div class="catalog-meta-pills">
+          <button class="outline-btn" style="min-height:38px;padding:6px 14px;" data-action="go-catalog-fragrances">Catálogo</button>
+          <button class="outline-btn danger-btn" style="min-height:38px;padding:6px 14px;" data-action="admin-lock">Bloquear</button>
+        </div>
+      </div>
+
+      <div class="filter-scroll" style="margin-bottom:14px;">
+        <button class="filter-pill ${state.adminTab === 'STORE' ? 'active' : ''}" data-action="admin-tab" data-tab="STORE">Tienda</button>
+        <button class="filter-pill ${state.adminTab === 'CATALOG' ? 'active' : ''}" data-action="admin-tab" data-tab="CATALOG">Catálogo</button>
+        <button class="filter-pill ${state.adminTab === 'FINANCE' ? 'active' : ''}" data-action="admin-tab" data-tab="FINANCE">Finanzas</button>
+      </div>
+
+      ${state.adminTab === 'STORE'
+        ? `<div class="surface-card">
+            <h3 style="margin-bottom:12px;">Identidad y Promociones</h3>
+            <form class="form-stack" id="adminStoreForm">
+              <div><label class="form-label">Nombre de marca</label><input class="field-input" id="cfgBrand" value="${escapeHtml(state.config.brandName)}" /></div>
+              <div><label class="form-label">Eslogan</label><input class="field-input" id="cfgSlogan" value="${escapeHtml(state.config.slogan)}" /></div>
+              <div><label class="form-label">Texto Hero</label><input class="field-input" id="cfgHero" value="${escapeHtml(state.config.heroText)}" /></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div><label class="form-label">Teléfono WhatsApp</label><input class="field-input" id="cfgPhone" value="${escapeHtml(state.config.phone)}" /></div>
+                <div><label class="form-label">Envío gratis desde (COP)</label><input class="field-input" id="cfgShip" type="number" value="${state.config.freeShippingThresholdCop}" /></div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div><label class="form-label">% Descuento oferta</label><input class="field-input" id="cfgDisc" type="number" value="${state.config.discountPercent}" /></div>
+                <div><label class="form-label">Color acento</label><input class="field-input" id="cfgAccent" type="color" style="height:44px;padding:4px;" value="${escapeHtml(state.config.accentHex)}" /></div>
+              </div>
+              <div class="filter-scroll">
+                ${LUXURY_ACCENT_PRESETS.map(
+                  (preset) => `
+                  <button type="button" class="filter-pill ${state.config.accentHex.toUpperCase() === preset.hex ? 'active' : ''}" data-action="preset-color" data-hex="${preset.hex}">
+                    <span style="width:10px;height:10px;border-radius:50%;background:${preset.hex};display:inline-block;"></span>
+                    ${escapeHtml(preset.name)}
+                  </button>`
+                ).join('')}
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;">
+                <input type="checkbox" id="cfgShowOffer" ${state.config.showOffer ? 'checked' : ''} /> Mostrar banner de oferta especial
+              </label>
+              <button type="submit" class="gold-btn" style="width:100%;">Guardar configuración de tienda</button>
+            </form>
+          </div>`
+        : state.adminTab === 'CATALOG'
+          ? `<div class="two-col-grid">
+              <div class="surface-card">
+                <h3 style="margin-bottom:12px;">Añadir producto</h3>
+                <form class="form-stack" id="adminAddProductForm">
+                  <div><label class="form-label">Nombre</label><input class="field-input" id="newProdName" required placeholder="Ej: Elixir Dorado" /></div>
+                  <div>
+                    <label class="form-label">Universo</label>
+                    <select class="field-input" id="newProdUniverse">
+                      <option value="FRAGRANCE">Fragancias</option>
+                      <option value="SUPPLEMENT">Suplementos</option>
+                      <option value="TRAINING">Entrenamiento</option>
+                    </select>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div><label class="form-label">Categoría</label><input class="field-input" id="newProdCat" placeholder="EDICIÓN LIMITADA" /></div>
+                    <div><label class="form-label">Precio (COP)</label><input class="field-input" id="newProdPrice" type="number" required value="95000" /></div>
+                  </div>
+                  <div><label class="form-label">Descripción</label><input class="field-input" id="newProdDesc" placeholder="Descripción corta..." /></div>
+                  <div>
+                    <label class="form-label" for="newProdFile">Subir foto desde dispositivo</label>
+                    <input class="field-input" id="newProdFile" type="file" accept="image/*" />
+                    ${state.newProductDraftImage ? `<img src="${escapeHtml(state.newProductDraftImage)}" alt="Vista previa" style="margin-top:8px;height:72px;border-radius:10px;object-fit:cover;" />` : ''}
+                  </div>
+                  <button type="submit" class="gold-btn" style="width:100%;">Agregar al catálogo</button>
+                </form>
+              </div>
+              <div>
+                <div class="search-box">
+                  <span class="search-icon">🔍</span>
+                  <input type="search" class="search-input" id="adminSearchInput" placeholder="Filtrar productos..." value="${escapeHtml(state.adminSearchQuery)}" />
+                </div>
+                <div class="form-stack">
+                  ${adminFilteredProducts
+                    .map(
+                      (p) => `
+                    <div class="surface-card" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                        <div style="width:48px;height:48px;border-radius:10px;overflow:hidden;flex-shrink:0;background:var(--surface-elev);display:flex;align-items:center;justify-content:center;">
+                          ${p.imageUri ? `<img src="${escapeHtml(p.imageUri)}" alt="" style="width:100%;height:100%;object-fit:cover;" />` : `<strong style="color:var(--accent);">${escapeHtml(p.name.slice(0, 2).toUpperCase())}</strong>`}
+                        </div>
+                        <div style="min-width:0;">
+                          <strong style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name)}</strong>
+                          <small style="color:var(--muted);">${formatCop(p.basePriceCop)} · ${p.isAvailable ? 'Disponible' : 'Agotado'}</small>
+                        </div>
+                      </div>
+                      <div style="display:flex;gap:6px;align-items:center;">
+                        <label class="filter-pill" style="cursor:pointer;padding:6px 10px;font-size:11px;" title="Subir foto">
+                          📷
+                          <input type="file" accept="image/*" hidden data-upload-id="${escapeHtml(p.id)}" />
+                        </label>
+                        <button class="filter-pill ${p.isAvailable ? 'active' : ''}" style="padding:6px 10px;font-size:11px;" data-action="toggle-avail" data-id="${escapeHtml(p.id)}">
+                          ${p.isAvailable ? 'Stock' : 'Off'}
+                        </button>
+                        ${p.id.startsWith('custom_') ? `<button class="filter-pill danger-btn" style="padding:6px 10px;" data-action="delete-product" data-id="${escapeHtml(p.id)}">✕</button>` : ''}
+                      </div>
+                    </div>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+            </div>`
+          : `<div>
+              <div class="kpi-grid">
+                <div class="kpi-card"><span>INGRESOS</span><div class="kpi-value">${formatCop(totalIncome)}</div></div>
+                <div class="kpi-card"><span>EGRESOS</span><div class="kpi-value" style="color:var(--coral);">${formatCop(totalExpense)}</div></div>
+                <div class="kpi-card"><span>UTILIDAD NETA</span><div class="kpi-value" style="color:var(--emerald);">${formatCop(netProfit)}</div></div>
+                <div class="kpi-card"><span>MARGEN</span><div class="kpi-value">${marginPct}%</div></div>
+              </div>
+              <div class="two-col-grid">
+                <div class="surface-card">
+                  <h3>Ingresos vs Egresos (7 días)</h3>
+                  <div class="finance-chart">
+                    ${chartData
+                      .map(
+                        (d) => `
+                      <div class="chart-day">
+                        <div class="chart-bars">
+                          <div class="bar-income" style="height:${Math.max(8, Math.round((d.inc / maxChart) * 100))}%;"></div>
+                          <div class="bar-expense" style="height:${Math.max(8, Math.round((d.exp / maxChart) * 100))}%;"></div>
+                        </div>
+                        <span>${d.lbl}</span>
+                      </div>`
+                      )
+                      .join('')}
+                  </div>
+                </div>
+                <div class="surface-card">
+                  <h3 style="margin-bottom:10px;">Registrar egreso</h3>
+                  <form class="form-stack" id="adminExpenseForm" style="margin-bottom:14px;">
+                    <input class="field-input" id="expConcept" required placeholder="Concepto (ej: Empaques de lujo)" />
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                      <select class="field-input" id="expCat">
+                        <option>Inventario</option>
+                        <option>Publicidad</option>
+                        <option>Envíos</option>
+                        <option>Operación</option>
+                      </select>
+                      <input class="field-input" id="expAmount" type="number" required placeholder="Monto COP" />
+                    </div>
+                    <button type="submit" class="gold-btn compact">Agregar egreso</button>
+                  </form>
+                  <div>
+                    ${state.expenses
+                      .map(
+                        (e) => `
+                      <div class="cart-item">
+                        <div><strong>${escapeHtml(e.concept)}</strong><small style="display:block;color:var(--muted);">${escapeHtml(e.category)}</small></div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                          <strong style="color:var(--coral);">${formatCop(e.amountCop)}</strong>
+                          <button data-action="delete-expense" data-id="${e.id}" style="color:var(--coral);">✕</button>
+                        </div>
+                      </div>`
+                      )
+                      .join('')}
+                  </div>
+                </div>
+              </div>
+            </div>`}
+    `;
+  }
+
+  function renderDetailModal() {
+    const backdrop = document.getElementById('detailBackdrop');
+    const modal = document.getElementById('productDetailModal');
+    const body = document.getElementById('productDetailBody');
+    const product = state.products.find((p) => p.id === state.detailProductId);
+    if (!product) {
+      backdrop.hidden = true;
+      modal.hidden = true;
+      return;
+    }
+    backdrop.hidden = false;
+    modal.hidden = false;
+
+    const opt = getSelectedOption(product);
+    const unitPrice = opt ? opt.priceCop : product.basePriceCop;
+    const total = unitPrice * state.detailQty;
+    const fav = isInWishlist(product.id);
+    const hasOlfactory = Boolean(product.olfactoryTop || product.olfactoryHeart || product.olfactoryBase);
+
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <span class="eyebrow">${escapeHtml(product.categoryLabel)}</span>
+        <div style="display:flex;gap:8px;">
+          <button class="icon-btn small ${fav ? 'active' : ''}" data-action="toggle-fav" data-id="${escapeHtml(product.id)}" aria-label="Wishlist">${fav ? '♥' : '♡'}</button>
+          <button class="icon-btn small" id="closeDetailBtn" aria-label="Cerrar detalle">✕</button>
+        </div>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-artwork">${renderProductArtworkHtml(product, true)}</div>
+        <div>
+          <h2 id="detailTitle" style="font-size:28px;margin-bottom:4px;">${escapeHtml(product.name)}</h2>
+          ${product.inspiredBy ? `<p style="color:var(--accent);font-style:italic;font-size:13px;margin-bottom:8px;">${escapeHtml(product.inspiredBy)}</p>` : ''}
+          <div style="font-size:12px;color:var(--soft-white);margin-bottom:10px;">★ ${product.rating.toFixed(1)} · ${product.reviewCount} reseñas verificadas</div>
+          <div class="serif-price" style="font-size:26px;margin-bottom:10px;">${formatCop(unitPrice)}</div>
+          <p style="font-size:13px;color:var(--soft-white);margin-bottom:12px;">${escapeHtml(product.description)}</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+            ${(product.highlights || []).map((h) => `<span class="micro-pill">✓ ${escapeHtml(h)}</span>`).join('')}
+          </div>
+          ${product.sizes && product.sizes.length
+            ? `<div style="margin-bottom:12px;">
+                <span class="form-label">Presentación</span>
+                <div class="variant-scroll">
+                  ${product.sizes
+                    .map(
+                      (s, idx) =>
+                        `<button class="variant-chip ${(state.selectedSizeByProduct[product.id] ?? 0) === idx ? 'active' : ''}" data-action="select-size" data-id="${escapeHtml(product.id)}" data-idx="${idx}">${escapeHtml(s.label)} · ${formatCop(s.priceCop)}</button>`
+                    )
+                    .join('')}
+                </div>
+              </div>`
+            : ''}
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0;">
+            <div class="qty-stepper">
+              <button class="qty-btn" data-action="detail-qty" data-delta="-1">−</button>
+              <strong>${state.detailQty}</strong>
+              <button class="qty-btn" data-action="detail-qty" data-delta="1">+</button>
+            </div>
+            <strong class="serif-price" style="font-size:18px;">Total: ${formatCop(total)}</strong>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <button class="outline-btn" data-action="detail-add" ${product.isAvailable ? '' : 'disabled'}>Añadir al carrito</button>
+            <button class="gold-btn" data-action="detail-buy" ${product.isAvailable ? '' : 'disabled'}>Pedir ahora</button>
+          </div>
+          ${hasOlfactory
+            ? `<div class="detail-section">
+                <span class="eyebrow-mini" style="margin-bottom:8px;">PIRÁMIDE OLFATIVA</span>
+                <div style="font-size:12px;display:grid;gap:4px;">
+                  <div><strong>Salida:</strong> ${escapeHtml(product.olfactoryTop)}</div>
+                  <div><strong>Corazón:</strong> ${escapeHtml(product.olfactoryHeart)}</div>
+                  <div><strong>Fondo:</strong> ${escapeHtml(product.olfactoryBase)}</div>
+                  ${product.longevityText ? `<div style="color:var(--accent);margin-top:4px;">Duración: ${escapeHtml(product.longevityText)}</div>` : ''}
+                </div>
+              </div>`
+            : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCartDrawer(open = null) {
+    const backdrop = document.getElementById('cartBackdrop');
+    const drawer = document.getElementById('cartDrawer');
+    if (open !== null) {
+      backdrop.hidden = !open;
+      drawer.hidden = !open;
+    }
+    if (drawer.hidden) return;
+
+    const body = document.getElementById('cartDrawerBody');
+    const footer = document.getElementById('cartDrawerFooter');
+    const stats = cartStats();
+
+    if (state.cart.length === 0) {
+      body.innerHTML = `
+        <div style="text-align:center;padding:48px 14px;">
+          <div style="font-size:42px;color:var(--muted);margin-bottom:10px;">🛍</div>
+          <h3>Tu carrito está vacío</h3>
+          <p style="font-size:13px;color:var(--muted);margin:8px 0 18px;">Agrega fragancias, suplementos o planes para comenzar.</p>
+          <button class="gold-btn compact" id="emptyCartExploreBtn">Explorar catálogo</button>
+        </div>
+      `;
+      footer.innerHTML = '';
+      return;
+    }
+
+    body.innerHTML = `
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12px;color:var(--soft-white);">
+          ${stats.freeShipping ? '✓ ¡Tienes envío gratis incluido!' : `Te faltan <strong>${formatCop(stats.missing)}</strong> para envío gratis`}
+        </div>
+        <div class="ship-track"><div class="ship-fill" style="width:${stats.progress}%;"></div></div>
+      </div>
+      ${state.cart
+        .map(
+          (item) => `
+        <div class="cart-item">
+          <div style="min-width:0;flex:1;">
+            <strong style="display:block;">${escapeHtml(item.productName)}</strong>
+            <small style="color:var(--muted);">${escapeHtml(item.variantLabel)} · ${formatCop(item.unitPriceCop)}</small>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="qty-btn" data-action="cart-qty" data-uid="${escapeHtml(item.uid)}" data-delta="-1">−</button>
+            <strong>${item.quantity}</strong>
+            <button class="qty-btn" data-action="cart-qty" data-uid="${escapeHtml(item.uid)}" data-delta="1">+</button>
+          </div>
+        </div>`
+        )
+        .join('')}
+      <form id="promoForm" style="display:flex;gap:8px;margin-top:14px;">
+        <input class="field-input" id="promoInput" placeholder="Código promo (ESENZA20)" value="${escapeHtml(state.promoCode)}" />
+        <button type="submit" class="outline-btn compact" style="min-height:42px;padding:8px 14px;">Aplicar</button>
+      </form>
+      ${state.promoFeedback ? `<small style="display:block;color:var(--accent);margin-top:6px;">${escapeHtml(state.promoFeedback)}</small>` : ''}
+    `;
+
+    footer.innerHTML = `
+      <div style="display:grid;gap:5px;font-size:13px;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>${formatCop(stats.subtotal)}</span></div>
+        ${stats.discount > 0 ? `<div style="display:flex;justify-content:space-between;color:var(--emerald);"><span>Descuento (${state.promoDiscountPercent}%)</span><span>-${formatCop(stats.discount)}</span></div>` : ''}
+        <div style="display:flex;justify-content:space-between;"><span>Envío</span><span>${stats.freeShipping ? 'GRATIS' : formatCop(stats.shipping)}</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:17px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);">
+          <strong>Total</strong>
+          <strong class="serif-price">${formatCop(stats.total)}</strong>
+        </div>
+      </div>
+      <button class="gold-btn" style="width:100%;" id="drawerCheckoutBtn">
+        ${state.user ? 'Finalizar compra' : 'Iniciar sesión para pedir'}
+      </button>
+    `;
+  }
+
+  function openAuthModal(reasonText = 'Inicia sesión para confirmar tu pedido y guardar tu historial.') {
+    document.getElementById('authBackdrop').hidden = false;
+    const modal = document.getElementById('authModal');
+    modal.hidden = false;
+    document.getElementById('authModalBody').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span class="eyebrow">CUENTA ESENZA</span>
+        <button class="icon-btn small" id="closeAuthBtn">✕</button>
+      </div>
+      <h2 id="authModalTitle" style="margin-bottom:6px;">Tu acceso <em>VIP</em></h2>
+      <p style="font-size:13px;color:var(--soft-white);margin-bottom:16px;">${escapeHtml(reasonText)}</p>
+      <form class="form-stack" id="authSignInForm">
+        <div>
+          <label class="form-label" for="authNameInput">Nombre completo</label>
+          <input class="field-input" id="authNameInput" required placeholder="Ej: Camila Restrepo" value="${escapeHtml(state.accountDetails.fullName)}" />
+        </div>
+        <div>
+          <label class="form-label" for="authEmailInput">Correo electrónico</label>
+          <input class="field-input" id="authEmailInput" type="email" required placeholder="tu@correo.com" />
+        </div>
+        <button type="submit" class="gold-btn" style="width:100%;">Continuar con mi cuenta</button>
+      </form>
+    `;
+  }
+
+  function closeAuthModal() {
+    document.getElementById('authBackdrop').hidden = true;
+    document.getElementById('authModal').hidden = true;
+  }
+
+  function openCheckoutModal() {
+    if (!state.user) {
+      state.pendingCheckoutAfterAuth = true;
+      openAuthModal('Inicia sesión para confirmar tu pedido y guardar tus datos de envío.');
+      return;
+    }
+    const stats = cartStats();
+    document.getElementById('checkoutBackdrop').hidden = false;
+    const modal = document.getElementById('checkoutModal');
+    modal.hidden = false;
+    const body = document.getElementById('checkoutModalBody');
+
+    if (state.lastPlacedOrder) {
+      const ord = state.lastPlacedOrder;
+      const waClean = String(state.config.phone || '').replace(/\D/g, '');
+      const msg = `Hola ${state.config.brandName}, acabo de confirmar mi pedido #${ord.id}:\nCliente: ${ord.customerName}\nCiudad: ${ord.city} - ${ord.address}\nPago: ${ord.paymentMethod}\nArtículos: ${ord.itemsSummary}\nTotal: ${formatCop(ord.totalCop)}`;
+      body.innerHTML = `
+        <div style="text-align:center;padding:12px 4px;">
+          <div style="font-size:48px;color:var(--emerald);margin-bottom:8px;">✓</div>
+          <h2 id="checkoutModalTitle">¡Pedido #${ord.id} confirmado!</h2>
+          <p style="font-size:13px;color:var(--soft-white);margin:8px 0 14px;">Gracias, ${escapeHtml(ord.customerName)}. Total: ${formatCop(ord.totalCop)} (${escapeHtml(ord.paymentMethod)}).</p>
+          <div class="surface-card" style="font-size:12px;color:var(--muted);margin-bottom:16px;">${escapeHtml(ord.itemsSummary)}</div>
+          <a href="https://wa.me/${waClean}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" class="gold-btn" style="width:100%;margin-bottom:10px;">Enviar por WhatsApp</a>
+          <button class="outline-btn" style="width:100%;" id="closeCheckoutDoneBtn">Volver a la tienda</button>
+        </div>
+      `;
+      return;
+    }
+
+    const payments = ['Pago contra entrega', 'Nequi / Bancolombia', 'Tarjeta crédito/débito'];
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span class="eyebrow">FINALIZAR COMPRA</span>
+        <button class="icon-btn small" id="closeCheckoutBtn">✕</button>
+      </div>
+      <div class="surface-card" style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <small style="color:var(--emerald);">${escapeHtml(state.user.email)}</small>
+        <strong class="serif-price">${formatCop(stats.total)}</strong>
+      </div>
+      <form class="form-stack" id="checkoutForm">
+        <div><label class="form-label">Nombre completo</label><input class="field-input" id="chkName" required value="${escapeHtml(state.accountDetails.fullName || state.user.name)}" /></div>
+        <div><label class="form-label">WhatsApp / Teléfono</label><input class="field-input" id="chkPhone" type="tel" required value="${escapeHtml(state.accountDetails.phone)}" /></div>
+        <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:10px;">
+          <div><label class="form-label">Ciudad</label><input class="field-input" id="chkCity" required value="${escapeHtml(state.accountDetails.city || 'Medellín')}" /></div>
+          <div><label class="form-label">Dirección</label><input class="field-input" id="chkAddress" required value="${escapeHtml(state.accountDetails.address)}" /></div>
+        </div>
+        <div>
+          <span class="form-label">Método de pago</span>
+          <select class="field-input" id="chkPayment">
+            ${payments
+              .map(
+                (pm) => `<option value="${escapeHtml(pm)}" ${state.accountDetails.preferredPaymentMethod === pm ? 'selected' : ''}>${escapeHtml(pm)}</option>`
+              )
+              .join('')}
+          </select>
+        </div>
+        <button type="submit" class="gold-btn" style="width:100%;">Confirmar pedido</button>
+      </form>
+    `;
+  }
+
+  function closeCheckoutModal() {
+    state.lastPlacedOrder = null;
+    document.getElementById('checkoutBackdrop').hidden = true;
+    document.getElementById('checkoutModal').hidden = true;
+  }
+
+  function observeRevealCards() {
+    if (cardRevealObserver) cardRevealObserver.disconnect();
+    const cards = document.querySelectorAll('.product-card.reveal-pending');
+    if (!cards.length) return;
+
+    if (!('IntersectionObserver' in window)) {
+      cards.forEach((c) => {
+        c.classList.remove('reveal-pending');
+        c.classList.add('reveal-visible');
+      });
+      return;
+    }
+
+    cardRevealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const el = entry.target;
+            const stagger = Number(el.dataset.stagger || 0) * 50;
+            setTimeout(() => {
+              el.classList.remove('reveal-pending');
+              el.classList.add('reveal-visible');
+            }, stagger);
+            cardRevealObserver.unobserve(el);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -20px 0px' }
+    );
+    cards.forEach((card) => cardRevealObserver.observe(card));
+  }
+
+  function syncNavChrome() {
+    document.querySelectorAll('[data-route]').forEach((btn) => {
+      if (btn.classList.contains('nav-pill') || btn.classList.contains('mobile-nav-item')) {
+        btn.classList.toggle('active', btn.dataset.route === state.route);
+      }
+    });
+    const switchCatalog = document.getElementById('switchCatalogBtn');
+    const switchAdmin = document.getElementById('switchAdminBtn');
+    const adminNavBtn = document.getElementById('adminNavBtn');
+    const profileNavBtn = document.getElementById('profileNavBtn');
+    const dot = document.getElementById('authStatusDot');
+
+    if (switchCatalog) switchCatalog.classList.toggle('active', state.route === 'catalog');
+    if (switchAdmin) switchAdmin.classList.toggle('active', state.route === 'admin');
+    if (adminNavBtn) adminNavBtn.classList.toggle('active', state.route === 'admin');
+    if (profileNavBtn) profileNavBtn.classList.toggle('active', state.route === 'profile');
+    if (dot) dot.hidden = !state.user;
+  }
+
+  function render() {
+    applyTheme();
+    syncNavChrome();
+    updateCartIndicators();
+
+    const main = document.getElementById('mainContent');
+    if (state.route === 'home') main.innerHTML = renderHomeView();
+    else if (state.route === 'catalog') main.innerHTML = renderCatalogView();
+    else if (state.route === 'training') main.innerHTML = renderTrainingView();
+    else if (state.route === 'orders') main.innerHTML = renderOrdersView();
+    else if (state.route === 'profile') main.innerHTML = renderProfileView();
+    else if (state.route === 'admin') main.innerHTML = renderAdminView();
+
+    renderDetailModal();
+    renderCartDrawer();
+    observeRevealCards();
+  }
+
+  function readImageFileAsDataUrl(file, callback) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => callback(String(reader.result || ''));
+    reader.readAsDataURL(file);
+  }
+
+  function bindGlobalEvents() {
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('button, a, [data-action], [data-route]');
+      if (!target) return;
+
+      if (target.id === 'switchCatalogBtn') {
+        state.selectedUniverse = 'FRAGRANCE';
+        state.favoritesOnly = false;
+        navigate('catalog');
+        return;
+      }
+      if (target.id === 'switchAdminBtn' || target.id === 'adminNavBtn') {
+        navigate(state.route === 'admin' ? 'catalog' : 'admin');
+        return;
+      }
+      if (target.id === 'profileNavBtn') {
+        navigate(state.route === 'profile' ? 'home' : 'profile');
+        return;
+      }
+      if (target.id === 'cartNavBtn' || target.id === 'floatingCartBar') {
+        renderCartDrawer(true);
+        return;
+      }
+      if (target.id === 'closeCartBtn') {
+        renderCartDrawer(false);
+        return;
+      }
+      if (target.id === 'emptyCartExploreBtn') {
+        renderCartDrawer(false);
+        state.selectedUniverse = null;
+        state.favoritesOnly = false;
+        navigate('catalog');
+        return;
+      }
+      if (target.id === 'drawerCheckoutBtn') {
+        renderCartDrawer(false);
+        openCheckoutModal();
+        return;
+      }
+      if (target.id === 'closeDetailBtn') {
+        state.detailProductId = null;
+        renderDetailModal();
+        return;
+      }
+      if (target.id === 'closeAuthBtn') {
+        closeAuthModal();
+        return;
+      }
+      if (target.id === 'closeCheckoutBtn' || target.id === 'closeCheckoutDoneBtn') {
+        closeCheckoutModal();
+        return;
+      }
+
+      if (target.dataset.route) {
+        if (target.dataset.route === 'catalog') {
+          state.selectedUniverse = null;
+          state.favoritesOnly = false;
+        }
+        navigate(target.dataset.route);
+        return;
+      }
+
+      const action = target.dataset.action;
+      if (!action) return;
+
+      if (action === 'go-catalog-fragrances') {
+        state.selectedUniverse = 'FRAGRANCE';
+        state.favoritesOnly = false;
+        navigate('catalog');
+      } else if (action === 'go-catalog-all') {
+        state.selectedUniverse = null;
+        state.favoritesOnly = false;
+        navigate('catalog');
+      } else if (action === 'go-universe') {
+        state.selectedUniverse = target.dataset.universe;
+        state.favoritesOnly = false;
+        navigate('catalog');
+      } else if (action === 'toggle-fav') {
+        e.stopPropagation();
+        toggleWishlist(target.dataset.id);
+      } else if (action === 'select-size') {
+        state.selectedSizeByProduct[target.dataset.id] = Number(target.dataset.idx);
+        render();
+      } else if (action === 'add-cart') {
+        const p = state.products.find((item) => item.id === target.dataset.id);
+        if (p) {
+          const v = getDefaultVariant(p);
+          addToCart(p, v.label, v.priceCop, 1);
+        }
+      } else if (action === 'open-detail') {
+        state.detailProductId = target.dataset.id;
+        state.detailQty = 1;
+        renderDetailModal();
+      } else if (action === 'detail-qty') {
+        state.detailQty = Math.max(1, state.detailQty + Number(target.dataset.delta));
+        renderDetailModal();
+      } else if (action === 'detail-add' || action === 'detail-buy') {
+        const p = state.products.find((item) => item.id === state.detailProductId);
+        if (p) {
+          const v = getDefaultVariant(p);
+          addToCart(p, v.label, v.priceCop, state.detailQty);
+          state.detailProductId = null;
+          renderDetailModal();
+          if (action === 'detail-buy') openCheckoutModal();
+        }
+      } else if (action === 'filter-universe') {
+        state.selectedUniverse = target.dataset.universe || null;
+        state.favoritesOnly = false;
+        render();
+      } else if (action === 'filter-wishlist') {
+        state.selectedUniverse = null;
+        state.favoritesOnly = !state.favoritesOnly;
+        render();
+      } else if (action === 'filter-available') {
+        state.availableOnly = !state.availableOnly;
+        render();
+      } else if (action === 'filter-gender') {
+        state.selectedGender = target.dataset.gender;
+        render();
+      } else if (action === 'filter-sort') {
+        state.sortOption = target.dataset.sort;
+        render();
+      } else if (action === 'clear-filters') {
+        state.searchQuery = '';
+        state.selectedUniverse = null;
+        state.favoritesOnly = false;
+        state.availableOnly = false;
+        state.selectedGender = 'ALL';
+        render();
+      } else if (action === 'select-goal') {
+        state.selectedTrainingGoal = target.dataset.goal;
+        render();
+      } else if (action === 'add-recommended-stack') {
+        const goal = TRAINING_GOALS[state.selectedTrainingGoal];
+        const plan = state.products.find((p) => p.id === goal.recommendedPlanId);
+        const sup = state.products.find((p) => p.id === goal.recommendedSupplementId);
+        const frag = state.products.find((p) => p.id === goal.recommendedFragranceId);
+        if (plan) addToCart(plan, 'Programa', plan.basePriceCop, 1);
+        if (sup) addToCart(sup, getDefaultVariant(sup).label, sup.basePriceCop, 1);
+        if (frag) {
+          const opt = (frag.sizes && (frag.sizes[1] || frag.sizes[0])) || null;
+          addToCart(frag, opt ? opt.label : 'Estándar', opt ? opt.priceCop : frag.basePriceCop, 1);
+        }
+        showToast('✓ Stack de transformación añadido al carrito');
+      } else if (action === 'cart-qty') {
+        const item = state.cart.find((c) => c.uid === target.dataset.uid);
+        if (item) {
+          item.quantity += Number(target.dataset.delta);
+          if (item.quantity <= 0) {
+            state.cart = state.cart.filter((c) => c.uid !== item.uid);
+          }
+          saveJson(STORAGE_KEYS.CART, state.cart);
+          renderCartDrawer();
+          updateCartIndicators();
+        }
+      } else if (action === 'open-auth') {
+        openAuthModal();
+      } else if (action === 'sign-out') {
+        state.user = null;
+        localStorage.removeItem(STORAGE_KEYS.USER);
+        showToast('Sesión cerrada');
+        render();
+      } else if (action === 'profile-payment') {
+        state.accountDetails.preferredPaymentMethod = target.dataset.method;
+        render();
+      } else if (action === 'reorder') {
+        const order = state.orders.find((o) => String(o.id) === String(target.dataset.orderId));
+        if (order && Array.isArray(order.rawItems)) {
+          order.rawItems.forEach((ri) => {
+            const p = state.products.find((prod) => prod.id === ri.productId);
+            if (p && p.isAvailable) addToCart(p, ri.variantLabel, ri.unitPriceCop, ri.quantity);
+          });
+          renderCartDrawer(true);
+        }
+      } else if (action === 'admin-tab') {
+        state.adminTab = target.dataset.tab;
+        render();
+      } else if (action === 'admin-lock') {
+        state.isAdminUnlocked = false;
+        showToast('Panel bloqueado');
+        render();
+      } else if (action === 'preset-color') {
+        state.config.accentHex = target.dataset.hex;
+        saveJson(STORAGE_KEYS.CONFIG, state.config);
+        render();
+      } else if (action === 'toggle-avail') {
+        const p = state.products.find((item) => item.id === target.dataset.id);
+        if (p) {
+          p.isAvailable = !p.isAvailable;
+          saveJson(STORAGE_KEYS.PRODUCTS, state.products);
+          render();
+        }
+      } else if (action === 'delete-product') {
+        const id = target.dataset.id;
+        state.products = state.products.filter((p) => p.id !== id);
+        state.wishlist = state.wishlist.filter((w) => w.productId !== id);
+        saveJson(STORAGE_KEYS.PRODUCTS, state.products);
+        saveJson(STORAGE_KEYS.WISHLIST, state.wishlist);
+        showToast('Producto eliminado');
+        render();
+      } else if (action === 'delete-expense') {
+        const id = Number(target.dataset.id);
+        state.expenses = state.expenses.filter((ex) => ex.id !== id);
+        saveJson(STORAGE_KEYS.EXPENSES, state.expenses);
+        render();
+      }
+    });
+
+    document.addEventListener('input', (e) => {
+      if (e.target.id === 'catalogSearchInput') {
+        state.searchQuery = e.target.value;
+        render();
+        const nextInput = document.getElementById('catalogSearchInput');
+        if (nextInput) {
+          nextInput.focus();
+          nextInput.setSelectionRange(nextInput.value.length, nextInput.value.length);
+        }
+      } else if (e.target.id === 'adminSearchInput') {
+        state.adminSearchQuery = e.target.value;
+        render();
+        const nextInput = document.getElementById('adminSearchInput');
+        if (nextInput) {
+          nextInput.focus();
+          nextInput.setSelectionRange(nextInput.value.length, nextInput.value.length);
+        }
+      }
+    });
+
+    document.addEventListener('change', (e) => {
+      if (e.target.id === 'newProdFile' && e.target.files?.[0]) {
+        readImageFileAsDataUrl(e.target.files[0], (dataUrl) => {
+          state.newProductDraftImage = dataUrl;
+          render();
+        });
+      } else if (e.target.dataset.uploadId && e.target.files?.[0]) {
+        const pid = e.target.dataset.uploadId;
+        readImageFileAsDataUrl(e.target.files[0], (dataUrl) => {
+          const p = state.products.find((item) => item.id === pid);
+          if (p) {
+            p.imageUri = dataUrl;
+            saveJson(STORAGE_KEYS.PRODUCTS, state.products);
+            showToast('✓ Foto actualizada en catálogo');
+            render();
+          }
+        });
+      }
+    });
+
+    document.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (e.target.id === 'promoForm') {
+        const code = document.getElementById('promoInput').value.trim().toUpperCase();
+        if (code === 'ESENZA20') {
+          state.promoCode = code;
+          state.promoDiscountPercent = Number(state.config.discountPercent || 20);
+          state.promoFeedback = `✓ Código aplicado: ${state.promoDiscountPercent}% de descuento`;
+        } else {
+          state.promoDiscountPercent = 0;
+          state.promoFeedback = 'Código inválido. Prueba ESENZA20';
+        }
+        renderCartDrawer();
+        updateCartIndicators();
+      } else if (e.target.id === 'authSignInForm') {
+        const name = document.getElementById('authNameInput').value.trim();
+        const email = document.getElementById('authEmailInput').value.trim();
+        if (!name || !email) return;
+        state.user = { name, email };
+        if (!state.accountDetails.fullName) state.accountDetails.fullName = name;
+        saveJson(STORAGE_KEYS.USER, state.user);
+        saveJson(STORAGE_KEYS.ACCOUNT, state.accountDetails);
+        closeAuthModal();
+        showToast(`✓ Bienvenido, ${name}`);
+        render();
+        if (state.pendingCheckoutAfterAuth) {
+          state.pendingCheckoutAfterAuth = false;
+          openCheckoutModal();
+        }
+      } else if (e.target.id === 'checkoutForm') {
+        const name = document.getElementById('chkName').value.trim();
+        const phone = document.getElementById('chkPhone').value.trim();
+        const city = document.getElementById('chkCity').value.trim() || 'Medellín';
+        const address = document.getElementById('chkAddress').value.trim();
+        const payment = document.getElementById('chkPayment').value;
+        const stats = cartStats();
+        const order = {
+          id: Math.floor(1000 + Math.random() * 9000),
+          customerName: name,
+          customerPhone: phone,
+          city,
+          address,
+          paymentMethod: payment,
+          itemsSummary: state.cart.map((c) => `${c.productName} (${c.variantLabel} ×${c.quantity})`).join(' · '),
+          rawItems: state.cart.map((c) => ({ ...c })),
+          totalCop: stats.total,
+          createdAtMillis: Date.now(),
+          status: 'Confirmado',
+        };
+        state.orders.unshift(order);
+        state.accountDetails = {
+          fullName: name,
+          phone,
+          city,
+          address,
+          preferredPaymentMethod: payment,
+        };
+        state.cart = [];
+        state.promoDiscountPercent = 0;
+        state.promoCode = '';
+        state.lastPlacedOrder = order;
+        saveJson(STORAGE_KEYS.ORDERS, state.orders);
+        saveJson(STORAGE_KEYS.ACCOUNT, state.accountDetails);
+        saveJson(STORAGE_KEYS.CART, state.cart);
+        openCheckoutModal();
+        render();
+      } else if (e.target.id === 'profileForm') {
+        const fullName = document.getElementById('profName').value.trim();
+        if (!fullName) return;
+        state.accountDetails = {
+          ...state.accountDetails,
+          fullName,
+          phone: document.getElementById('profPhone').value.trim(),
+          city: document.getElementById('profCity').value.trim() || 'Medellín',
+          address: document.getElementById('profAddress').value.trim(),
+        };
+        if (state.user) {
+          state.user.name = fullName;
+          saveJson(STORAGE_KEYS.USER, state.user);
+        }
+        saveJson(STORAGE_KEYS.ACCOUNT, state.accountDetails);
+        showToast('✓ Datos de cuenta actualizados');
+        render();
+      } else if (e.target.id === 'adminPinForm') {
+        const pin = document.getElementById('adminPinInput').value.trim();
+        if (pin === (state.config.adminPin || '2398')) {
+          state.isAdminUnlocked = true;
+          showToast('✓ Panel desbloqueado');
+          render();
+        } else {
+          showToast('PIN incorrecto (usa 2398)');
+        }
+      } else if (e.target.id === 'adminStoreForm') {
+        state.config = {
+          ...state.config,
+          brandName: document.getElementById('cfgBrand').value.trim() || 'ESENZA',
+          slogan: document.getElementById('cfgSlogan').value.trim(),
+          heroText: document.getElementById('cfgHero').value.trim(),
+          phone: document.getElementById('cfgPhone').value.trim(),
+          freeShippingThresholdCop: Number(document.getElementById('cfgShip').value || 150000),
+          discountPercent: Number(document.getElementById('cfgDisc').value || 20),
+          accentHex: document.getElementById('cfgAccent').value,
+          showOffer: document.getElementById('cfgShowOffer').checked,
+        };
+        saveJson(STORAGE_KEYS.CONFIG, state.config);
+        showToast('✓ Tienda actualizada');
+        render();
+      } else if (e.target.id === 'adminAddProductForm') {
+        const name = document.getElementById('newProdName').value.trim();
+        const universe = document.getElementById('newProdUniverse').value;
+        const cat = document.getElementById('newProdCat').value.trim() || 'EDICIÓN BOUTIQUE';
+        const price = Number(document.getElementById('newProdPrice').value || 0);
+        const desc = document.getElementById('newProdDesc').value.trim() || 'Edición exclusiva ESENZA.';
+        if (!name || price <= 0) return;
+        state.products.unshift({
+          id: `custom_${Date.now()}`,
+          name,
+          universe,
+          categoryLabel: cat.toUpperCase(),
+          gender: 'UNISEX',
+          inspiredBy: '',
+          description: desc,
+          highlights: ['Edición Boutique', 'Stock disponible'],
+          olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
+          intensityLevel: 5,
+          longevityText: '',
+          rating: 5.0,
+          reviewCount: 1,
+          badgeTag: 'Nuevo',
+          isDiscounted: false,
+          sizes: [],
+          basePriceCop: price,
+          accentTintHex: state.config.accentHex,
+          imageUri: state.newProductDraftImage || '',
+          isAvailable: true,
+        });
+        state.newProductDraftImage = '';
+        saveJson(STORAGE_KEYS.PRODUCTS, state.products);
+        showToast('✓ Producto añadido al catálogo');
+        render();
+      } else if (e.target.id === 'adminExpenseForm') {
+        const concept = document.getElementById('expConcept').value.trim();
+        const category = document.getElementById('expCat').value;
+        const amount = Number(document.getElementById('expAmount').value || 0);
+        if (!concept || amount <= 0) return;
+        state.expenses.unshift({
+          id: Date.now(),
+          concept,
+          category,
+          amountCop: amount,
+          createdAtMillis: Date.now(),
+        });
+        saveJson(STORAGE_KEYS.EXPENSES, state.expenses);
+        showToast('✓ Egreso registrado');
+        render();
+      }
+    });
+
+    ['detailBackdrop', 'cartBackdrop', 'authBackdrop', 'checkoutBackdrop'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        state.detailProductId = null;
+        renderDetailModal();
+        renderCartDrawer(false);
+        closeAuthModal();
+        closeCheckoutModal();
+      });
+    });
+  }
+
+  setInterval(() => {
+    const grid = document.getElementById('countdownGrid');
+    if (!grid) return;
+    const rem = Math.max(0, Number(state.config.offerEndEpochMillis || Date.now()) - Date.now());
+    const pad = (n) => String(n).padStart(2, '0');
+    const values = {
+      d: pad(Math.floor(rem / 86400000)),
+      h: pad(Math.floor((rem % 86400000) / 3600000)),
+      m: pad(Math.floor((rem % 3600000) / 60000)),
+      s: pad(Math.floor((rem % 60000) / 1000)),
+    };
+    Object.entries(values).forEach(([k, v]) => {
+      const el = grid.querySelector(`[data-cd="${k}"]`);
+      if (el) el.textContent = v;
+    });
+  }, 1000);
+
+  bindGlobalEvents();
+  render();
+})();

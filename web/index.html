@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ESENZA | Alta Perfumería, Suplementos &amp; Entrenamiento</title>
+  <meta name="description" content="ESENZA Boutique: fragancias exclusivas, suplementos de alto rendimiento y entrenamiento personalizado en Colombia." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,400;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Sticky Luxury Header -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-inner">
+        <a href="#inicio" class="brand-logo" id="brandLogo" data-nav="home">
+          ESEN<span class="accent-letter">Z</span>A
+        </a>
+
+        <nav class="desktop-nav" aria-label="Navegación principal">
+          <button class="nav-pill active" data-route="home">Inicio</button>
+          <button class="nav-pill" data-route="catalog">Catálogo</button>
+          <button class="nav-pill" data-route="training">Entreno</button>
+          <button class="nav-pill" data-route="orders">Pedidos</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button class="icon-btn" id="profileNavBtn" aria-label="Perfil y cuenta" title="Perfil y cuenta">
+            <span class="icon-svg" aria-hidden="true">👤</span>
+            <span class="status-dot" id="authStatusDot" hidden></span>
+          </button>
+          <button class="icon-btn" id="adminNavBtn" aria-label="Panel de administración" title="Panel Admin">
+            <span class="icon-svg" aria-hidden="true">⚙</span>
+          </button>
+          <button class="icon-btn" id="cartNavBtn" aria-label="Abrir carrito" title="Carrito">
+            <span class="icon-svg" aria-hidden="true">🛍</span>
+            <span class="count-badge" id="cartCountBadge" hidden>0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Segmented Quick-Switcher (Fragancias <-> Panel Admin) -->
+      <div class="quick-switcher">
+        <button class="switcher-pill active" id="switchCatalogBtn">
+          <span>✦</span>
+          <span>Fragancias</span>
+        </button>
+        <button class="switcher-pill" id="switchAdminBtn">
+          <span>🛡</span>
+          <span>Panel Admin</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dynamic View Container -->
+    <main class="main-content" id="mainContent">
+      <!-- Views rendered dynamically by app.js -->
+    </main>
+
+    <!-- Sticky Floating Mini-Cart Bar -->
+    <button class="floating-cart-bar" id="floatingCartBar" hidden>
+      <div class="floating-cart-left">
+        <span class="floating-cart-count" id="floatingCartCount">0</span>
+        <div class="floating-cart-text">
+          <strong id="floatingCartLabel">Ver carrito y confirmar</strong>
+          <span id="floatingCartTotal">$0</span>
+        </div>
+      </div>
+      <span class="floating-cart-arrow">→</span>
+    </button>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="mobile-bottom-nav" aria-label="Menú inferior móvil">
+      <button class="mobile-nav-item active" data-route="home">
+        <span class="mobile-nav-icon">⌂</span>
+        <span>Inicio</span>
+      </button>
+      <button class="mobile-nav-item" data-route="catalog">
+        <span class="mobile-nav-icon">◈</span>
+        <span>Catálogo</span>
+      </button>
+      <button class="mobile-nav-item" data-route="training">
+        <span class="mobile-nav-icon">⚡</span>
+        <span>Entreno</span>
+      </button>
+      <button class="mobile-nav-item" data-route="orders">
+        <span class="mobile-nav-icon">☰</span>
+        <span>Pedidos</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Product Detail Modal -->
+  <div class="modal-backdrop" id="detailBackdrop" hidden></div>
+  <section class="modal-sheet detail-modal" id="productDetailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle" hidden>
+    <div id="productDetailBody"></div>
+  </section>
+
+  <!-- Cart Slide-Over Drawer -->
+  <div class="modal-backdrop" id="cartBackdrop" hidden></div>
+  <aside class="cart-drawer" id="cartDrawer" role="dialog" aria-modal="true" aria-label="Tu carrito ESENZA" hidden>
+    <div class="drawer-header">
+      <div>
+        <span class="eyebrow-mini">SELECCIÓN EXCLUSIVA</span>
+        <h2>Tu Carrito</h2>
+      </div>
+      <button class="icon-btn small" id="closeCartBtn" aria-label="Cerrar carrito">✕</button>
+    </div>
+    <div class="drawer-body" id="cartDrawerBody"></div>
+    <div class="drawer-footer" id="cartDrawerFooter"></div>
+  </aside>
+
+  <!-- Auth / Sign-In Modal -->
+  <div class="modal-backdrop" id="authBackdrop" hidden></div>
+  <section class="modal-sheet auth-modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" hidden>
+    <div id="authModalBody"></div>
+  </section>
+
+  <!-- Checkout Modal -->
+  <div class="modal-backdrop" id="checkoutBackdrop" hidden></div>
+  <section class="modal-sheet checkout-modal" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle" hidden>
+    <div id="checkoutModalBody"></div>
+  </section>
+
+  <!-- Toast Feedback -->
+  <div class="toast" id="toastBanner" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
