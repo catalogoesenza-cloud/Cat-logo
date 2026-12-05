@@ -106,17 +106,24 @@ fun AdminScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "MODO ADMINISTRACIÓN",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = accent,
-                )
-                Text(
-                    text = "Panel de control",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = OffWhite,
-                )
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DrakoLogoBadge(size = 40.dp, cornerRadius = 10.dp)
+                Column {
+                    Text(
+                        text = "MODO ADMINISTRACIÓN",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accent,
+                    )
+                    Text(
+                        text = "Panel de control",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = OffWhite,
+                    )
+                }
             }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -207,14 +214,19 @@ private fun AdminPinLockSection(
             .clip(RoundedCornerShape(16.dp))
             .background(CardSurface)
             .border(1.dp, accent.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(Icons.Default.Lock, contentDescription = null, tint = accent, modifier = Modifier.size(34.dp))
-        Text("Acceso restringido", style = MaterialTheme.typography.titleLarge, color = OffWhite)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            DrakoLogoBadge(size = 40.dp, cornerRadius = 10.dp)
+            Text("Acceso restringido", style = MaterialTheme.typography.titleLarge, color = OffWhite)
+        }
         Text(
-            text = "Ingresa la contraseña para administrar la tienda en vivo y consultar finanzas (PIN demo: 2398).",
+            text = "Ingresa el PIN para administrar la tienda en vivo (PIN demo: 2398).",
             style = MaterialTheme.typography.bodySmall,
             color = MutedGray,
             textAlign = TextAlign.Center,

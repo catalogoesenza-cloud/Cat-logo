@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,7 +54,9 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -61,8 +64,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.CurrencyFormatter
 import com.example.data.model.Product
 import com.example.data.model.ProductUniverse
@@ -76,6 +81,66 @@ import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.OffWhite
 import com.example.ui.theme.PlayfairDisplayFamily
 import com.example.ui.theme.SoftWhite
+
+@Composable
+fun DrakoLogoBadge(
+    size: Dp = 38.dp,
+    cornerRadius: Dp = 10.dp,
+    modifier: Modifier = Modifier,
+) {
+    val accent = LocalEsenzaAccent.current.accent
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(Color.Black)
+            .border(1.dp, accent.copy(alpha = 0.58f), RoundedCornerShape(cornerRadius)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.drako_logo),
+            contentDescription = "Logo DRAKO Suplementos",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f),
+        )
+    }
+}
+
+@Composable
+fun DrakoCrestMedallion(
+    modifier: Modifier = Modifier,
+) {
+    val accent = LocalEsenzaAccent.current.accent
+    Box(
+        modifier = modifier
+            .size(width = 64.dp, height = 60.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFF280909),
+                        accent.copy(alpha = 0.14f),
+                        Color(0xFF040404),
+                    )
+                )
+            )
+            .border(1.2.dp, accent.copy(alpha = 0.58f), RoundedCornerShape(14.dp))
+            .padding(4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.drako_logo),
+            contentDescription = "DRAKO Suplementos — Más fuerte. Más lejos.",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color.Black)
+                .fillMaxWidth(),
+        )
+    }
+}
 
 @Composable
 fun EsenzaBrandLogo(
@@ -97,17 +162,32 @@ fun EsenzaBrandLogo(
             }
         }
     }
-    Text(
-        text = annotated,
-        fontFamily = PlayfairDisplayFamily,
-        fontWeight = FontWeight.Black,
-        fontSize = 21.sp,
-        letterSpacing = 5.sp,
-        color = OffWhite,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
         modifier = modifier,
-    )
+    ) {
+        DrakoLogoBadge(size = 34.dp, cornerRadius = 9.dp)
+        Column {
+            Text(
+                text = annotated,
+                fontFamily = PlayfairDisplayFamily,
+                fontWeight = FontWeight.Black,
+                fontSize = 18.sp,
+                letterSpacing = 4.sp,
+                color = OffWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "DRAKO · MÁS FUERTE. MÁS LEJOS.",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 1.sp),
+                color = MutedGray,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
 
 @Composable
@@ -181,28 +261,36 @@ fun HeroSection(
                     ),
                 )
             )
-            .padding(horizontal = 20.dp, vertical = 22.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(99.dp))
-                    .border(1.dp, borderSubtle, RoundedCornerShape(99.dp))
-                    .background(accent.copy(alpha = 0.08f))
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
-                    text = config.slogan.uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.4.sp),
-                    color = accent,
-                    textAlign = TextAlign.Center,
-                )
+                DrakoCrestMedallion()
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(99.dp))
+                        .border(1.dp, borderSubtle, RoundedCornerShape(99.dp))
+                        .background(accent.copy(alpha = 0.08f))
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                ) {
+                    Text(
+                        text = config.slogan.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                        color = accent,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             val headline = remember(accent) {
                 buildAnnotatedString {
@@ -216,24 +304,26 @@ fun HeroSection(
             Text(
                 text = headline,
                 style = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = 34.sp,
-                    lineHeight = 39.sp,
+                    fontSize = 26.sp,
+                    lineHeight = 30.sp,
                 ),
                 color = OffWhite,
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = config.heroText,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodySmall,
                 color = SoftWhite,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 8.dp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 6.dp),
             )
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -609,6 +699,14 @@ fun ProductCard(
                         color = MutedGray,
                     )
                 }
+
+                DrakoLogoBadge(
+                    size = 24.dp,
+                    cornerRadius = 6.dp,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(10.dp),
+                )
 
                 val heartScale by animateFloatAsState(
                     targetValue = if (product.isFavorite) 1.15f else 1.0f,

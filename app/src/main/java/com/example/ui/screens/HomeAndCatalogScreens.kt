@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -64,19 +65,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import com.example.R
 import com.example.data.model.CatalogSortOption
 import com.example.data.model.CurrencyFormatter
 import com.example.data.model.GenderCategory
 import com.example.data.model.Product
 import com.example.data.model.ProductUniverse
+import com.example.ui.components.DrakoLogoBadge
 import com.example.ui.components.GoldGradientButton
 import com.example.ui.components.HeroSection
 import com.example.ui.components.OfferCountdownBanner
@@ -132,6 +137,57 @@ fun HomeScreen(
             }
 
             item { TrustStrip() }
+
+            item {
+                Surface(
+                    onClick = { onExploreCatalog(ProductUniverse.SUPPLEMENT) },
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color(0xFF060606),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .testTag("home_drako_promo_banner"),
+                ) {
+                    Column {
+                        Image(
+                            painter = painterResource(id = R.drawable.drako_banner),
+                            contentDescription = "DRAKO Suplementos — Creatina 50 y 100 servicios y Mass Evolution 2, 4 y 10 libras",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(220.dp),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color(0xFF100E0A))
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "SUPLEMENTA TU POTENCIAL · DRAKO",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = accent,
+                                )
+                                Text(
+                                    text = "Creatina 50/100 serv · Proteína 2, 4 y 10 lb",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = OffWhite,
+                                )
+                            }
+                            Text(
+                                text = "Ver →",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = accent,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
 
             item {
                 OfferCountdownBanner(
@@ -369,6 +425,13 @@ fun HomeScreen(
                 ) {
                     HorizontalDivider(color = accent.copy(alpha = 0.25f))
                     Spacer(modifier = Modifier.height(6.dp))
+                    DrakoLogoBadge(size = 50.dp, cornerRadius = 12.dp)
+                    Text(
+                        text = "DRAKO SUPLEMENTOS · MÁS FUERTE. MÁS LEJOS.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accent,
+                        textAlign = TextAlign.Center,
+                    )
                     Text(
                         text = "© 2026 ${state.storeConfig.brandName} · ${state.storeConfig.phone}",
                         style = MaterialTheme.typography.bodySmall,
@@ -557,22 +620,28 @@ fun CatalogScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(
+                    Row(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = eyebrow,
-                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.sp),
-                            color = accent,
-                        )
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = OffWhite,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        DrakoLogoBadge(size = 40.dp, cornerRadius = 10.dp)
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = eyebrow,
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.sp),
+                                color = accent,
+                            )
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = OffWhite,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),

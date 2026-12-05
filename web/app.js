@@ -1,4 +1,7 @@
 (() => {
+  const DRAKO_LOGO_SRC = './assets/drako-logo.jpg';
+  const DRAKO_BANNER_SRC = './assets/drako-banner.jpg';
+
   const STORAGE_KEYS = {
     CONFIG: 'esenza_web_config_v1',
     PRODUCTS: 'esenza_web_products_v1',
@@ -257,46 +260,53 @@
     },
     {
       id: 'sup_whey_gold',
-      name: 'Whey Protein Gold',
+      name: 'Mass Evolution',
       universe: 'SUPPLEMENT',
-      categoryLabel: '2 LB · 25G PROTEÍNA',
+      categoryLabel: '2, 4 Y 10 LB · GANADOR DE PESO',
       gender: 'UNISEX',
-      inspiredBy: '',
-      description: 'Aislado e hidrolizado de suero de rápida absorción con 5.5g de BCAAs para síntesis muscular óptima.',
-      highlights: ['25g proteína/scoop', 'Cero azúcar añadido', 'Digestión limpia'],
+      inspiredBy: 'Smart Nutrition · Vainilla',
+      description: 'Proteína hipercalórica ganadora de peso Smart Nutrition (150 g por servicio). Disponible en presentaciones de 2 lb, 4 lb y 10 lb para volumen muscular real.',
+      highlights: ['150 g por servicio', 'Smart Nutrition', '2 lb · 4 lb · 10 lb'],
       olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
       intensityLevel: 5,
       longevityText: '',
       rating: 5.0,
-      reviewCount: 57,
+      reviewCount: 84,
       badgeTag: 'Top Ventas',
       isDiscounted: false,
-      sizes: [],
-      basePriceCop: 150000,
-      accentTintHex: '#C9A961',
-      imageUri: '',
+      sizes: [
+        { value: 2, label: '2 lb', priceCop: 89000 },
+        { value: 4, label: '4 lb', priceCop: 159000 },
+        { value: 10, label: '10 lb', priceCop: 329000 },
+      ],
+      basePriceCop: 89000,
+      accentTintHex: '#D94A38',
+      imageUri: './assets/mass-evolution.jpg',
       isAvailable: true,
     },
     {
       id: 'sup_creatina',
-      name: 'Creatina Monohidratada',
+      name: 'Creatina Healthy Sports',
       universe: 'SUPPLEMENT',
-      categoryLabel: '300 G · MICRONIZADA',
+      categoryLabel: '50 Y 100 SERVICIOS · MICRONIZADA',
       gender: 'UNISEX',
-      inspiredBy: '',
-      description: 'Creatina pura 200 mesh sin sabor para máxima fuerza explosiva, volumen celular y recuperación.',
-      highlights: ['60 servicios puros', 'Grado farmacéutico', 'Sin rellenos'],
+      inspiredBy: 'Creatine Monohydrate 3000',
+      description: 'Creatina Monohidratada micronizada de 3000 mg por porción (Healthy Sports). Máxima fuerza explosiva, rendimiento y recuperación muscular.',
+      highlights: ['3000 mg por porción', '50 y 100 servicios', 'Micronizada pura'],
       olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
       intensityLevel: 5,
       longevityText: '',
       rating: 5.0,
-      reviewCount: 93,
-      badgeTag: 'Esencial',
+      reviewCount: 112,
+      badgeTag: 'Más Vendida',
       isDiscounted: false,
-      sizes: [],
+      sizes: [
+        { value: 50, label: '50 servicios', priceCop: 85000 },
+        { value: 100, label: '100 servicios', priceCop: 145000 },
+      ],
       basePriceCop: 85000,
-      accentTintHex: '#E6CF95',
-      imageUri: '',
+      accentTintHex: '#E68A2E',
+      imageUri: './assets/creatina-healthy-sports.jpg',
       isAvailable: true,
     },
     {
@@ -479,10 +489,24 @@
     }
   }
 
+  function syncCoreSupplements(savedProducts) {
+    const coreDefaults = {
+      sup_whey_gold: INITIAL_PRODUCTS.find((p) => p.id === 'sup_whey_gold'),
+      sup_creatina: INITIAL_PRODUCTS.find((p) => p.id === 'sup_creatina'),
+    };
+    return savedProducts.map((item) => {
+      const target = coreDefaults[item.id];
+      if (target && (!item.sizes || !item.sizes.length || !item.imageUri)) {
+        return { ...target, isAvailable: item.isAvailable !== false };
+      }
+      return item;
+    });
+  }
+
   const state = {
     route: 'home',
     config: { ...DEFAULT_CONFIG, ...loadJson(STORAGE_KEYS.CONFIG, {}) },
-    products: loadJson(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS),
+    products: syncCoreSupplements(loadJson(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS)),
     wishlist: loadJson(STORAGE_KEYS.WISHLIST, []), // [{ productId, productName, basePriceCop, createdAtMillis }]
     cart: loadJson(STORAGE_KEYS.CART, []), // [{ uid, productId, productName, variantLabel, unitPriceCop, quantity, universe }]
     orders: loadJson(STORAGE_KEYS.ORDERS, []),
@@ -745,6 +769,7 @@
         <div class="card-artwork">
           <img src="${escapeHtml(product.imageUri)}" alt="${escapeHtml(product.name)}" loading="lazy" />
           <div class="card-vignette"></div>
+          <img src="${DRAKO_LOGO_SRC}" alt="Sello DRAKO" class="card-drako-seal" />
         </div>
       `;
     }
@@ -752,8 +777,10 @@
     const fontSize = large ? '62px' : '38px';
     return `
       <div class="card-artwork" style="background: radial-gradient(circle at 30% 25%, ${escapeHtml(tint)}38, #141414 75%);">
-        <span class="card-monogram" style="color:${escapeHtml(tint)};font-size:${fontSize};">${escapeHtml(initials)}</span>
+        <img src="${DRAKO_LOGO_SRC}" alt="" aria-hidden="true" class="card-drako-watermark" />
+        <span class="card-monogram" style="color:${escapeHtml(tint)};font-size:${fontSize};position:relative;z-index:1;">${escapeHtml(initials)}</span>
         <div class="card-vignette"></div>
+        <img src="${DRAKO_LOGO_SRC}" alt="Sello DRAKO" class="card-drako-seal" />
       </div>
     `;
   }
@@ -819,48 +846,75 @@
   }
 
   function renderHomeView() {
-    const featured = state.products.slice(0, 4);
+    const coreSupplements = state.products.filter((p) => p.universe === 'SUPPLEMENT').slice(0, 4);
+    const featuredFragrances = state.products.filter((p) => p.universe === 'FRAGRANCE').slice(0, 4);
     return `
       <section class="hero">
-        <span class="pill-outline">${escapeHtml(state.config.slogan)}</span>
+        <div class="hero-crest-wrap">
+          <div class="hero-crest-frame">
+            <img src="${DRAKO_LOGO_SRC}" alt="DRAKO Suplementos — Más fuerte. Más lejos." class="hero-crest-img" />
+          </div>
+        </div>
+        <span class="pill-outline">${escapeHtml(state.config.slogan)} · MÁS FUERTE. MÁS LEJOS.</span>
         <h1>Tres universos,<br>una sola <em>esencia</em>.</h1>
         <p>${escapeHtml(state.config.heroText)}</p>
         <div class="hero-actions">
-          <button class="gold-btn" data-action="go-catalog-fragrances">Explorar catálogo</button>
-          <button class="outline-btn" data-route="training">Mi plan</button>
+          <button class="gold-btn" data-action="go-universe" data-universe="SUPPLEMENT">Ver suplementos</button>
+          <button class="outline-btn" data-action="go-catalog-fragrances">Ver fragancias</button>
         </div>
         <div class="hero-pills">
-          <span class="micro-pill">Catálogo libre</span>
+          <span class="micro-pill">Creatina 50 &amp; 100 servicios</span>
+          <span class="micro-pill">Proteína 2, 4 &amp; 10 lb</span>
           <span class="micro-pill">Pago contra entrega</span>
-          <span class="micro-pill">Inicia sesión al pedir</span>
         </div>
       </section>
 
       <section class="trust-strip">
         <div class="trust-tile"><span class="trust-icon">🚚</span><div><strong>Envío a Colombia</strong><span>Despacho en 24 horas</span></div></div>
         <div class="trust-tile"><span class="trust-icon">🛡</span><div><strong>Compra segura</strong><span>Pago contra entrega</span></div></div>
-        <div class="trust-tile"><span class="trust-icon">✦</span><div><strong>Calidad garantizada</strong><span>Productos premium</span></div></div>
+        <div class="trust-tile"><span class="trust-icon">✦</span><div><strong>Calidad garantizada</strong><span>Productos originales</span></div></div>
         <div class="trust-tile"><span class="trust-icon">💬</span><div><strong>Soporte directo</strong><span>Atención WhatsApp</span></div></div>
+      </section>
+
+      <section class="drako-promo-banner" data-action="go-universe" data-universe="SUPPLEMENT" role="button" tabindex="0">
+        <img src="${DRAKO_BANNER_SRC}" alt="DRAKO Suplementos — Creatina Healthy Sports 50 y 100 servicios y Mass Evolution 2, 4 y 10 libras" loading="lazy" />
+        <div class="drako-promo-caption">
+          <div>
+            <span class="eyebrow">SUPLEMENTA TU POTENCIAL · DRAKO</span>
+            <strong style="display:block;font-size:15px;">Creatina 50 &amp; 100 servicios · Mass Evolution 2, 4 &amp; 10 lb</strong>
+          </div>
+          <span class="gold-btn compact">Ver suplementos →</span>
+        </div>
       </section>
 
       ${renderCountdownHtml()}
 
       <div class="section-head">
+        <h2>Suplementos <em>DRAKO</em></h2>
+        <div class="section-divider"></div>
+        <p class="section-sub">Elige tu presentación ideal de Creatina Healthy Sports (50 y 100 servicios) o Mass Evolution (2, 4 y 10 lb).</p>
+      </div>
+
+      <section class="product-grid">
+        ${coreSupplements.map((p, idx) => renderProductCardHtml(p, idx)).join('')}
+      </section>
+
+      <div class="section-head">
         <h2>Explora los <em>universos</em></h2>
         <div class="section-divider"></div>
-        <p class="section-sub">Perfumería de autor, suplementación limpia y entrenamiento guiado en un solo lugar.</p>
+        <p class="section-sub">Suplementación deportiva real, perfumería de autor y entrenamiento guiado en un solo lugar.</p>
       </div>
 
       <section class="universe-grid">
+        <button class="universe-card" data-action="go-universe" data-universe="SUPPLEMENT">
+          <span class="u-icon">◈</span>
+          <h3>Suplementos</h3>
+          <p>Creatina Healthy Sports 50/100 servicios y Mass Evolution 2, 4 y 10 lb.</p>
+        </button>
         <button class="universe-card" data-action="go-universe" data-universe="FRAGRANCE">
           <span class="u-icon">✦</span>
           <h3>Alta Perfumería</h3>
           <p>Extractos de larga duración en presentaciones de 10 ml a 100 ml.</p>
-        </button>
-        <button class="universe-card" data-action="go-universe" data-universe="SUPPLEMENT">
-          <span class="u-icon">◈</span>
-          <h3>Suplementos</h3>
-          <p>Proteína aislada, creatina pura 200 mesh y fórmulas pre-entreno.</p>
         </button>
         <button class="universe-card" data-action="go-universe" data-universe="TRAINING">
           <span class="u-icon">⚡</span>
@@ -870,12 +924,12 @@
       </section>
 
       <div class="section-head">
-        <h2>Selección <em>destacada</em></h2>
+        <h2>Perfumes &amp; <em>colonias</em></h2>
         <div class="section-divider"></div>
       </div>
 
       <section class="product-grid">
-        ${featured.map((p, idx) => renderProductCardHtml(p, idx)).join('')}
+        ${featuredFragrances.map((p, idx) => renderProductCardHtml(p, idx)).join('')}
       </section>
     `;
   }
@@ -915,9 +969,12 @@
 
     return `
       <div class="catalog-header-row">
-        <div>
-          <span class="eyebrow">${eyebrow}</span>
-          <h1>${title}</h1>
+        <div class="modal-crest-row">
+          <img src="${DRAKO_LOGO_SRC}" alt="DRAKO" class="modal-crest-img" />
+          <div>
+            <span class="eyebrow">${eyebrow}</span>
+            <h1>${title}</h1>
+          </div>
         </div>
         <div class="catalog-meta-pills">
           <span class="count-pill">✓ ${items.length} productos</span>
@@ -1003,8 +1060,13 @@
       </div>
 
       <section class="surface-card" style="margin-bottom:22px;">
-        <span class="eyebrow">ASISTENTE DE TRANSFORMACIÓN</span>
-        <h3 style="margin:6px 0 12px;">¿Cuál es tu objetivo principal?</h3>
+        <div class="modal-crest-row" style="margin-bottom:10px;">
+          <img src="${DRAKO_LOGO_SRC}" alt="DRAKO Suplementos" class="modal-crest-img" />
+          <div>
+            <span class="eyebrow">ASISTENTE DE TRANSFORMACIÓN DRAKO</span>
+            <h3 style="margin-top:2px;">¿Cuál es tu objetivo principal?</h3>
+          </div>
+        </div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">
           ${Object.values(TRAINING_GOALS)
             .map(
@@ -1128,7 +1190,7 @@
           <button class="outline-btn" style="min-height:40px;padding:6px 14px;" data-route="home">← Volver</button>
         </div>
         <div class="surface-card" style="text-align:center;padding:36px 22px;max-width:560px;margin:16px auto;">
-          <div style="font-size:44px;color:var(--accent);margin-bottom:10px;">👤</div>
+          <div class="center-crest-hero"><img src="${DRAKO_LOGO_SRC}" alt="DRAKO Suplementos" /></div>
           <h2>Inicia sesión para ver tu perfil</h2>
           <p style="font-size:13px;color:var(--soft-white);margin:10px auto 18px;max-width:440px;">
             Accede con tu cuenta para gestionar tus datos de envío, método de pago preferido e historial completo de pedidos.
@@ -1153,9 +1215,12 @@
 
     return `
       <div class="catalog-header-row">
-        <div>
-          <span class="eyebrow">PERFIL DE CLIENTE</span>
-          <h1>Tu cuenta <em>ESENZA</em></h1>
+        <div class="modal-crest-row">
+          <img src="${DRAKO_LOGO_SRC}" alt="DRAKO" class="modal-crest-img" />
+          <div>
+            <span class="eyebrow">PERFIL DE CLIENTE</span>
+            <h1>Tu cuenta <em>ESENZA</em></h1>
+          </div>
         </div>
         <button class="outline-btn" style="min-height:40px;padding:6px 14px;" data-route="home">← Volver</button>
       </div>
@@ -1167,7 +1232,7 @@
               ${escapeHtml(initials)}
             </div>
             <div>
-              <span class="micro-pill" style="color:var(--emerald);border-color:rgba(76,166,122,0.4);">✓ SESIÓN ACTIVA</span>
+              <span class="micro-pill" style="color:var(--emerald);border-color:rgba(76,166,122,0.4);">✓ MIEMBRO DRAKO VIP</span>
               <h2 style="margin-top:4px;font-size:22px;">${escapeHtml(resolvedName)}</h2>
               <small style="color:var(--muted);">${escapeHtml(state.user.email)}</small>
             </div>
@@ -1248,7 +1313,7 @@
     if (!state.isAdminUnlocked) {
       return `
         <div class="surface-card" style="max-width:440px;margin:28px auto;text-align:center;">
-          <div style="font-size:34px;color:var(--accent);margin-bottom:10px;">🔒</div>
+          <div class="center-crest-hero"><img src="${DRAKO_LOGO_SRC}" alt="DRAKO Suplementos" /></div>
           <h2>Acceso Administrador</h2>
           <p style="font-size:12px;color:var(--muted);margin:8px 0 16px;">Ingresa el PIN de propietario para editar catálogo, precios, fotos y finanzas (por defecto: 2398).</p>
           <form class="form-stack" id="adminPinForm">
@@ -1280,9 +1345,12 @@
 
     return `
       <div class="catalog-header-row">
-        <div>
-          <span class="eyebrow">MODO ADMINISTRACIÓN</span>
-          <h1>Panel de control</h1>
+        <div class="modal-crest-row">
+          <img src="${DRAKO_LOGO_SRC}" alt="DRAKO" class="modal-crest-img" />
+          <div>
+            <span class="eyebrow">MODO ADMINISTRACIÓN</span>
+            <h1>Panel de control</h1>
+          </div>
         </div>
         <div class="catalog-meta-pills">
           <button class="outline-btn" style="min-height:38px;padding:6px 14px;" data-action="go-catalog-fragrances">Catálogo</button>
@@ -1605,7 +1673,10 @@
     modal.hidden = false;
     document.getElementById('authModalBody').innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <span class="eyebrow">CUENTA ESENZA</span>
+        <div class="modal-crest-row">
+          <img src="${DRAKO_LOGO_SRC}" alt="DRAKO" class="modal-crest-img" />
+          <span class="eyebrow">CUENTA DRAKO · ESENZA</span>
+        </div>
         <button class="icon-btn small" id="closeAuthBtn">✕</button>
       </div>
       <h2 id="authModalTitle" style="margin-bottom:6px;">Tu acceso <em>VIP</em></h2>
@@ -1647,7 +1718,8 @@
       const msg = `Hola ${state.config.brandName}, acabo de confirmar mi pedido #${ord.id}:\nCliente: ${ord.customerName}\nCiudad: ${ord.city} - ${ord.address}\nPago: ${ord.paymentMethod}\nArtículos: ${ord.itemsSummary}\nTotal: ${formatCop(ord.totalCop)}`;
       body.innerHTML = `
         <div style="text-align:center;padding:12px 4px;">
-          <div style="font-size:48px;color:var(--emerald);margin-bottom:8px;">✓</div>
+          <div class="center-crest-hero"><img src="${DRAKO_LOGO_SRC}" alt="DRAKO Suplementos" /></div>
+          <div style="font-size:26px;color:var(--emerald);margin-bottom:4px;">✓</div>
           <h2 id="checkoutModalTitle">¡Pedido #${ord.id} confirmado!</h2>
           <p style="font-size:13px;color:var(--soft-white);margin:8px 0 14px;">Gracias, ${escapeHtml(ord.customerName)}. Total: ${formatCop(ord.totalCop)} (${escapeHtml(ord.paymentMethod)}).</p>
           <div class="surface-card" style="font-size:12px;color:var(--muted);margin-bottom:16px;">${escapeHtml(ord.itemsSummary)}</div>
@@ -1661,7 +1733,10 @@
     const payments = ['Pago contra entrega', 'Nequi / Bancolombia', 'Tarjeta crédito/débito'];
     body.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <span class="eyebrow">FINALIZAR COMPRA</span>
+        <div class="modal-crest-row">
+          <img src="${DRAKO_LOGO_SRC}" alt="DRAKO" class="modal-crest-img" />
+          <span class="eyebrow">FINALIZAR COMPRA</span>
+        </div>
         <button class="icon-btn small" id="closeCheckoutBtn">✕</button>
       </div>
       <div class="surface-card" style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">

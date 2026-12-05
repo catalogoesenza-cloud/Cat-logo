@@ -480,11 +480,12 @@ fun CheckoutBottomSheet(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    DrakoCrestMedallion()
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
                         tint = SuccessEmerald,
-                        modifier = Modifier.size(56.dp),
+                        modifier = Modifier.size(44.dp),
                     )
                     Text(
                         text = "¡Pedido #${confirmed.id} confirmado!",
@@ -536,11 +537,17 @@ fun CheckoutBottomSheet(
                     }
                 }
             } else {
-                Text(
-                    text = "Finalizar compra",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = OffWhite,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    DrakoLogoBadge(size = 38.dp, cornerRadius = 10.dp)
+                    Text(
+                        text = "Finalizar compra",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = OffWhite,
+                    )
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

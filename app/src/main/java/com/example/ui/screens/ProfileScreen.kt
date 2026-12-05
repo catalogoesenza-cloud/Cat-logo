@@ -80,6 +80,8 @@ import com.example.auth.onGoogleSignInClicked
 import com.example.data.model.CurrencyFormatter
 import com.example.data.model.OrderRecord
 import com.example.data.model.UserAccountDetails
+import com.example.ui.components.DrakoCrestMedallion
+import com.example.ui.components.DrakoLogoBadge
 import com.example.ui.components.GoldGradientButton
 import com.example.ui.components.esenzaFieldColors
 import com.example.ui.state.EsenzaUiState
@@ -407,6 +409,7 @@ private fun ProfileTopHeaderRow(
                 tint = OffWhite,
             )
         }
+        DrakoLogoBadge(size = 42.dp, cornerRadius = 10.dp)
         Column {
             Text(
                 text = "PERFIL DE CLIENTE",
@@ -445,21 +448,7 @@ private fun GuestProfileCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(accent.copy(alpha = 0.14f))
-                    .border(1.dp, accent.copy(alpha = 0.45f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.AccountCircle,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(42.dp),
-                )
-            }
+            DrakoCrestMedallion()
 
             Text(
                 text = "Inicia sesión para ver tu perfil",

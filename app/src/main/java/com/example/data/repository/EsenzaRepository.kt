@@ -125,6 +125,16 @@ class EsenzaRepository(
         dataStore.ensureOfferEndInitialized()
         if (productDao.count() == 0) {
             productDao.insertAll(initialBoutiqueEntities())
+        } else {
+            // Upgrade core Drako supplements if still on legacy pre-photo seed
+            val legacyCreatine = productDao.findById("sup_creatina")
+            if (legacyCreatine != null && (legacyCreatine.sizes.isEmpty() || legacyCreatine.imageUri.isBlank())) {
+                productDao.upsert(drakoCreatinaEntity())
+            }
+            val legacyProtein = productDao.findById("sup_whey_gold")
+            if (legacyProtein != null && (legacyProtein.sizes.isEmpty() || legacyProtein.imageUri.isBlank())) {
+                productDao.upsert(drakoMassEvolutionEntity())
+            }
         }
         if (!dataStore.isFinanceSeeded() && expenseDao.count() == 0) {
             val now = System.currentTimeMillis()
@@ -487,52 +497,8 @@ class EsenzaRepository(
             accentTintHex = 0xFFA5B58C,
             sortOrder = 6,
         ),
-        ProductEntity(
-            id = "sup_whey_gold",
-            name = "Whey Protein Gold",
-            universeName = ProductUniverse.SUPPLEMENT.name,
-            categoryLabel = "2 LB · 25G PROTEÍNA",
-            genderName = GenderCategory.UNISEX.name,
-            inspiredBy = "",
-            description = "Aislado e hidrolizado de suero de rápida absorción con 5.5g de BCAAs para síntesis muscular óptima.",
-            highlights = listOf("25g proteína/scoop", "Cero azúcar añadido", "Digestión limpia"),
-            olfactoryTop = "",
-            olfactoryHeart = "",
-            olfactoryBase = "",
-            intensityLevel = 5,
-            longevityText = "",
-            rating = 5.0f,
-            reviewCount = 57,
-            badgeTag = "Top Ventas",
-            isDiscounted = false,
-            sizes = emptyList(),
-            basePriceCop = 150_000L,
-            accentTintHex = 0xFFC9A961,
-            sortOrder = 7,
-        ),
-        ProductEntity(
-            id = "sup_creatina",
-            name = "Creatina Monohidratada",
-            universeName = ProductUniverse.SUPPLEMENT.name,
-            categoryLabel = "300 G · MICRONIZADA",
-            genderName = GenderCategory.UNISEX.name,
-            inspiredBy = "",
-            description = "Creatina pura 200 mesh sin sabor para máxima fuerza explosiva, volumen celular y recuperación.",
-            highlights = listOf("60 servicios puros", "Grado farmacéutico", "Sin rellenos"),
-            olfactoryTop = "",
-            olfactoryHeart = "",
-            olfactoryBase = "",
-            intensityLevel = 5,
-            longevityText = "",
-            rating = 5.0f,
-            reviewCount = 93,
-            badgeTag = "Esencial",
-            isDiscounted = false,
-            sizes = emptyList(),
-            basePriceCop = 85_000L,
-            accentTintHex = 0xFFE6CF95,
-            sortOrder = 8,
-        ),
+        drakoMassEvolutionEntity(),
+        drakoCreatinaEntity(),
         ProductEntity(
             id = "sup_ignite",
             name = "Pre-Entreno Ignite",
@@ -694,5 +660,62 @@ class EsenzaRepository(
             accentTintHex = 0xFF4CA67A,
             sortOrder = 15,
         ),
+    )
+
+    private fun drakoMassEvolutionEntity() = ProductEntity(
+        id = "sup_whey_gold",
+        name = "Mass Evolution",
+        universeName = ProductUniverse.SUPPLEMENT.name,
+        categoryLabel = "2, 4 Y 10 LB · GANADOR DE PESO",
+        genderName = GenderCategory.UNISEX.name,
+        inspiredBy = "Smart Nutrition · Vainilla",
+        description = "Proteína hipercalórica ganadora de peso Smart Nutrition (150 g por servicio). Ideal para aumentar masa muscular con presentaciones de 2 lb, 4 lb y 10 lb.",
+        highlights = listOf("150 g por servicio", "Smart Nutrition", "2 lb · 4 lb · 10 lb"),
+        olfactoryTop = "",
+        olfactoryHeart = "",
+        olfactoryBase = "",
+        intensityLevel = 5,
+        longevityText = "",
+        rating = 5.0f,
+        reviewCount = 84,
+        badgeTag = "Top Ventas",
+        isDiscounted = false,
+        sizes = listOf(
+            ProductSizeOption(2, "2 lb", 89_000L),
+            ProductSizeOption(4, "4 lb", 159_000L),
+            ProductSizeOption(10, "10 lb", 329_000L),
+        ),
+        basePriceCop = 89_000L,
+        accentTintHex = 0xFFD94A38,
+        imageUri = "drawable://mass_evolution",
+        sortOrder = 7,
+    )
+
+    private fun drakoCreatinaEntity() = ProductEntity(
+        id = "sup_creatina",
+        name = "Creatina Healthy Sports",
+        universeName = ProductUniverse.SUPPLEMENT.name,
+        categoryLabel = "50 Y 100 SERVICIOS · MICRONIZADA",
+        genderName = GenderCategory.UNISEX.name,
+        inspiredBy = "Creatine Monohydrate 3000",
+        description = "Creatina Monohidratada micronizada de 3000 mg por porción (Healthy Sports). Máxima fuerza explosiva, rendimiento y recuperación muscular.",
+        highlights = listOf("3000 mg por porción", "50 y 100 servicios", "Micronizada pura"),
+        olfactoryTop = "",
+        olfactoryHeart = "",
+        olfactoryBase = "",
+        intensityLevel = 5,
+        longevityText = "",
+        rating = 5.0f,
+        reviewCount = 112,
+        badgeTag = "Más Vendida",
+        isDiscounted = false,
+        sizes = listOf(
+            ProductSizeOption(50, "50 servicios", 85_000L),
+            ProductSizeOption(100, "100 servicios", 145_000L),
+        ),
+        basePriceCop = 85_000L,
+        accentTintHex = 0xFFE68A2E,
+        imageUri = "drawable://creatina_healthy_sports",
+        sortOrder = 8,
     )
 }

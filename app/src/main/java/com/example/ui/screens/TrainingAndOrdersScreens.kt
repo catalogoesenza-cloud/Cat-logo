@@ -46,6 +46,7 @@ import com.example.data.model.CurrencyFormatter
 import com.example.data.model.OrderRecord
 import com.example.data.model.ProductUniverse
 import com.example.data.model.TrainingGoal
+import com.example.ui.components.DrakoLogoBadge
 import com.example.ui.components.GoldGradientButton
 import com.example.ui.components.ProductCard
 import com.example.ui.components.SectionHeader
@@ -109,11 +110,11 @@ fun TrainingScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Icon(Icons.Default.FitnessCenter, contentDescription = null, tint = accent)
+                        DrakoLogoBadge(size = 38.dp, cornerRadius = 10.dp)
                         Text(
-                            text = "ASISTENTE DE TRANSFORMACIÓN",
+                            text = "ASISTENTE DE TRANSFORMACIÓN DRAKO",
                             style = MaterialTheme.typography.labelSmall,
                             color = accent,
                         )
