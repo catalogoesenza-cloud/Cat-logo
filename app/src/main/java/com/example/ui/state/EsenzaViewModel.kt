@@ -93,8 +93,13 @@ data class EsenzaUiState(
     val adminTab: AdminTab = AdminTab.STORE,
     val adminPinError: String? = null,
     val userAccountDetails: UserAccountDetails = UserAccountDetails(),
+    val compareProductIds: List<String> = emptyList(),
+    val isCompareOpen: Boolean = false,
     val toastMessage: String? = null,
 ) {
+    val compareProducts: List<Product>
+        get() = compareProductIds.mapNotNull { id -> products.find { it.id == id } }.take(2)
+
     val cartCount: Int
         get() = cartItems.sumOf { it.quantity }
 
@@ -180,6 +185,8 @@ private data class LocalTransientState(
     val isAdminUnlocked: Boolean = false,
     val adminTab: AdminTab = AdminTab.STORE,
     val adminPinError: String? = null,
+    val compareProductIds: List<String> = emptyList(),
+    val isCompareOpen: Boolean = false,
     val toastMessage: String? = null,
 )
 
@@ -266,6 +273,8 @@ class EsenzaViewModel(
             adminTab = local.adminTab,
             adminPinError = local.adminPinError,
             userAccountDetails = core.accountDetails,
+            compareProductIds = local.compareProductIds,
+            isCompareOpen = local.isCompareOpen,
             toastMessage = local.toastMessage,
         )
     }.stateIn(
@@ -374,6 +383,71 @@ class EsenzaViewModel(
             val added = repository.toggleFavorite(productId)
             showToast(if (added) "♥ Guardado en tu wishlist" else "Eliminado de tu wishlist")
         }
+    }
+
+    fun toggleCompareProduct(productId: String) {
+        val current = localState.value.compareProductIds
+        when {
+            productId in current -> {
+                val updated = current.filterNot { it == productId }
+                localState.update {
+                    it.copy(
+                        compareProductIds = updated,
+                        isCompareOpen = if (updated.size < 2) false else it.isCompareOpen,
+                    )
+                }
+                showToast("Eliminado de la comparativa")
+            }
+            current.isEmpty() -> {
+                localState.update { it.copy(compareProductIds = listOf(productId)) }
+                showToast("✓ 1/2 en comparativa · Elige otro producto")
+            }
+            current.size == 1 -> {
+                localState.update {
+                    it.copy(
+                        compareProductIds = current + productId,
+                        isCompareOpen = true,
+                    )
+                }
+            }
+            else -> {
+                // Replace oldest selection so user can compare quickly without friction
+                localState.update {
+                    it.copy(
+                        compareProductIds = listOf(current.last(), productId),
+                        isCompareOpen = true,
+                    )
+                }
+                showToast("✓ Comparando los últimos 2 productos")
+            }
+        }
+    }
+
+    fun openCompareModal() {
+        if (uiState.value.compareProducts.size >= 2) {
+            localState.update { it.copy(isCompareOpen = true) }
+        } else {
+            showToast("Selecciona 2 productos para comparar")
+        }
+    }
+
+    fun closeCompareModal() {
+        localState.update { it.copy(isCompareOpen = false) }
+    }
+
+    fun swapCompareProducts() {
+        localState.update {
+            if (it.compareProductIds.size == 2) {
+                it.copy(compareProductIds = it.compareProductIds.reversed())
+            } else {
+                it
+            }
+        }
+    }
+
+    fun clearCompareProducts() {
+        localState.update { it.copy(compareProductIds = emptyList(), isCompareOpen = false) }
+        showToast("Comparativa limpia")
     }
 
     fun addToCart(product: Product, variantLabel: String, unitPriceCop: Long, quantity: Int = 1) {

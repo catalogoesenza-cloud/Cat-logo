@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Context
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -11,6 +12,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.EsenzaDataStore
@@ -318,5 +321,89 @@ class ExampleRobolectricTest {
                 !EsenzaDatabase.getInstance(context).wishlistDao().isInWishlist("frag_noir_absolu")
             }
         }
+    }
+
+    @Test
+    fun `selecting two products via compare buttons opens side by side comparison modal`() {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("switcher_fragrance_catalog").assertIsDisplayed().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("catalog_lazy_grid").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        fun scrollGridButtonIntoView(cardTag: String, btnTag: String) {
+            composeRule.onNodeWithTag("catalog_lazy_grid")
+                .performScrollToNode(hasTestTag(cardTag))
+            composeRule.waitForIdle()
+            repeat(6) {
+                val displayed = runCatching {
+                    composeRule.onNodeWithTag(btnTag).assertIsDisplayed()
+                }.isSuccess
+                val dockTop = composeRule.onAllNodesWithTag("floating_compare_dock")
+                    .fetchSemanticsNodes()
+                    .firstOrNull()
+                    ?.boundsInRoot
+                    ?.top
+                val btnCenterY = composeRule.onAllNodesWithTag(btnTag)
+                    .fetchSemanticsNodes()
+                    .firstOrNull()
+                    ?.boundsInRoot
+                    ?.center
+                    ?.y
+                val clearOfDock = dockTop == null || (btnCenterY != null && btnCenterY < dockTop - 8f)
+                if (displayed && clearOfDock) return
+                composeRule.onNodeWithTag("catalog_lazy_grid").performTouchInput {
+                    val start = center
+                    down(start)
+                    moveTo(Offset(start.x, start.y - 80f))
+                    moveTo(Offset(start.x, start.y - 110f))
+                    up()
+                }
+                composeRule.waitForIdle()
+            }
+            composeRule.onNodeWithTag(btnTag).assertIsDisplayed()
+        }
+
+        scrollGridButtonIntoView("product_card_frag_noir_absolu", "compare_btn_frag_noir_absolu")
+        composeRule.onNodeWithTag("compare_btn_frag_noir_absolu").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            composeRule.onAllNodesWithTag("floating_compare_dock").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        scrollGridButtonIntoView("product_card_frag_oud_royale", "compare_btn_frag_oud_royale")
+        composeRule.onNodeWithTag("compare_btn_frag_oud_royale").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            composeRule.onAllNodesWithTag("compare_modal").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("compare_modal").assertIsDisplayed()
+        composeRule.onNodeWithTag("compare_col_0").assertIsDisplayed()
+        composeRule.onNodeWithTag("compare_col_1").assertIsDisplayed()
+        composeRule.onNodeWithText("COMPARATIVA TÉCNICA").assertIsDisplayed()
+        composeRule.onNodeWithText("PRECIO Y PRESENTACIONES").assertIsDisplayed()
+        composeRule.onNodeWithText("FICHA TÉCNICA Y RENDIMIENTO").assertExists()
+
+        composeRule.onNodeWithTag("compare_swap_button").performClick()
+        composeRule.onNodeWithTag("compare_close_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("compare_modal").fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    @Test
+    fun `widax group whatsapp community card is accessible on orders screen`() {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("nav_tab_orders").assertIsDisplayed().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("orders_lazy_list").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("orders_lazy_list")
+            .performScrollToNode(hasTestTag("widax_community_card"))
+        composeRule.onNodeWithTag("widax_community_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("orders_lazy_list")
+            .performScrollToNode(hasTestTag("widax_community_join_button"))
+        composeRule.onNodeWithTag("widax_community_join_button").assertExists()
     }
 }

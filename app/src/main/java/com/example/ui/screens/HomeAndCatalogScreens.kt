@@ -81,6 +81,9 @@ import com.example.data.model.CurrencyFormatter
 import com.example.data.model.GenderCategory
 import com.example.data.model.Product
 import com.example.data.model.ProductUniverse
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 import com.example.ui.components.DrakoLogoBadge
 import com.example.ui.components.GoldGradientButton
 import com.example.ui.components.HeroSection
@@ -89,6 +92,8 @@ import com.example.ui.components.ProductArtwork
 import com.example.ui.components.ProductCard
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.TrustStrip
+import com.example.ui.components.WidaxCommunityBanner
+import com.example.ui.components.WidaxGroupLogoBadge
 import com.example.ui.components.esenzaFieldColors
 import com.example.ui.state.EsenzaUiState
 import com.example.ui.state.EsenzaViewModel
@@ -113,6 +118,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val accent = LocalEsenzaAccent.current.accent
+    val context = LocalContext.current
     val fragAll = state.products.filter { it.universe == ProductUniverse.FRAGRANCE }
     val supAll = state.products.filter { it.universe == ProductUniverse.SUPPLEMENT }
     val trnAll = state.products.filter { it.universe == ProductUniverse.TRAINING }
@@ -136,7 +142,17 @@ fun HomeScreen(
                 )
             }
 
-            item { TrustStrip() }
+            item {
+                TrustStrip(
+                    onOpenCommunity = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(state.storeConfig.communityWhatsappUrl))
+                            )
+                        }
+                    },
+                )
+            }
 
             item {
                 Surface(
@@ -338,8 +354,10 @@ fun HomeScreen(
                 ProductGridRow(
                     products = rowProducts,
                     columns = columns,
+                    compareProductIds = state.compareProductIds,
                     onOpenDetail = { viewModel.openProductDetail(it) },
                     onToggleFavorite = { viewModel.toggleFavorite(it.id) },
+                    onToggleCompare = { viewModel.toggleCompareProduct(it.id) },
                     onAddToCart = { prod, variant, price -> viewModel.addToCart(prod, variant, price) },
                 )
             }
@@ -368,8 +386,10 @@ fun HomeScreen(
                 ProductGridRow(
                     products = rowProducts,
                     columns = columns,
+                    compareProductIds = state.compareProductIds,
                     onOpenDetail = { viewModel.openProductDetail(it) },
                     onToggleFavorite = { viewModel.toggleFavorite(it.id) },
+                    onToggleCompare = { viewModel.toggleCompareProduct(it.id) },
                     onAddToCart = { prod, variant, price -> viewModel.addToCart(prod, variant, price) },
                 )
             }
@@ -414,6 +434,14 @@ fun HomeScreen(
                 }
             }
 
+            // WIDAX Group Official WhatsApp Community
+            item {
+                WidaxCommunityBanner(
+                    communityUrl = state.storeConfig.communityWhatsappUrl,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+
             // Luxury Footer
             item {
                 Column(
@@ -425,11 +453,23 @@ fun HomeScreen(
                 ) {
                     HorizontalDivider(color = accent.copy(alpha = 0.25f))
                     Spacer(modifier = Modifier.height(6.dp))
-                    DrakoLogoBadge(size = 50.dp, cornerRadius = 12.dp)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        WidaxGroupLogoBadge()
+                        DrakoLogoBadge(size = 44.dp, cornerRadius = 10.dp)
+                    }
                     Text(
-                        text = "DRAKO SUPLEMENTOS · MÁS FUERTE. MÁS LEJOS.",
+                        text = "WIDAX GROUP · DRAKO × ESENZA",
                         style = MaterialTheme.typography.labelSmall,
                         color = accent,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = "INNOVACIÓN. RENDIMIENTO. ESTILO. · MÁS FUERTE. MÁS LEJOS.",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        color = SoftWhite,
                         textAlign = TextAlign.Center,
                     )
                     Text(
@@ -884,8 +924,10 @@ fun CatalogScreen(
                 ) { index, product ->
                     ProductCard(
                         product = product,
+                        isCompared = product.id in state.compareProductIds,
                         onOpenDetail = { viewModel.openProductDetail(product) },
                         onToggleFavorite = { viewModel.toggleFavorite(product.id) },
+                        onToggleCompare = { viewModel.toggleCompareProduct(product.id) },
                         onAddToCart = { variant, price -> viewModel.addToCart(product, variant, price) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -944,8 +986,10 @@ private fun FilterPill(
 fun ProductGridRow(
     products: List<Product>,
     columns: Int,
+    compareProductIds: List<String> = emptyList(),
     onOpenDetail: (Product) -> Unit,
     onToggleFavorite: (Product) -> Unit,
+    onToggleCompare: (Product) -> Unit = {},
     onAddToCart: (Product, String, Long) -> Unit,
 ) {
     Row(
@@ -957,8 +1001,10 @@ fun ProductGridRow(
         products.forEachIndexed { idx, product ->
             ProductCard(
                 product = product,
+                isCompared = product.id in compareProductIds,
                 onOpenDetail = { onOpenDetail(product) },
                 onToggleFavorite = { onToggleFavorite(product) },
+                onToggleCompare = { onToggleCompare(product) },
                 onAddToCart = { variant, price -> onAddToCart(product, variant, price) },
                 modifier = Modifier
                     .weight(1f)

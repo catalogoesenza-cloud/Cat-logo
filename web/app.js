@@ -1,6 +1,8 @@
 (() => {
   const DRAKO_LOGO_SRC = './assets/drako-logo.jpg';
   const DRAKO_BANNER_SRC = './assets/drako-banner.jpg';
+  const WIDAX_LOGO_SRC = './assets/widax-group-logo.jpg';
+  const COMMUNITY_WHATSAPP_URL = 'https://chat.whatsapp.com/GJXtfCdPu64JNj3c9ggRyM';
 
   const STORAGE_KEYS = {
     CONFIG: 'esenza_web_config_v1',
@@ -21,6 +23,7 @@
     email: 'contacto@esenza.com',
     city: 'Colombia',
     heroText: 'Entrenamiento personalizado, suplementos de alto rendimiento y fragancias exclusivas.',
+    communityWhatsappUrl: COMMUNITY_WHATSAPP_URL,
     freeShippingThresholdCop: 150000,
     discountPercent: 20,
     offerDurationDays: 7,
@@ -539,6 +542,8 @@
     adminTab: 'STORE',
     adminSearchQuery: '',
     newProductDraftImage: '',
+    compareIds: [],
+    isCompareOpen: false,
   };
 
   let toastTimer = null;
@@ -679,6 +684,33 @@
     return { count, subtotal, discount, freeShipping, shipping, total, progress, missing };
   }
 
+  function getCompareProducts() {
+    return state.compareIds
+      .map((id) => state.products.find((p) => p.id === id))
+      .filter(Boolean)
+      .slice(0, 2);
+  }
+
+  function toggleCompare(productId) {
+    const idx = state.compareIds.indexOf(productId);
+    if (idx !== -1) {
+      state.compareIds = state.compareIds.filter((id) => id !== productId);
+      if (state.compareIds.length < 2) state.isCompareOpen = false;
+      showToast('Eliminado de la comparativa');
+    } else if (state.compareIds.length === 0) {
+      state.compareIds = [productId];
+      showToast('✓ 1/2 en comparativa · Elige otro producto');
+    } else if (state.compareIds.length === 1) {
+      state.compareIds = [...state.compareIds, productId];
+      state.isCompareOpen = true;
+    } else {
+      state.compareIds = [state.compareIds[1], productId];
+      state.isCompareOpen = true;
+      showToast('✓ Comparando los últimos 2 productos');
+    }
+    render();
+  }
+
   function updateCartIndicators() {
     const stats = cartStats();
     const badge = document.getElementById('cartCountBadge');
@@ -699,6 +731,32 @@
         floatingLabel.textContent = state.user ? 'Ver carrito y confirmar' : 'Ver carrito · Inicia sesión al pagar';
       }
       if (floatingTotal) floatingTotal.textContent = formatCop(stats.total);
+    }
+
+    const compareBar = document.getElementById('floatingCompareBar');
+    const compareLabel = document.getElementById('floatingCompareLabel');
+    const compareNames = document.getElementById('floatingCompareNames');
+    const openCompareBtn = document.getElementById('openCompareBtn');
+    const selected = getCompareProducts();
+    if (compareBar) {
+      const showCompareBar =
+        selected.length > 0 &&
+        !state.isCompareOpen &&
+        state.route !== 'admin' &&
+        state.route !== 'profile';
+      compareBar.hidden = !showCompareBar;
+      if (compareLabel) {
+        compareLabel.textContent =
+          selected.length >= 2
+            ? `Comparar (${selected.length}/2)`
+            : `Comparando (${selected.length}/2) · Elige 1 más`;
+      }
+      if (compareNames) {
+        compareNames.textContent = selected.map((p) => p.name).join(' vs ');
+      }
+      if (openCompareBtn) {
+        openCompareBtn.hidden = selected.length < 2;
+      }
     }
   }
 
@@ -791,6 +849,7 @@
     const selectedIdx = state.selectedSizeByProduct[product.id] ?? 0;
     const prefix = product.sizes && product.sizes.length && selectedIdx === 0 ? 'Desde ' : '';
     const fav = isInWishlist(product.id);
+    const compared = state.compareIds.includes(product.id);
     const badgeLabel = !product.isAvailable
       ? 'AGOTADO'
       : product.isDiscounted
@@ -798,7 +857,7 @@
         : product.badgeTag;
 
     return `
-      <article class="product-card reveal-pending" data-product-id="${escapeHtml(product.id)}" data-stagger="${index % 4}">
+      <article class="product-card reveal-pending ${compared ? 'is-compared' : ''}" data-product-id="${escapeHtml(product.id)}" data-stagger="${index % 4}">
         <div class="card-media" data-action="open-detail" data-id="${escapeHtml(product.id)}">
           ${renderProductArtworkHtml(product)}
           ${badgeLabel ? `<span class="card-badge ${product.isAvailable ? '' : 'out'}">${escapeHtml(badgeLabel)}</span>` : ''}
@@ -834,6 +893,12 @@
                   .join('')}
               </div>`
             : ''}
+          <button
+            class="compare-toggle-btn ${compared ? 'active' : ''}"
+            data-action="toggle-compare"
+            data-id="${escapeHtml(product.id)}"
+            aria-pressed="${compared ? 'true' : 'false'}"
+          >${compared ? '✓ Comparando' : '⇄ Comparar'}</button>
           <button
             class="gold-btn compact"
             data-action="add-cart"
@@ -873,7 +938,7 @@
         <div class="trust-tile"><span class="trust-icon">🚚</span><div><strong>Envío a Colombia</strong><span>Despacho en 24 horas</span></div></div>
         <div class="trust-tile"><span class="trust-icon">🛡</span><div><strong>Compra segura</strong><span>Pago contra entrega</span></div></div>
         <div class="trust-tile"><span class="trust-icon">✦</span><div><strong>Calidad garantizada</strong><span>Productos originales</span></div></div>
-        <div class="trust-tile"><span class="trust-icon">💬</span><div><strong>Soporte directo</strong><span>Atención WhatsApp</span></div></div>
+        <a href="${escapeHtml(state.config.communityWhatsappUrl || COMMUNITY_WHATSAPP_URL)}" target="_blank" rel="noopener noreferrer" class="trust-tile trust-tile-link"><span class="trust-icon">💬</span><div><strong>Comunidad WIDAX</strong><span>Unirme en WhatsApp</span></div></a>
       </section>
 
       <section class="drako-promo-banner" data-action="go-universe" data-universe="SUPPLEMENT" role="button" tabindex="0">
@@ -930,6 +995,33 @@
 
       <section class="product-grid">
         ${featuredFragrances.map((p, idx) => renderProductCardHtml(p, idx)).join('')}
+      </section>
+
+      ${renderWidaxCommunityHtml(false)}
+    `;
+  }
+
+  function renderWidaxCommunityHtml(compact = false) {
+    const communityUrl = escapeHtml(state.config.communityWhatsappUrl || COMMUNITY_WHATSAPP_URL);
+    return `
+      <section class="widax-community-card ${compact ? 'compact' : ''}">
+        <div class="widax-logo-frame">
+          <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP — Innovación, Rendimiento, Estilo" loading="lazy" />
+        </div>
+        <div class="widax-community-body">
+          <span class="eyebrow">COMUNIDAD OFICIAL · WIDAX GROUP</span>
+          <h3>Únete a la comunidad en WhatsApp</h3>
+          <p class="widax-community-tagline">INNOVACIÓN. RENDIMIENTO. ESTILO. · Construyendo marcas que transforman estilos de vida.</p>
+          <p class="widax-community-desc">
+            Recibe lanzamientos de DRAKO Suplementos &amp; ESENZA, promociones exclusivas para miembros, rutinas y asesoría directa con la comunidad.
+          </p>
+          <div class="widax-community-actions">
+            <a href="${communityUrl}" target="_blank" rel="noopener noreferrer" class="gold-btn ${compact ? 'compact' : ''}">
+              💬 Unirme al grupo WhatsApp
+            </a>
+            <span class="micro-pill">DRAKO × ESENZA</span>
+          </div>
+        </div>
       </section>
     `;
   }
@@ -1102,6 +1194,8 @@
       <section class="product-grid">
         ${trainingPlans.map((p, idx) => renderProductCardHtml(p, idx)).join('')}
       </section>
+
+      ${renderWidaxCommunityHtml(true)}
     `;
   }
 
@@ -1169,6 +1263,8 @@
         <a href="${waUrl}" target="_blank" rel="noopener" class="gold-btn compact">Escribir</a>
       </div>
 
+      ${renderWidaxCommunityHtml(true)}
+
       ${state.orders.length === 0
         ? `<div class="surface-card" style="text-align:center;padding:38px 20px;">
             <h3>Aún no tienes pedidos</h3>
@@ -1200,6 +1296,7 @@
             <button class="outline-btn" data-action="go-catalog-all">Seguir explorando el catálogo</button>
           </div>
         </div>
+        ${renderWidaxCommunityHtml(true)}
       `;
     }
 
@@ -1306,6 +1403,7 @@
             : state.orders.map(renderOrderCardHtml).join('')}
         </section>
       </div>
+      ${renderWidaxCommunityHtml(true)}
     `;
   }
 
@@ -1595,6 +1693,232 @@
     `;
   }
 
+  function renderCompareModal() {
+    const backdrop = document.getElementById('compareBackdrop');
+    const modal = document.getElementById('compareModal');
+    const body = document.getElementById('compareModalBody');
+    if (!backdrop || !modal || !body) return;
+
+    const selected = getCompareProducts();
+    if (!state.isCompareOpen || selected.length < 2) {
+      backdrop.hidden = true;
+      modal.hidden = true;
+      return;
+    }
+
+    backdrop.hidden = false;
+    modal.hidden = false;
+
+    const [left, right] = selected;
+    const minPrice = (p) =>
+      p.sizes && p.sizes.length ? Math.min(...p.sizes.map((s) => s.priceCop)) : p.basePriceCop;
+    const leftMin = minPrice(left);
+    const rightMin = minPrice(right);
+    const leftBestPrice = leftMin < rightMin;
+    const rightBestPrice = rightMin < leftMin;
+    const leftBestRating =
+      left.rating > right.rating || (left.rating === right.rating && left.reviewCount > right.reviewCount);
+    const rightBestRating =
+      right.rating > left.rating || (right.rating === left.rating && right.reviewCount > left.reviewCount);
+    const showOlfactory = Boolean(
+      left.olfactoryTop ||
+      left.olfactoryHeart ||
+      left.olfactoryBase ||
+      right.olfactoryTop ||
+      right.olfactoryHeart ||
+      right.olfactoryBase
+    );
+
+    const universeLabel = (u) => {
+      if (u === 'FRAGRANCE') return 'Fragancias';
+      if (u === 'SUPPLEMENT') return 'Suplementos';
+      if (u === 'TRAINING') return 'Entrenamiento';
+      return u;
+    };
+
+    const renderHeaderCol = (p, isBest) => `
+      <div class="compare-col-card ${isBest ? 'best-highlight' : ''}">
+        <div class="compare-col-media" data-action="compare-detail" data-id="${escapeHtml(p.id)}">
+          ${renderProductArtworkHtml(p)}
+          <button
+            class="compare-remove-btn"
+            data-action="toggle-compare"
+            data-id="${escapeHtml(p.id)}"
+            aria-label="Quitar ${escapeHtml(p.name)}"
+          >✕</button>
+        </div>
+        <div class="compare-col-meta">
+          <span class="eyebrow" style="font-size:9px;">${escapeHtml(universeLabel(p.universe))}</span>
+          <h3>${escapeHtml(p.name)}</h3>
+          ${p.inspiredBy ? `<small style="color:var(--muted);font-style:italic;display:block;">${escapeHtml(p.inspiredBy)}</small>` : ''}
+        </div>
+      </div>
+    `;
+
+    const renderPriceCell = (p, minVal, isBest) => `
+      <div class="compare-cell">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+          <span class="serif-price" style="font-size:19px;">${p.sizes?.length ? 'Desde ' : ''}${formatCop(minVal)}</span>
+          ${isBest ? '<span class="best-badge">Menor precio</span>' : ''}
+        </div>
+        ${p.sizes && p.sizes.length
+          ? p.sizes
+              .map(
+                (opt) => `
+                <div class="compare-size-line">
+                  <span>${escapeHtml(opt.label)}</span>
+                  <strong>${formatCop(opt.priceCop)}</strong>
+                </div>`
+              )
+              .join('')
+          : '<small style="color:var(--muted);">Presentación única</small>'}
+      </div>
+    `;
+
+    const renderSpecsCell = (p, isTopRated) => {
+      const level = Math.max(1, Math.min(5, Number(p.intensityLevel || 4)));
+      return `
+        <div class="compare-cell">
+          <div class="compare-kv">
+            <small>Estado</small>
+            <strong style="color:${p.isAvailable ? 'var(--emerald)' : 'var(--coral)'};">${p.isAvailable ? 'En stock' : 'Agotado'}</strong>
+          </div>
+          <div class="compare-kv">
+            <small>Categoría</small>
+            <span>${escapeHtml(p.categoryLabel)}</span>
+          </div>
+          <div class="compare-kv">
+            <small>Calificación</small>
+            <strong style="color:${isTopRated ? 'var(--emerald)' : 'var(--accent)'};">★ ${p.rating.toFixed(1)} (${p.reviewCount} reseñas)</strong>
+          </div>
+          <div class="compare-kv">
+            <small>Presentaciones</small>
+            <span>${p.sizes?.length ? `${p.sizes.length} opciones` : 'Estándar'}</span>
+          </div>
+          <div class="compare-kv">
+            <small>Intensidad / Potencia (${level}/5)</small>
+            <div class="intensity-meter">
+              ${[0, 1, 2, 3, 4].map((i) => `<span class="intensity-seg ${i < level ? 'filled' : ''}"></span>`).join('')}
+            </div>
+          </div>
+          ${p.longevityText
+            ? `<div class="compare-kv"><small>Duración / Rendimiento</small><span>${escapeHtml(p.longevityText)}</span></div>`
+            : ''}
+          ${p.universe === 'FRAGRANCE'
+            ? `<div class="compare-kv"><small>Género</small><span>${escapeHtml(p.gender)}</span></div>`
+            : ''}
+        </div>
+      `;
+    };
+
+    const renderOlfactoryCell = (p) => {
+      if (!p.olfactoryTop && !p.olfactoryHeart && !p.olfactoryBase) {
+        return `<div class="compare-cell"><small style="color:var(--muted);">Fórmula nutricional o programa sin pirámide olfativa.</small></div>`;
+      }
+      return `
+        <div class="compare-cell">
+          ${p.olfactoryTop ? `<div class="compare-kv"><small>Salida</small><span>${escapeHtml(p.olfactoryTop)}</span></div>` : ''}
+          ${p.olfactoryHeart ? `<div class="compare-kv"><small>Corazón</small><span>${escapeHtml(p.olfactoryHeart)}</span></div>` : ''}
+          ${p.olfactoryBase ? `<div class="compare-kv"><small>Fondo</small><span>${escapeHtml(p.olfactoryBase)}</span></div>` : ''}
+        </div>
+      `;
+    };
+
+    const renderBenefitsCell = (p) => `
+      <div class="compare-cell">
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          ${(p.highlights || []).map((h) => `<span class="micro-pill">✓ ${escapeHtml(h)}</span>`).join('')}
+        </div>
+        <p style="font-size:12px;color:var(--soft-white);">${escapeHtml(p.description)}</p>
+      </div>
+    `;
+
+    const renderActionCol = (p) => {
+      const v = getDefaultVariant(p);
+      return `
+        <div style="display:grid;gap:8px;">
+          <button
+            class="gold-btn compact"
+            style="width:100%;"
+            data-action="compare-add"
+            data-id="${escapeHtml(p.id)}"
+            ${p.isAvailable ? '' : 'disabled'}
+          >${p.isAvailable ? `Añadir (${escapeHtml(v.label)})` : 'Agotado'}</button>
+          <button
+            class="outline-btn"
+            style="min-height:42px;padding:8px 12px;width:100%;"
+            data-action="compare-detail"
+            data-id="${escapeHtml(p.id)}"
+          >Ver ficha completa</button>
+        </div>
+      `;
+    };
+
+    body.innerHTML = `
+      <div class="compare-head-bar">
+        <div class="modal-crest-row">
+          <img src="${DRAKO_LOGO_SRC}" alt="DRAKO" class="modal-crest-img" />
+          <div>
+            <span class="eyebrow">COMPARATIVA TÉCNICA</span>
+            <h2 id="compareTitle" style="font-size:22px;">Especificaciones lado a lado</h2>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="outline-btn" style="min-height:38px;padding:6px 12px;font-size:11px;" data-action="swap-compare">⇄ Intercambiar</button>
+          <button class="icon-btn small" id="closeCompareBtn" aria-label="Cerrar comparativa">✕</button>
+        </div>
+      </div>
+
+      <div class="compare-cols-grid">
+        ${renderHeaderCol(left, leftBestPrice)}
+        ${renderHeaderCol(right, rightBestPrice)}
+      </div>
+
+      <div class="compare-spec-box">
+        <div class="compare-spec-title">Precio y presentaciones</div>
+        <div class="compare-split">
+          ${renderPriceCell(left, leftMin, leftBestPrice)}
+          ${renderPriceCell(right, rightMin, rightBestPrice)}
+        </div>
+      </div>
+
+      <div class="compare-spec-box">
+        <div class="compare-spec-title">Ficha técnica y rendimiento</div>
+        <div class="compare-split">
+          ${renderSpecsCell(left, leftBestRating)}
+          ${renderSpecsCell(right, rightBestRating)}
+        </div>
+      </div>
+
+      ${showOlfactory
+        ? `<div class="compare-spec-box">
+            <div class="compare-spec-title">Pirámide olfativa y estela</div>
+            <div class="compare-split">
+              ${renderOlfactoryCell(left)}
+              ${renderOlfactoryCell(right)}
+            </div>
+          </div>`
+        : ''}
+
+      <div class="compare-spec-box">
+        <div class="compare-spec-title">Beneficios y descripción</div>
+        <div class="compare-split">
+          ${renderBenefitsCell(left)}
+          ${renderBenefitsCell(right)}
+        </div>
+      </div>
+
+      <div class="compare-cols-grid" style="margin-top:14px;">
+        ${renderActionCol(left)}
+        ${renderActionCol(right)}
+      </div>
+
+      <div style="text-align:center;margin-top:14px;">
+        <button class="outline-btn" style="min-height:40px;padding:8px 18px;" data-action="clear-compare">Limpiar comparativa</button>
+      </div>
+    `;
+  }
+
   function renderCartDrawer(open = null) {
     const backdrop = document.getElementById('cartBackdrop');
     const drawer = document.getElementById('cartDrawer');
@@ -1836,6 +2160,7 @@
     else if (state.route === 'admin') main.innerHTML = renderAdminView();
 
     renderDetailModal();
+    renderCompareModal();
     renderCartDrawer();
     observeRevealCards();
   }
@@ -1891,6 +2216,12 @@
         renderDetailModal();
         return;
       }
+      if (target.id === 'closeCompareBtn') {
+        state.isCompareOpen = false;
+        renderCompareModal();
+        updateCartIndicators();
+        return;
+      }
       if (target.id === 'closeAuthBtn') {
         closeAuthModal();
         return;
@@ -1927,6 +2258,41 @@
       } else if (action === 'toggle-fav') {
         e.stopPropagation();
         toggleWishlist(target.dataset.id);
+      } else if (action === 'toggle-compare') {
+        e.stopPropagation();
+        toggleCompare(target.dataset.id);
+      } else if (action === 'open-compare') {
+        if (getCompareProducts().length >= 2) {
+          state.isCompareOpen = true;
+          renderCompareModal();
+          updateCartIndicators();
+        } else {
+          showToast('Selecciona 2 productos para comparar');
+        }
+      } else if (action === 'swap-compare') {
+        if (state.compareIds.length === 2) {
+          state.compareIds = [...state.compareIds].reverse();
+          renderCompareModal();
+          updateCartIndicators();
+        }
+      } else if (action === 'clear-compare') {
+        state.compareIds = [];
+        state.isCompareOpen = false;
+        showToast('Comparativa limpia');
+        render();
+      } else if (action === 'compare-add') {
+        const p = state.products.find((item) => item.id === target.dataset.id);
+        if (p) {
+          const v = getDefaultVariant(p);
+          addToCart(p, v.label, v.priceCop, 1);
+        }
+      } else if (action === 'compare-detail') {
+        state.isCompareOpen = false;
+        state.detailProductId = target.dataset.id;
+        state.detailQty = 1;
+        renderCompareModal();
+        renderDetailModal();
+        updateCartIndicators();
       } else if (action === 'select-size') {
         state.selectedSizeByProduct[target.dataset.id] = Number(target.dataset.idx);
         render();
@@ -2253,14 +2619,27 @@
       }
     });
 
-    ['detailBackdrop', 'cartBackdrop', 'authBackdrop', 'checkoutBackdrop'].forEach((id) => {
+    ['detailBackdrop', 'compareBackdrop', 'cartBackdrop', 'authBackdrop', 'checkoutBackdrop'].forEach((id) => {
       document.getElementById(id)?.addEventListener('click', () => {
         state.detailProductId = null;
+        state.isCompareOpen = false;
         renderDetailModal();
+        renderCompareModal();
         renderCartDrawer(false);
         closeAuthModal();
         closeCheckoutModal();
+        updateCartIndicators();
       });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && (state.isCompareOpen || state.detailProductId)) {
+        state.detailProductId = null;
+        state.isCompareOpen = false;
+        renderDetailModal();
+        renderCompareModal();
+        updateCartIndicators();
+      }
     });
   }
 

@@ -83,6 +83,7 @@ import com.example.data.model.UserAccountDetails
 import com.example.ui.components.DrakoCrestMedallion
 import com.example.ui.components.DrakoLogoBadge
 import com.example.ui.components.GoldGradientButton
+import com.example.ui.components.WidaxCommunityBanner
 import com.example.ui.components.esenzaFieldColors
 import com.example.ui.state.EsenzaUiState
 import com.example.ui.state.EsenzaViewModel
@@ -241,6 +242,12 @@ fun ProfileContent(
                             onExploreCatalog = onExploreCatalog,
                         )
                     }
+                    item {
+                        WidaxCommunityBanner(
+                            communityUrl = state.storeConfig.communityWhatsappUrl,
+                            compact = true,
+                        )
+                    }
                 } else {
                     item {
                         AuthenticatedProfileHeaderCard(
@@ -313,6 +320,10 @@ fun ProfileContent(
                                             }
                                         },
                                     )
+                                    WidaxCommunityBanner(
+                                        communityUrl = state.storeConfig.communityWhatsappUrl,
+                                        compact = true,
+                                    )
                                 }
                             }
                         }
@@ -364,6 +375,13 @@ fun ProfileContent(
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                     }
                                 },
+                            )
+                        }
+
+                        item {
+                            WidaxCommunityBanner(
+                                communityUrl = state.storeConfig.communityWhatsappUrl,
+                                compact = true,
                             )
                         }
                     }

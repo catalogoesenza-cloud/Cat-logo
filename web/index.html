@@ -69,27 +69,54 @@
     <footer class="site-footer">
       <div class="site-footer-inner">
         <div class="footer-brand-row">
-          <img src="./assets/drako-logo.jpg" alt="DRAKO Suplementos" class="footer-emblem" />
+          <div class="footer-emblems">
+            <img src="./assets/widax-group-logo.jpg" alt="WIDAX GROUP — Innovación, Rendimiento, Estilo" class="footer-emblem widax-wide" />
+            <img src="./assets/drako-logo.jpg" alt="DRAKO Suplementos" class="footer-emblem" />
+          </div>
           <div>
-            <strong>DRAKO SUPLEMENTOS × ESENZA</strong>
-            <span>MÁS FUERTE. MÁS LEJOS.</span>
+            <strong>WIDAX GROUP · DRAKO × ESENZA</strong>
+            <span>INNOVACIÓN. RENDIMIENTO. ESTILO. · MÁS FUERTE. MÁS LEJOS.</span>
           </div>
         </div>
-        <p class="footer-meta">© 2026 · Alta Perfumería, Suplementación &amp; Entrenamiento Personalizado · Colombia</p>
+        <div class="footer-right-col">
+          <a
+            href="https://chat.whatsapp.com/GJXtfCdPu64JNj3c9ggRyM"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="gold-btn compact footer-community-cta"
+          >💬 Unirme a la comunidad WhatsApp</a>
+          <p class="footer-meta">© 2026 · Construyendo marcas que transforman estilos de vida · Colombia</p>
+        </div>
       </div>
     </footer>
 
-    <!-- Sticky Floating Mini-Cart Bar -->
-    <button class="floating-cart-bar" id="floatingCartBar" hidden>
-      <div class="floating-cart-left">
-        <span class="floating-cart-count" id="floatingCartCount">0</span>
-        <div class="floating-cart-text">
-          <strong id="floatingCartLabel">Ver carrito y confirmar</strong>
-          <span id="floatingCartTotal">$0</span>
+    <!-- Sticky Floating Comparison & Mini-Cart Stack -->
+    <div class="floating-stack" id="floatingStack">
+      <div class="floating-compare-bar" id="floatingCompareBar" hidden>
+        <div class="floating-compare-left" data-action="open-compare" role="button" tabindex="0">
+          <span class="floating-compare-icon" aria-hidden="true">⇄</span>
+          <div class="floating-cart-text">
+            <strong id="floatingCompareLabel">Comparando (1/2)</strong>
+            <span id="floatingCompareNames">—</span>
+          </div>
+        </div>
+        <div class="floating-compare-actions">
+          <button class="gold-btn compact" id="openCompareBtn" data-action="open-compare" hidden>Ver</button>
+          <button class="icon-btn small" id="clearCompareBtn" data-action="clear-compare" aria-label="Limpiar comparativa" title="Limpiar comparativa">✕</button>
         </div>
       </div>
-      <span class="floating-cart-arrow">→</span>
-    </button>
+
+      <button class="floating-cart-bar" id="floatingCartBar" hidden>
+        <div class="floating-cart-left">
+          <span class="floating-cart-count" id="floatingCartCount">0</span>
+          <div class="floating-cart-text">
+            <strong id="floatingCartLabel">Ver carrito y confirmar</strong>
+            <span id="floatingCartTotal">$0</span>
+          </div>
+        </div>
+        <span class="floating-cart-arrow">→</span>
+      </button>
+    </div>
 
     <!-- Mobile Bottom Navigation Bar -->
     <nav class="mobile-bottom-nav" aria-label="Menú inferior móvil">
@@ -116,6 +143,12 @@
   <div class="modal-backdrop" id="detailBackdrop" hidden></div>
   <section class="modal-sheet detail-modal" id="productDetailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle" hidden>
     <div id="productDetailBody"></div>
+  </section>
+
+  <!-- Side-by-Side Product Comparison Modal -->
+  <div class="modal-backdrop" id="compareBackdrop" hidden></div>
+  <section class="modal-sheet compare-modal" id="compareModal" role="dialog" aria-modal="true" aria-labelledby="compareTitle" hidden>
+    <div id="compareModalBody"></div>
   </section>
 
   <!-- Cart Slide-Over Drawer -->

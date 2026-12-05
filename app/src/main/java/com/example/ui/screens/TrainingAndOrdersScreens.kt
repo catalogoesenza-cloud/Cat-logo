@@ -50,6 +50,7 @@ import com.example.ui.components.DrakoLogoBadge
 import com.example.ui.components.GoldGradientButton
 import com.example.ui.components.ProductCard
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.WidaxCommunityBanner
 import com.example.ui.state.EsenzaUiState
 import com.example.ui.state.EsenzaViewModel
 import com.example.ui.theme.CardSurface
@@ -271,10 +272,19 @@ fun TrainingScreen(
         items(trainingPlans) { plan ->
             ProductCard(
                 product = plan,
+                isCompared = plan.id in state.compareProductIds,
                 onOpenDetail = { viewModel.openProductDetail(plan) },
                 onToggleFavorite = { viewModel.toggleFavorite(plan.id) },
+                onToggleCompare = { viewModel.toggleCompareProduct(plan.id) },
                 onAddToCart = { variant, price -> viewModel.addToCart(plan, variant, price) },
                 modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        item {
+            WidaxCommunityBanner(
+                communityUrl = state.storeConfig.communityWhatsappUrl,
+                compact = true,
             )
         }
     }
@@ -318,7 +328,9 @@ fun OrdersScreen(
     val context = LocalContext.current
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("orders_lazy_list"),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 84.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -506,6 +518,14 @@ fun OrdersScreen(
                     )
                 }
             }
+        }
+
+        // WIDAX GROUP Official WhatsApp Community Card
+        item {
+            WidaxCommunityBanner(
+                communityUrl = state.storeConfig.communityWhatsappUrl,
+                compact = true,
+            )
         }
 
         if (state.orders.isEmpty()) {

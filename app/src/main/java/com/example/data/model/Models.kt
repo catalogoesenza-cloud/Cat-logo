@@ -143,6 +143,7 @@ data class StoreConfig(
     val email: String = "contacto@esenza.com",
     val city: String = "Colombia",
     val heroText: String = "Entrenamiento personalizado, suplementos de alto rendimiento y fragancias exclusivas.",
+    val communityWhatsappUrl: String = "https://chat.whatsapp.com/GJXtfCdPu64JNj3c9ggRyM",
     val freeShippingThresholdCop: Long = 150_000L,
     val discountPercent: Int = 20,
     val offerDurationDays: Int = 7,

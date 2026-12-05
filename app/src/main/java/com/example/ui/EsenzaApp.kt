@@ -85,7 +85,9 @@ import com.example.data.model.ProductUniverse
 import com.example.data.repository.EsenzaRepository
 import com.example.ui.components.CartBottomSheet
 import com.example.ui.components.CheckoutBottomSheet
+import com.example.ui.components.CompareProductsModal
 import com.example.ui.components.EsenzaBrandLogo
+import com.example.ui.components.FloatingCompareDock
 import com.example.ui.components.ProductDetailView
 import com.example.ui.navigation.EsenzaNavHost
 import com.example.ui.navigation.EsenzaRoutes
@@ -176,12 +178,14 @@ private fun EsenzaStorefrontContent(
         enabled = state.isAuthPromptOpen ||
             state.isCheckoutOpen ||
             state.isCartOpen ||
+            state.isCompareOpen ||
             state.selectedProduct != null,
     ) {
         when {
             state.isAuthPromptOpen -> viewModel.dismissAuthPrompt()
             state.isCheckoutOpen -> viewModel.setCheckoutOpen(false)
             state.isCartOpen -> viewModel.setCartOpen(false)
+            state.isCompareOpen -> viewModel.closeCompareModal()
             state.selectedProduct != null -> viewModel.closeProductDetail()
         }
     }
@@ -192,6 +196,7 @@ private fun EsenzaStorefrontContent(
         val hasOpenModal = state.isCartOpen ||
             state.isCheckoutOpen ||
             state.isAuthPromptOpen ||
+            state.isCompareOpen ||
             state.selectedProduct != null
 
         BoxWithConstraints(
@@ -527,101 +532,134 @@ private fun EsenzaStorefrontContent(
                             modifier = Modifier.fillMaxSize(),
                         )
 
-                        // Sticky floating mini-cart bar when cart has items on storefront destinations
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = state.cartCount > 0 && !hasOpenModal && !isAdminRoute && !isProfileRoute && state.toastMessage == null,
-                            enter = fadeIn() + slideInVertically { it / 2 },
-                            exit = fadeOut() + slideOutVertically { it / 2 },
+                        // Bottom floating stack (Toast + Compare Tray + Mini-Cart Bar stacked cleanly)
+                        Column(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Surface(
-                                onClick = { viewModel.setCartOpen(true) },
-                                shape = RoundedCornerShape(99.dp),
-                                color = CardSurface,
-                                border = BorderStroke(1.dp, accent.copy(alpha = 0.7f)),
-                                shadowElevation = 8.dp,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("floating_cart_bar"),
+                            // Floating Gold Toast
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = state.toastMessage != null,
+                                enter = fadeIn() + slideInVertically { it / 2 },
+                                exit = fadeOut() + slideOutVertically { it / 2 },
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(99.dp))
+                                        .background(accent)
+                                        .padding(horizontal = 20.dp, vertical = 12.dp),
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(28.dp)
-                                                .clip(CircleShape)
-                                                .background(accent),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Text(
-                                                text = state.cartCount.toString(),
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = ObsidianBg,
-                                                fontWeight = FontWeight.Bold,
-                                            )
-                                        }
-                                        Column {
-                                            Text(
-                                                text = if (user != null) "Ver carrito y confirmar" else "Ver carrito · Inicia sesión al pagar",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = OffWhite,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                            Text(
-                                                text = CurrencyFormatter.formatCop(state.cartFinalTotalCop),
-                                                fontFamily = PlayfairDisplayFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 14.sp,
-                                                color = accent,
-                                            )
-                                        }
-                                    }
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                        contentDescription = "Ir al carrito",
-                                        tint = accent,
-                                        modifier = Modifier.size(18.dp),
+                                    Text(
+                                        text = state.toastMessage.orEmpty(),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = ObsidianBg,
+                                        fontWeight = FontWeight.Bold,
                                     )
                                 }
                             }
-                        }
 
-                        // Floating Gold Toast
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = state.toastMessage != null,
-                            enter = fadeIn() + slideInVertically { it / 2 },
-                            exit = fadeOut() + slideOutVertically { it / 2 },
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(horizontal = 20.dp, vertical = 16.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(99.dp))
-                                    .background(accent)
-                                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = state.compareProducts.isNotEmpty() && !hasOpenModal && !isAdminRoute && !isProfileRoute,
+                                enter = fadeIn() + slideInVertically { it / 2 },
+                                exit = fadeOut() + slideOutVertically { it / 2 },
                             ) {
-                                Text(
-                                    text = state.toastMessage.orEmpty(),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = ObsidianBg,
-                                    fontWeight = FontWeight.Bold,
+                                FloatingCompareDock(
+                                    selectedProducts = state.compareProducts,
+                                    onOpenCompare = { viewModel.openCompareModal() },
+                                    onClear = { viewModel.clearCompareProducts() },
                                 )
+                            }
+
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = state.cartCount > 0 && !hasOpenModal && !isAdminRoute && !isProfileRoute,
+                                enter = fadeIn() + slideInVertically { it / 2 },
+                                exit = fadeOut() + slideOutVertically { it / 2 },
+                            ) {
+                                Surface(
+                                    onClick = { viewModel.setCartOpen(true) },
+                                    shape = RoundedCornerShape(99.dp),
+                                    color = CardSurface,
+                                    border = BorderStroke(1.dp, accent.copy(alpha = 0.7f)),
+                                    shadowElevation = 8.dp,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("floating_cart_bar"),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(28.dp)
+                                                    .clip(CircleShape)
+                                                    .background(accent),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Text(
+                                                    text = state.cartCount.toString(),
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = ObsidianBg,
+                                                    fontWeight = FontWeight.Bold,
+                                                )
+                                            }
+                                            Column {
+                                                Text(
+                                                    text = if (user != null) "Ver carrito y confirmar" else "Ver carrito · Inicia sesión al pagar",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = OffWhite,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                Text(
+                                                    text = CurrencyFormatter.formatCop(state.cartFinalTotalCop),
+                                                    fontFamily = PlayfairDisplayFamily,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 14.sp,
+                                                    color = accent,
+                                                )
+                                            }
+                                        }
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                            contentDescription = "Ir al carrito",
+                                            tint = accent,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
+            }
+
+            if (state.isCompareOpen && state.compareProducts.size == 2) {
+                CompareProductsModal(
+                    left = state.compareProducts[0],
+                    right = state.compareProducts[1],
+                    onDismiss = { viewModel.closeCompareModal() },
+                    onSwap = { viewModel.swapCompareProducts() },
+                    onClearAll = { viewModel.clearCompareProducts() },
+                    onRemoveProduct = { id -> viewModel.toggleCompareProduct(id) },
+                    onOpenDetail = { product ->
+                        viewModel.closeCompareModal()
+                        viewModel.openProductDetail(product)
+                    },
+                    onAddToCart = { product, variant, price ->
+                        viewModel.addToCart(product, variant, price)
+                    },
+                )
             }
 
             // Full Product Detail View when a catalog/grid product is clicked

@@ -27,6 +27,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Security
@@ -54,7 +56,10 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
@@ -105,6 +110,122 @@ fun DrakoLogoBadge(
                 .fillMaxWidth()
                 .aspectRatio(1f),
         )
+    }
+}
+
+@Composable
+fun WidaxGroupLogoBadge(
+    width: Dp = 68.dp,
+    height: Dp = 44.dp,
+    cornerRadius: Dp = 10.dp,
+    modifier: Modifier = Modifier,
+) {
+    val accent = LocalEsenzaAccent.current.accent
+    Box(
+        modifier = modifier
+            .size(width = width, height = height)
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(Color.Black)
+            .border(1.dp, accent.copy(alpha = 0.58f), RoundedCornerShape(cornerRadius))
+            .padding(3.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.widax_group_logo),
+            contentDescription = "WIDAX GROUP — Innovación, Rendimiento, Estilo",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape((cornerRadius - 2.dp).coerceAtLeast(4.dp))),
+        )
+    }
+}
+
+@Composable
+fun WidaxCommunityBanner(
+    communityUrl: String,
+    compact: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val accent = LocalEsenzaAccent.current.accent
+    val borderSubtle = LocalEsenzaAccent.current.borderSubtle
+    val context = LocalContext.current
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xFF0A0907),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.52f)),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("widax_community_card"),
+    ) {
+        Column(
+            modifier = Modifier
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF060606), Color(0xFF14110B), Color(0xFF080808))
+                    )
+                )
+                .padding(if (compact) 14.dp else 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.Black)
+                    .border(1.dp, borderSubtle, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.widax_group_logo),
+                    contentDescription = "WIDAX GROUP — Innovación, Rendimiento, Estilo",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (compact) 96.dp else 138.dp),
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "COMUNIDAD OFICIAL · WIDAX GROUP",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
+                    color = accent,
+                )
+                Text(
+                    text = "Únete a nuestra comunidad en WhatsApp",
+                    style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
+                    color = OffWhite,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "INNOVACIÓN. RENDIMIENTO. ESTILO. · Construyendo marcas que transforman estilos de vida.",
+                    style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+                    color = accent.copy(alpha = 0.92f),
+                )
+                Text(
+                    text = "Entérate primero de lanzamientos DRAKO × ESENZA, promociones exclusivas, rutinas y asesoría directa.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SoftWhite,
+                )
+            }
+
+            GoldGradientButton(
+                text = "Unirme al grupo WhatsApp",
+                compact = compact,
+                onClick = {
+                    val target = communityUrl.ifBlank { "https://chat.whatsapp.com/GJXtfCdPu64JNj3c9ggRyM" }
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("widax_community_join_button"),
+            )
+        }
     }
 }
 
@@ -384,7 +505,10 @@ fun HeroSection(
 }
 
 @Composable
-fun TrustStrip(modifier: Modifier = Modifier) {
+fun TrustStrip(
+    onOpenCommunity: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
     val accent = LocalEsenzaAccent.current.accent
     val borderSubtle = LocalEsenzaAccent.current.borderSubtle
 
@@ -393,7 +517,7 @@ fun TrustStrip(modifier: Modifier = Modifier) {
             Triple(Icons.Default.LocalShipping, "Envío a Colombia", "Despacho en 24 horas"),
             Triple(Icons.Default.Security, "Compra segura", "Pago contra entrega"),
             Triple(Icons.Default.Verified, "Calidad garantizada", "Productos premium"),
-            Triple(Icons.Default.SupportAgent, "Soporte directo", "Atención WhatsApp"),
+            Triple(Icons.Default.SupportAgent, "Comunidad WIDAX", "Unirme en WhatsApp"),
         )
     }
 
@@ -411,12 +535,14 @@ fun TrustStrip(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 for (colIdx in 0..1) {
-                    val (icon, title, sub) = items[rowIdx * 2 + colIdx]
+                    val idx = rowIdx * 2 + colIdx
+                    val (icon, title, sub) = items[idx]
                     TrustTile(
                         icon = icon,
                         title = title,
                         subtitle = sub,
                         accent = accent,
+                        onClick = if (idx == 3) onOpenCommunity else null,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -431,13 +557,16 @@ private fun TrustTile(
     title: String,
     subtitle: String,
     accent: Color,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val baseMod = modifier
+        .clip(RoundedCornerShape(10.dp))
+        .background(CardSurface.copy(alpha = 0.65f))
+    val clickMod = if (onClick != null) baseMod.clickable(onClick = onClick) else baseMod
+
     Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(CardSurface.copy(alpha = 0.65f))
-            .padding(horizontal = 10.dp, vertical = 10.dp),
+        modifier = clickMod.padding(horizontal = 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -610,6 +739,8 @@ fun ProductCard(
     onOpenDetail: () -> Unit,
     onToggleFavorite: () -> Unit,
     onAddToCart: (variantLabel: String, priceCop: Long) -> Unit,
+    isCompared: Boolean = false,
+    onToggleCompare: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val accent = LocalEsenzaAccent.current.accent
@@ -622,14 +753,14 @@ fun ProductCard(
         shape = RoundedCornerShape(16.dp),
         color = CardSurface,
         tonalElevation = 2.dp,
-        border = BorderStroke(1.dp, borderSubtle),
+        border = BorderStroke(1.dp, if (isCompared) accent else borderSubtle),
         modifier = modifier.testTag("product_card_${product.id}"),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1.18f),
+                    .aspectRatio(1.28f),
             ) {
                 ProductArtwork(
                     product = product,
@@ -745,8 +876,8 @@ fun ProductCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(13.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                    .padding(11.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = product.categoryLabel,
@@ -838,12 +969,49 @@ fun ProductCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
-
                 val variantLabel = activeOption?.label ?: when (product.universe) {
                     ProductUniverse.SUPPLEMENT -> product.categoryLabel.substringBefore(" ·")
                     ProductUniverse.TRAINING -> "Programa"
                     ProductUniverse.FRAGRANCE -> "Estándar"
+                }
+
+                if (onToggleCompare != null) {
+                    Surface(
+                        onClick = onToggleCompare,
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isCompared) accent.copy(alpha = 0.22f) else ElevatedSurface,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (isCompared) accent else borderSubtle,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .minimumInteractiveComponentSize()
+                            .testTag("compare_btn_${product.id}"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = if (isCompared) Icons.Default.Check else Icons.AutoMirrored.Filled.CompareArrows,
+                                contentDescription = if (isCompared) "Quitar de comparativa" else "Comparar producto",
+                                tint = if (isCompared) accent else SoftWhite,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isCompared) "Comparando" else "Comparar",
+                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                                color = if (isCompared) accent else SoftWhite,
+                                fontWeight = if (isCompared) FontWeight.Bold else FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
 
                 GoldGradientButton(
