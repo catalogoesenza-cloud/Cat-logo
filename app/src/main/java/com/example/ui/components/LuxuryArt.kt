@@ -127,12 +127,12 @@ fun ProductArtwork(
         contentAlignment = Alignment.Center,
     ) {
         Image(
-            painter = painterResource(id = R.drawable.drako_logo),
+            painter = painterResource(id = R.drawable.widax_group_logo),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .fillMaxSize(0.72f)
-                .alpha(0.14f),
+                .fillMaxSize(0.76f)
+                .alpha(0.16f),
         )
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width

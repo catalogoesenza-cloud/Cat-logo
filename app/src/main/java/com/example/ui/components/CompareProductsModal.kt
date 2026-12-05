@@ -141,7 +141,7 @@ fun CompareProductsModal(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.weight(1f),
                         ) {
-                            DrakoLogoBadge(size = 38.dp, cornerRadius = 10.dp)
+                            WidaxGroupLogoBadge(width = 56.dp, height = 36.dp, cornerRadius = 9.dp)
                             Column {
                                 Text(
                                     text = "COMPARATIVA TÉCNICA",
@@ -511,6 +511,11 @@ private fun TechnicalSpecsColumn(
     accent: Color,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        SpecLine(
+            label = "Empresa",
+            value = product.companyName,
+            valueColor = accent,
+        )
         SpecLine(
             label = "Estado",
             value = if (product.isAvailable) "En stock" else "Agotado",

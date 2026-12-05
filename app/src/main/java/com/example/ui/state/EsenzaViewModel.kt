@@ -5,7 +5,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.CartItem
 import com.example.data.model.CatalogSortOption
+import com.example.data.model.CompanyAdminProfile
 import com.example.data.model.DailyFinancePoint
+import com.example.data.model.EcosystemCompany
+import com.example.data.model.EcosystemCompanyMetrics
 import com.example.data.model.ExpenseRecord
 import com.example.data.model.GenderCategory
 import com.example.data.model.OrderRecord
@@ -92,11 +95,31 @@ data class EsenzaUiState(
     val isAdminUnlocked: Boolean = false,
     val adminTab: AdminTab = AdminTab.STORE,
     val adminPinError: String? = null,
+    val adminSelectedCompany: EcosystemCompany = EcosystemCompany.ALL,
+    val ecosystemProfiles: Map<EcosystemCompany, CompanyAdminProfile> = EcosystemCompany.entries.associateWith {
+        CompanyAdminProfile(company = it)
+    },
+    val adminCompanyMetrics: Map<EcosystemCompany, EcosystemCompanyMetrics> = emptyMap(),
     val userAccountDetails: UserAccountDetails = UserAccountDetails(),
     val compareProductIds: List<String> = emptyList(),
     val isCompareOpen: Boolean = false,
     val toastMessage: String? = null,
 ) {
+    val activeAdminCompanyProfile: CompanyAdminProfile
+        get() = ecosystemProfiles[adminSelectedCompany] ?: CompanyAdminProfile(adminSelectedCompany)
+
+    val adminScopedProducts: List<Product>
+        get() {
+            val target = adminSelectedCompany.targetUniverse ?: return products
+            return products.filter { it.universe == target }
+        }
+
+    val adminScopedExpenses: List<ExpenseRecord>
+        get() = if (adminSelectedCompany == EcosystemCompany.ALL) {
+            expenses
+        } else {
+            expenses.filter { expenseBelongsToCompany(it, adminSelectedCompany) }
+        }
     val compareProducts: List<Product>
         get() = compareProductIds.mapNotNull { id -> products.find { it.id == id } }.take(2)
 
@@ -185,6 +208,10 @@ private data class LocalTransientState(
     val isAdminUnlocked: Boolean = false,
     val adminTab: AdminTab = AdminTab.STORE,
     val adminPinError: String? = null,
+    val adminSelectedCompany: EcosystemCompany = EcosystemCompany.ALL,
+    val ecosystemProfiles: Map<EcosystemCompany, CompanyAdminProfile> = EcosystemCompany.entries.associateWith {
+        CompanyAdminProfile(company = it)
+    },
     val compareProductIds: List<String> = emptyList(),
     val isCompareOpen: Boolean = false,
     val toastMessage: String? = null,
@@ -192,14 +219,16 @@ private data class LocalTransientState(
 
 class EsenzaViewModel(
     private val repository: EsenzaRepository,
+    private val enableTicker: Boolean = true,
 ) : ViewModel() {
 
     private val localState = MutableStateFlow(LocalTransientState())
 
     private val tickerFlow = flow {
-        while (true) {
-            emit(System.currentTimeMillis())
+        emit(System.currentTimeMillis())
+        while (enableTicker) {
             delay(1000L)
+            emit(System.currentTimeMillis())
         }
     }
 
@@ -240,7 +269,28 @@ class EsenzaViewModel(
         val seconds = ((remaining % 60_000L) / 1_000L).toInt()
 
         val selectedProd = local.selectedProductId?.let { id -> core.products.find { it.id == id } }
-        val finance = computeFinanceSummary(core.expenses, core.orders)
+        val finance = computeFinanceSummary(
+            expenses = core.expenses,
+            orders = core.orders,
+            products = core.products,
+            company = local.adminSelectedCompany,
+        )
+        val companyMetrics = EcosystemCompany.entries.associateWith { comp ->
+            val scoped = comp.targetUniverse?.let { u ->
+                core.products.filter { it.universe == u }
+            } ?: core.products
+            val compFinance = if (comp == local.adminSelectedCompany) {
+                finance
+            } else {
+                computeFinanceSummary(core.expenses, core.orders, core.products, comp)
+            }
+            EcosystemCompanyMetrics(
+                company = comp,
+                totalProducts = scoped.size,
+                availableProducts = scoped.count { it.isAvailable },
+                netProfitCop = compFinance.netProfitCop,
+            )
+        }
 
         EsenzaUiState(
             currentTab = local.currentTab,
@@ -272,6 +322,9 @@ class EsenzaViewModel(
             isAdminUnlocked = local.isAdminUnlocked,
             adminTab = local.adminTab,
             adminPinError = local.adminPinError,
+            adminSelectedCompany = local.adminSelectedCompany,
+            ecosystemProfiles = local.ecosystemProfiles,
+            adminCompanyMetrics = companyMetrics,
             userAccountDetails = core.accountDetails,
             compareProductIds = local.compareProductIds,
             isCompareOpen = local.isCompareOpen,
@@ -286,16 +339,35 @@ class EsenzaViewModel(
     private fun computeFinanceSummary(
         expenses: List<ExpenseRecord>,
         orders: List<OrderRecord>,
+        products: List<Product>,
+        company: EcosystemCompany = EcosystemCompany.ALL,
     ): FinanceSummary {
         val baseDailyIncomes = List(14) { i ->
-            ((180.0 + (sin(i * 1.7) * 0.5 + 0.5) * 420.0) * 1000.0).roundToLong()
+            val raw = ((180.0 + (sin(i * 1.7) * 0.5 + 0.5) * 420.0) * 1000.0)
+            (raw * company.revenueWeight).roundToLong()
         }.toMutableList()
 
-        // Add live placed orders to today's bar (day 14)
-        val liveOrderRevenue = orders.sumOf { it.totalCop }
+        // Attribute live orders cleanly by product universe when viewing a single company
+        val liveOrderRevenue = if (company == EcosystemCompany.ALL) {
+            orders.sumOf { it.totalCop }
+        } else {
+            val companyProdNames = products
+                .filter { it.universe == company.targetUniverse }
+                .map { it.name.lowercase() }
+            orders.sumOf { order ->
+                val summaryLower = order.itemsSummary.lowercase()
+                val matchesCompany = companyProdNames.any { name -> summaryLower.contains(name) }
+                if (matchesCompany) order.totalCop else 0L
+            }
+        }
         baseDailyIncomes[13] = baseDailyIncomes[13] + liveOrderRevenue
 
-        val totalExpense = expenses.sumOf { it.amountCop }
+        val scopedExpenses = if (company == EcosystemCompany.ALL) {
+            expenses
+        } else {
+            expenses.filter { expenseBelongsToCompany(it, company) }
+        }
+        val totalExpense = scopedExpenses.sumOf { it.amountCop }
         val weights = List(14) { i -> 0.6 + (cos(i * 1.3) * 0.5 + 0.5) }
         val weightSum = weights.sum().coerceAtLeast(1.0)
         val dailyExpenses = weights.map { w -> (totalExpense * w / weightSum).roundToLong() }
@@ -303,7 +375,18 @@ class EsenzaViewModel(
         val totalIncome = baseDailyIncomes.sum()
         val netProfit = totalIncome - totalExpense
         val margin = if (totalIncome > 0L) (netProfit.toFloat() / totalIncome.toFloat()) * 100f else 0f
-        val totalOrders = 46 + orders.size
+        val matchingOrdersCount = if (company == EcosystemCompany.ALL) {
+            orders.size
+        } else {
+            val companyProdNames = products
+                .filter { it.universe == company.targetUniverse }
+                .map { it.name.lowercase() }
+            orders.count { order ->
+                val summaryLower = order.itemsSummary.lowercase()
+                companyProdNames.any { name -> summaryLower.contains(name) }
+            }
+        }
+        val totalOrders = company.baseOrdersCount + matchingOrdersCount
         val avgTicket = if (totalOrders > 0) totalIncome / totalOrders else 0L
 
         val points = (0 until 14).map { idx ->
@@ -747,6 +830,34 @@ class EsenzaViewModel(
         localState.update { it.copy(adminTab = tab) }
     }
 
+    fun selectAdminCompany(company: EcosystemCompany) {
+        localState.update { it.copy(adminSelectedCompany = company) }
+    }
+
+    fun updateCompanyProfile(
+        company: EcosystemCompany,
+        transform: (CompanyAdminProfile) -> CompanyAdminProfile,
+    ) {
+        localState.update { current ->
+            val existing = current.ecosystemProfiles[company] ?: CompanyAdminProfile(company)
+            val updatedMap = current.ecosystemProfiles.toMutableMap().apply {
+                this[company] = transform(existing)
+            }
+            current.copy(ecosystemProfiles = updatedMap)
+        }
+    }
+
+    fun applyCompanyThemeToStore(company: EcosystemCompany) {
+        val profile = uiState.value.ecosystemProfiles[company] ?: CompanyAdminProfile(company)
+        updateStoreConfig {
+            it.copy(
+                accentHex = profile.accentHex,
+                slogan = profile.slogan,
+            )
+        }
+        showToast("✓ Acento y estilo de ${profile.publicName} aplicados")
+    }
+
     fun updateStoreConfig(transform: (StoreConfig) -> StoreConfig) {
         viewModelScope.launch {
             repository.updateStoreConfig(transform)
@@ -821,9 +932,18 @@ class EsenzaViewModel(
             showToast("Completa concepto y monto válido")
             return
         }
+        val activeCompany = localState.value.adminSelectedCompany
+        val scopedCategory = if (
+            activeCompany == EcosystemCompany.ALL ||
+            category.contains(activeCompany.shortLabel, ignoreCase = true)
+        ) {
+            category
+        } else {
+            "$category · ${activeCompany.shortLabel}"
+        }
         viewModelScope.launch {
-            repository.addExpense(concept.trim(), category, amountCop)
-            showToast("✓ Egreso registrado")
+            repository.addExpense(concept.trim(), scopedCategory, amountCop)
+            showToast("✓ Egreso registrado (${activeCompany.shortLabel})")
         }
     }
 
@@ -885,4 +1005,36 @@ class EsenzaViewModel(
             return EsenzaViewModel(repository) as T
         }
     }
+}
+
+internal fun expenseBelongsToCompany(
+    expense: ExpenseRecord,
+    company: EcosystemCompany,
+): Boolean {
+    if (company == EcosystemCompany.ALL) return true
+    val cat = expense.category.lowercase()
+    val concept = expense.concept.lowercase()
+
+    // Explicit tag appended when creating scoped expenses in Admin wins unconditionally
+    if (cat.contains("· drako")) return company == EcosystemCompany.DRAKO
+    if (cat.contains("· esenza")) return company == EcosystemCompany.ESENZA
+    if (cat.contains("· widax perf")) return company == EcosystemCompany.WIDAX_PERFORMANCE
+
+    val isDrako = cat.contains("inventario") ||
+        concept.contains("creatina") ||
+        concept.contains("suplement") ||
+        concept.contains("prote") ||
+        concept.contains("mass")
+    if (isDrako) return company == EcosystemCompany.DRAKO
+
+    val isWidaxPerf = cat.contains("publicidad") ||
+        cat.contains("operación") ||
+        cat.contains("coaching") ||
+        concept.contains("instagram") ||
+        concept.contains("coach") ||
+        concept.contains("entren")
+    if (isWidaxPerf) return company == EcosystemCompany.WIDAX_PERFORMANCE
+
+    // Envíos, Arriendo, Envases, Fragancias & general boutique ops belong to ESENZA
+    return company == EcosystemCompany.ESENZA
 }

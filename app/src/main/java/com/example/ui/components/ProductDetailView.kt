@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -354,10 +355,11 @@ private fun DetailTopBar(
                     tint = OffWhite,
                 )
             }
+            WidaxGroupLogoBadge(width = 50.dp, height = 32.dp, cornerRadius = 8.dp)
             Column {
                 Text(
-                    text = product.universe.labelEs.uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.8.sp),
+                    text = "${product.companyName.uppercase()} · ${product.universe.labelEs.uppercase()}",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
                     color = accent,
                 )
                 Text(
@@ -439,6 +441,15 @@ private fun LargeHeroArtworkCard(
                         ),
                     ),
                 ),
+        )
+
+        WidaxGroupLogoBadge(
+            width = 48.dp,
+            height = 30.dp,
+            cornerRadius = 7.dp,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 16.dp, bottom = 54.dp),
         )
 
         Row(
@@ -541,8 +552,8 @@ private fun DetailInformationSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "${product.universe.labelEs.uppercase()} · ${product.categoryLabel}",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
+                text = "${product.companyName.uppercase()} · ${product.categoryLabel}",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.3.sp),
                 color = accent,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
@@ -893,6 +904,34 @@ private fun DetailInformationSection(
                     style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.2.sp),
                     color = if (product.isAvailable) accent else MutedGray,
                     fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+
+        val detailContext = LocalContext.current
+        Surface(
+            onClick = {
+                val msg = Uri.encode("Hola ${product.companyName}, me interesa ${product.name} ($variantLabel) de ${CurrencyFormatter.formatCop(unitPrice)}.")
+                runCatching {
+                    detailContext.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/573216555106?text=$msg"))
+                    )
+                }
+            },
+            shape = RoundedCornerShape(99.dp),
+            color = CardSurface,
+            border = BorderStroke(1.dp, borderSubtle),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag("detail_whatsapp_button"),
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Text(
+                    text = "CONSULTAR POR WHATSAPP",
+                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp),
+                    color = SoftWhite,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }

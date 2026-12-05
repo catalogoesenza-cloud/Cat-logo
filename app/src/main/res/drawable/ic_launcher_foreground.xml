@@ -2,7 +2,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/drako_logo"
+        android:height="44dp"
+        android:drawable="@drawable/widax_group_logo"
         android:gravity="center" />
 </layer-list>

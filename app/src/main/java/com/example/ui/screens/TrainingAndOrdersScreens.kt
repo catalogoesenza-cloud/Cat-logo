@@ -46,11 +46,11 @@ import com.example.data.model.CurrencyFormatter
 import com.example.data.model.OrderRecord
 import com.example.data.model.ProductUniverse
 import com.example.data.model.TrainingGoal
-import com.example.ui.components.DrakoLogoBadge
 import com.example.ui.components.GoldGradientButton
 import com.example.ui.components.ProductCard
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.WidaxCommunityBanner
+import com.example.ui.components.WidaxGroupLogoBadge
 import com.example.ui.state.EsenzaUiState
 import com.example.ui.state.EsenzaViewModel
 import com.example.ui.theme.CardSurface
@@ -113,9 +113,9 @@ fun TrainingScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        DrakoLogoBadge(size = 38.dp, cornerRadius = 10.dp)
+                        WidaxGroupLogoBadge(width = 56.dp, height = 36.dp, cornerRadius = 9.dp)
                         Text(
-                            text = "ASISTENTE DE TRANSFORMACIÓN DRAKO",
+                            text = "ASISTENTE DE TRANSFORMACIÓN WIDAX",
                             style = MaterialTheme.typography.labelSmall,
                             color = accent,
                         )
@@ -335,11 +335,18 @@ fun OrdersScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            SectionHeader(
-                titleLeading = "Tus",
-                titleAccent = "pedidos",
-                subtitle = "Historial guardado en tu dispositivo y soporte directo por WhatsApp.",
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                WidaxGroupLogoBadge(width = 76.dp, height = 48.dp, cornerRadius = 11.dp)
+                SectionHeader(
+                    titleLeading = "Tus",
+                    titleAccent = "pedidos",
+                    subtitle = "Historial guardado en tu dispositivo y soporte directo por WhatsApp.",
+                )
+            }
         }
 
         if (currentUser == null) {

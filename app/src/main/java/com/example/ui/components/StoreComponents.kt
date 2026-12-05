@@ -73,7 +73,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.model.CompanyAdminProfile
 import com.example.data.model.CurrencyFormatter
+import com.example.data.model.EcosystemCompany
+import com.example.data.model.MetaPartnerCompany
 import com.example.data.model.Product
 import com.example.data.model.ProductUniverse
 import com.example.data.model.StoreConfig
@@ -230,30 +233,237 @@ fun WidaxCommunityBanner(
 }
 
 @Composable
-fun DrakoCrestMedallion(
+fun WidaxMetaCompaniesHub(
+    products: List<Product>,
+    contactPhone: String,
+    ecosystemProfiles: Map<EcosystemCompany, CompanyAdminProfile> = emptyMap(),
+    onSelectUniverse: (ProductUniverse) -> Unit,
+    onOpenTraining: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val accent = LocalEsenzaAccent.current.accent
+    val borderSubtle = LocalEsenzaAccent.current.borderSubtle
+    val context = LocalContext.current
+
+    val supCount = products.count { it.universe == ProductUniverse.SUPPLEMENT }
+    val fragCount = products.count { it.universe == ProductUniverse.FRAGRANCE }
+    val trnCount = products.count { it.universe == ProductUniverse.TRAINING }
+
+    val drakoProfile = ecosystemProfiles[EcosystemCompany.DRAKO] ?: CompanyAdminProfile(EcosystemCompany.DRAKO)
+    val esenzaProfile = ecosystemProfiles[EcosystemCompany.ESENZA] ?: CompanyAdminProfile(EcosystemCompany.ESENZA)
+    val widaxPerfProfile = ecosystemProfiles[EcosystemCompany.WIDAX_PERFORMANCE]
+        ?: CompanyAdminProfile(EcosystemCompany.WIDAX_PERFORMANCE)
+
+    val partners = remember(supCount, fragCount, trnCount, drakoProfile, esenzaProfile, widaxPerfProfile) {
+        listOf(
+            MetaPartnerCompany(
+                id = "drako",
+                name = drakoProfile.publicName,
+                division = drakoProfile.division,
+                tagline = drakoProfile.slogan,
+                universe = ProductUniverse.SUPPLEMENT,
+                badge = "$supCount productos",
+            ),
+            MetaPartnerCompany(
+                id = "esenza",
+                name = esenzaProfile.publicName,
+                division = esenzaProfile.division,
+                tagline = esenzaProfile.slogan,
+                universe = ProductUniverse.FRAGRANCE,
+                badge = "$fragCount esencias",
+            ),
+            MetaPartnerCompany(
+                id = "widax_perf",
+                name = widaxPerfProfile.publicName,
+                division = widaxPerfProfile.division,
+                tagline = widaxPerfProfile.slogan,
+                universe = ProductUniverse.TRAINING,
+                badge = "$trnCount planes",
+            ),
+        )
+    }
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xFF0A0907),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("widax_meta_hub"),
+    ) {
+        Column(
+            modifier = Modifier
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF090807), Color(0xFF14110C), Color(0xFF080808))
+                    )
+                )
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                WidaxGroupLogoBadge(width = 72.dp, height = 46.dp, cornerRadius = 10.dp)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "ECOSISTEMA MULTI-EMPRESA",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
+                        color = accent,
+                    )
+                    Text(
+                        text = "Empresas unidas en WIDAX Meta",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = OffWhite,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+
+            partners.forEach { partner ->
+                Surface(
+                    onClick = {
+                        when (partner.universe) {
+                            ProductUniverse.TRAINING -> onOpenTraining()
+                            ProductUniverse.SUPPLEMENT -> onSelectUniverse(ProductUniverse.SUPPLEMENT)
+                            ProductUniverse.FRAGRANCE -> onSelectUniverse(ProductUniverse.FRAGRANCE)
+                            null -> onSelectUniverse(ProductUniverse.SUPPLEMENT)
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    color = CardSurface,
+                    border = BorderStroke(1.dp, borderSubtle),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("meta_partner_${partner.id}"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = partner.division.uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.sp),
+                                    color = accent,
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(99.dp))
+                                        .background(accent.copy(alpha = 0.14f))
+                                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                                ) {
+                                    Text(
+                                        text = partner.badge,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                        color = accent,
+                                    )
+                                }
+                            }
+                            Text(
+                                text = partner.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = OffWhite,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = partner.tagline,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MutedGray,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Entrar →",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = accent,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFF060606),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = "ALIANZA EMPRESARIAL WIDAX",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                        color = accent,
+                    )
+                    Text(
+                        text = "¿Tienes una empresa y quieres unirla al ecosistema Meta?",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = OffWhite,
+                    )
+                    GoldGradientButton(
+                        text = "Sumar mi empresa",
+                        compact = true,
+                        onClick = {
+                            val cleanPhone = contactPhone.filter { it.isDigit() }.ifBlank { "573216555106" }
+                            val msg = Uri.encode("Hola WIDAX GROUP, quiero integrar mi empresa al ecosistema Meta WIDAX.")
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$cleanPhone?text=$msg"))
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("widax_alliance_button"),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun WidaxCrestMedallion(
+    width: Dp = 86.dp,
+    height: Dp = 56.dp,
     modifier: Modifier = Modifier,
 ) {
     val accent = LocalEsenzaAccent.current.accent
     Box(
         modifier = modifier
-            .size(width = 64.dp, height = 60.dp)
+            .size(width = width, height = height)
             .clip(RoundedCornerShape(14.dp))
             .background(
                 Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF280909),
-                        accent.copy(alpha = 0.14f),
-                        Color(0xFF040404),
+                        accent.copy(alpha = 0.22f),
+                        Color(0xFF0A0907),
+                        Color(0xFF030303),
                     )
                 )
             )
-            .border(1.2.dp, accent.copy(alpha = 0.58f), RoundedCornerShape(14.dp))
+            .border(1.2.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
             .padding(4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Image(
-            painter = painterResource(id = R.drawable.drako_logo),
-            contentDescription = "DRAKO Suplementos — Más fuerte. Más lejos.",
+            painter = painterResource(id = R.drawable.widax_group_logo),
+            contentDescription = "WIDAX GROUP — Innovación, Rendimiento, Estilo",
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .clip(RoundedCornerShape(10.dp))
@@ -261,6 +471,13 @@ fun DrakoCrestMedallion(
                 .fillMaxWidth(),
         )
     }
+}
+
+@Composable
+fun DrakoCrestMedallion(
+    modifier: Modifier = Modifier,
+) {
+    WidaxCrestMedallion(modifier = modifier)
 }
 
 @Composable
@@ -288,7 +505,7 @@ fun EsenzaBrandLogo(
         horizontalArrangement = Arrangement.spacedBy(9.dp),
         modifier = modifier,
     ) {
-        DrakoLogoBadge(size = 34.dp, cornerRadius = 9.dp)
+        WidaxGroupLogoBadge(width = 48.dp, height = 32.dp, cornerRadius = 8.dp)
         Column {
             Text(
                 text = annotated,
@@ -301,7 +518,7 @@ fun EsenzaBrandLogo(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "DRAKO · MÁS FUERTE. MÁS LEJOS.",
+                text = "WIDAX META · DRAKO × ESENZA",
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 1.sp),
                 color = MutedGray,
                 maxLines = 1,
@@ -392,7 +609,7 @@ fun HeroSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                DrakoCrestMedallion()
+                WidaxCrestMedallion(width = 80.dp, height = 52.dp)
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(99.dp))
@@ -401,7 +618,7 @@ fun HeroSection(
                         .padding(horizontal = 12.dp, vertical = 5.dp),
                 ) {
                     Text(
-                        text = config.slogan.uppercase(),
+                        text = "WIDAX GROUP · META MULTI-EMPRESA",
                         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
                         color = accent,
                         textAlign = TextAlign.Center,
@@ -415,9 +632,9 @@ fun HeroSection(
 
             val headline = remember(accent) {
                 buildAnnotatedString {
-                    append("Tres universos,\nuna sola ")
+                    append("Un ecosistema,\n")
                     withStyle(SpanStyle(color = accent, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Normal)) {
-                        append("esencia")
+                        append("múltiples empresas")
                     }
                     append(".")
                 }
@@ -425,8 +642,8 @@ fun HeroSection(
             Text(
                 text = headline,
                 style = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = 26.sp,
-                    lineHeight = 30.sp,
+                    fontSize = 25.sp,
+                    lineHeight = 29.sp,
                 ),
                 color = OffWhite,
                 textAlign = TextAlign.Center,
@@ -831,8 +1048,9 @@ fun ProductCard(
                     )
                 }
 
-                DrakoLogoBadge(
-                    size = 24.dp,
+                WidaxGroupLogoBadge(
+                    width = 38.dp,
+                    height = 24.dp,
                     cornerRadius = 6.dp,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -880,8 +1098,8 @@ fun ProductCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = product.categoryLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.6.sp),
+                    text = "${product.companyName.uppercase()} · ${product.categoryLabel}",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.2.sp),
                     color = accent,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

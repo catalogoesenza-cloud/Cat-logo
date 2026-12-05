@@ -84,7 +84,6 @@ import com.example.data.model.ProductUniverse
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
-import com.example.ui.components.DrakoLogoBadge
 import com.example.ui.components.GoldGradientButton
 import com.example.ui.components.HeroSection
 import com.example.ui.components.OfferCountdownBanner
@@ -94,6 +93,7 @@ import com.example.ui.components.SectionHeader
 import com.example.ui.components.TrustStrip
 import com.example.ui.components.WidaxCommunityBanner
 import com.example.ui.components.WidaxGroupLogoBadge
+import com.example.ui.components.WidaxMetaCompaniesHub
 import com.example.ui.components.esenzaFieldColors
 import com.example.ui.state.EsenzaUiState
 import com.example.ui.state.EsenzaViewModel
@@ -130,7 +130,9 @@ fun HomeScreen(
         val columns = if (maxWidth >= 700.dp) 3 else 2
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("home_lazy_list"),
             contentPadding = PaddingValues(bottom = 84.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
@@ -151,6 +153,17 @@ fun HomeScreen(
                             )
                         }
                     },
+                )
+            }
+
+            item {
+                WidaxMetaCompaniesHub(
+                    products = state.products,
+                    contactPhone = state.storeConfig.phone,
+                    ecosystemProfiles = state.ecosystemProfiles,
+                    onSelectUniverse = onExploreCatalog,
+                    onOpenTraining = onOpenTraining,
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
 
@@ -220,7 +233,7 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        text = "NUESTROS UNIVERSOS",
+                        text = "ACCESO DIRECTO POR EMPRESA",
                         style = MaterialTheme.typography.labelSmall,
                         color = accent,
                     )
@@ -230,7 +243,7 @@ fun HomeScreen(
                     ) {
                         UniversePortalTile(
                             icon = Icons.Default.Spa,
-                            title = "Fragancias",
+                            title = "ESENZA",
                             sub = "${fragAll.size} esencias",
                             accent = accent,
                             onClick = { onExploreCatalog(ProductUniverse.FRAGRANCE) },
@@ -238,7 +251,7 @@ fun HomeScreen(
                         )
                         UniversePortalTile(
                             icon = Icons.Default.AutoAwesome,
-                            title = "Suplementos",
+                            title = "DRAKO",
                             sub = "${supAll.size} fórmulas",
                             accent = accent,
                             onClick = { onExploreCatalog(ProductUniverse.SUPPLEMENT) },
@@ -246,7 +259,7 @@ fun HomeScreen(
                         )
                         UniversePortalTile(
                             icon = Icons.Default.FitnessCenter,
-                            title = "Entreno",
+                            title = "WIDAX Fit",
                             sub = "${trnAll.size} planes 1:1",
                             accent = accent,
                             onClick = onOpenTraining,
@@ -453,13 +466,7 @@ fun HomeScreen(
                 ) {
                     HorizontalDivider(color = accent.copy(alpha = 0.25f))
                     Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        WidaxGroupLogoBadge()
-                        DrakoLogoBadge(size = 44.dp, cornerRadius = 10.dp)
-                    }
+                    WidaxGroupLogoBadge(width = 88.dp, height = 56.dp, cornerRadius = 12.dp)
                     Text(
                         text = "WIDAX GROUP · DRAKO × ESENZA",
                         style = MaterialTheme.typography.labelSmall,
@@ -665,7 +672,7 @@ fun CatalogScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        DrakoLogoBadge(size = 40.dp, cornerRadius = 10.dp)
+                        WidaxGroupLogoBadge(width = 58.dp, height = 38.dp, cornerRadius = 9.dp)
                         Column(
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
@@ -779,8 +786,13 @@ fun CatalogScreen(
                             onClick = { viewModel.selectUniverseFilter(null, favoritesOnly = false) },
                         )
                         ProductUniverse.entries.forEach { u ->
+                            val pillLabel = when (u) {
+                                ProductUniverse.FRAGRANCE -> "ESENZA · Fragancias"
+                                ProductUniverse.SUPPLEMENT -> "DRAKO · Suplementos"
+                                ProductUniverse.TRAINING -> "WIDAX · Entreno"
+                            }
                             FilterPill(
-                                label = u.labelEs,
+                                label = pillLabel,
                                 selected = state.selectedUniverse == u && !state.favoritesOnly,
                                 accent = accent,
                                 onClick = { viewModel.selectUniverseFilter(u, favoritesOnly = false) },

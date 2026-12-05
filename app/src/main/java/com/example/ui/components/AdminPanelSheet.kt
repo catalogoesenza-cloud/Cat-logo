@@ -1,5 +1,17 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,19 +64,27 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.HideImage
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.data.local.ProductPhotoStorage
+import com.example.data.model.CompanyAdminProfile
 import com.example.data.model.CurrencyFormatter
+import com.example.data.model.EcosystemCompany
+import com.example.data.model.EcosystemCompanyMetrics
 import com.example.data.model.ProductUniverse
 import kotlinx.coroutines.launch
 import com.example.ui.state.AdminTab
@@ -90,6 +110,7 @@ fun AdminScreen(
     onGoToFragranceCatalog: () -> Unit,
     onLockAndExit: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenEcosystemPublicView: (EcosystemCompany) -> Unit = {},
 ) {
     val accent = LocalEsenzaAccent.current.accent
 
@@ -111,7 +132,7 @@ fun AdminScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DrakoLogoBadge(size = 40.dp, cornerRadius = 10.dp)
+                WidaxGroupLogoBadge(width = 58.dp, height = 38.dp, cornerRadius = 9.dp)
                 Column {
                     Text(
                         text = "MODO ADMINISTRACIÓN",
@@ -162,6 +183,13 @@ fun AdminScreen(
                 onSubmitPin = { viewModel.verifyAdminPin(it) },
             )
         } else {
+            AdminEcosystemSelectorCard(
+                state = state,
+                accent = accent,
+                onSelectCompany = { viewModel.selectAdminCompany(it) },
+                onOpenPublicView = onOpenEcosystemPublicView,
+            )
+
             // Segmented admin tabs
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -176,7 +204,7 @@ fun AdminScreen(
                         border = BorderStroke(1.dp, if (selected) accent else accent.copy(alpha = 0.28f)),
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("admin_tab_${tab.name.lowercase()}"),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -191,10 +219,241 @@ fun AdminScreen(
                 }
             }
 
-            when (state.adminTab) {
-                AdminTab.STORE -> AdminStoreTab(state = state, viewModel = viewModel, accent = accent)
-                AdminTab.CATALOG -> AdminCatalogTab(state = state, viewModel = viewModel, accent = accent)
-                AdminTab.FINANCE -> AdminFinanceTab(state = state, viewModel = viewModel, accent = accent)
+            AnimatedContent(
+                targetState = state.adminSelectedCompany to state.adminTab,
+                transitionSpec = {
+                    val companyChanged = initialState.first != targetState.first
+                    val forward = if (companyChanged) {
+                        targetState.first.ordinal >= initialState.first.ordinal
+                    } else {
+                        targetState.second.ordinal >= initialState.second.ordinal
+                    }
+                    val dir = if (forward) 1 else -1
+                    val enterSpec = tween<androidx.compose.ui.unit.IntOffset>(
+                        durationMillis = 240,
+                        easing = FastOutSlowInEasing,
+                    )
+                    val exitSpec = tween<androidx.compose.ui.unit.IntOffset>(
+                        durationMillis = 170,
+                        easing = FastOutSlowInEasing,
+                    )
+                    val enter = fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                        slideInHorizontally(enterSpec) { fullWidth -> dir * (fullWidth / 14) } +
+                        slideInVertically(enterSpec) { fullHeight -> fullHeight / 28 }
+                    val exit = fadeOut(tween(160, easing = FastOutSlowInEasing)) +
+                        slideOutHorizontally(exitSpec) { fullWidth -> -dir * (fullWidth / 18) } +
+                        slideOutVertically(exitSpec) { fullHeight -> -fullHeight / 36 }
+                    enter.togetherWith(exit).using(SizeTransform(clip = false))
+                },
+                label = "adminEcosystemContentTransition",
+            ) { (_, currentTab) ->
+                when (currentTab) {
+                    AdminTab.STORE -> AdminStoreTab(state = state, viewModel = viewModel, accent = accent)
+                    AdminTab.CATALOG -> AdminCatalogTab(state = state, viewModel = viewModel, accent = accent)
+                    AdminTab.FINANCE -> AdminFinanceTab(state = state, viewModel = viewModel, accent = accent)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdminEcosystemSelectorCard(
+    state: EsenzaUiState,
+    accent: Color,
+    onSelectCompany: (EcosystemCompany) -> Unit,
+    onOpenPublicView: (EcosystemCompany) -> Unit,
+) {
+    val activeCompany = state.adminSelectedCompany
+    val activeProfile = state.activeAdminCompanyProfile
+    val targetColor = parseHexColor(activeProfile.accentHex)
+    val activeColor by animateColorAsState(
+        targetValue = targetColor,
+        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
+        label = "ecoActiveColor",
+    )
+    val metrics = state.adminCompanyMetrics[activeCompany] ?: EcosystemCompanyMetrics(
+        company = activeCompany,
+        totalProducts = state.adminScopedProducts.size,
+        availableProducts = state.adminScopedProducts.count { it.isAvailable },
+        netProfitCop = state.financeSummary.netProfitCop,
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(CardSurface)
+            .border(1.dp, activeColor.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+            .padding(14.dp)
+            .testTag("admin_ecosystem_selector"),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Business,
+                    contentDescription = null,
+                    tint = activeColor,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = "SELECTOR DE ECOSISTEMA",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
+                    color = activeColor,
+                )
+            }
+            Text(
+                text = "Estado centralizado",
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
+                color = MutedGray,
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            EcosystemCompany.entries.forEach { company ->
+                val selected = company == activeCompany
+                val profile = state.ecosystemProfiles[company]
+                val companyColor = parseHexColor(profile?.accentHex ?: company.accentHex)
+                val compCount = state.adminCompanyMetrics[company]?.totalProducts
+                    ?: if (company.targetUniverse == null) state.products.size
+                    else state.products.count { it.universe == company.targetUniverse }
+
+                Surface(
+                    onClick = { onSelectCompany(company) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (selected) companyColor.copy(alpha = 0.22f) else ElevatedSurface,
+                    border = BorderStroke(
+                        width = if (selected) 1.5.dp else 1.dp,
+                        color = if (selected) companyColor else Color.White.copy(alpha = 0.12f),
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("admin_eco_${company.name.lowercase()}"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(companyColor)
+                        )
+                        Text(
+                            text = company.shortLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (selected) OffWhite else SoftWhite,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(99.dp))
+                                .background(
+                                    if (selected) companyColor.copy(alpha = 0.3f)
+                                    else Color.White.copy(alpha = 0.08f)
+                                )
+                                .padding(horizontal = 6.dp, vertical = 1.dp),
+                        ) {
+                            Text(
+                                text = compCount.toString(),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = if (selected) companyColor else MutedGray,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(ElevatedSurface)
+                .border(1.dp, activeColor.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AnimatedContent(
+                targetState = activeCompany,
+                transitionSpec = {
+                    val dir = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                    val enter = fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                        slideInHorizontally(tween(250, easing = FastOutSlowInEasing)) { width -> dir * (width / 5) } +
+                        slideInVertically(tween(250, easing = FastOutSlowInEasing)) { height -> height / 6 }
+                    val exit = fadeOut(tween(160, easing = FastOutSlowInEasing)) +
+                        slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) { width -> -dir * (width / 6) }
+                    enter.togetherWith(exit).using(SizeTransform(clip = false))
+                },
+                modifier = Modifier.weight(1f),
+                label = "ecoSummaryTransition",
+            ) { animatedCompany ->
+                val animatedProfile = state.ecosystemProfiles[animatedCompany] ?: CompanyAdminProfile(animatedCompany)
+                val animatedMetrics = state.adminCompanyMetrics[animatedCompany] ?: metrics
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = animatedProfile.publicName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = OffWhite,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "${animatedProfile.division} · ${animatedMetrics.availableProducts}/${animatedMetrics.totalProducts} en stock · Utilidad ${CurrencyFormatter.formatCop(animatedMetrics.netProfitCop)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MutedGray,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Surface(
+                onClick = { onOpenPublicView(activeCompany) },
+                shape = RoundedCornerShape(99.dp),
+                color = accent.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("admin_eco_open_public"),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Text(
+                        text = "Vista pública",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accent,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Icon(
+                        imageVector = Icons.Default.OpenInNew,
+                        contentDescription = "Abrir vista pública",
+                        tint = accent,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
             }
         }
     }
@@ -222,11 +481,11 @@ private fun AdminPinLockSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            DrakoLogoBadge(size = 40.dp, cornerRadius = 10.dp)
+            WidaxGroupLogoBadge(width = 58.dp, height = 38.dp, cornerRadius = 9.dp)
             Text("Acceso restringido", style = MaterialTheme.typography.titleLarge, color = OffWhite)
         }
         Text(
-            text = "Ingresa el PIN para administrar la tienda en vivo (PIN demo: 2398).",
+            text = "Acceso privado exclusivo para administración. Ingresa tu clave para gestionar empresas, catálogo y finanzas.",
             style = MaterialTheme.typography.bodySmall,
             color = MutedGray,
             textAlign = TextAlign.Center,
@@ -262,6 +521,164 @@ private fun AdminStoreTab(
     viewModel: EsenzaViewModel,
     accent: Color,
 ) {
+    val selectedCompany = state.adminSelectedCompany
+    if (selectedCompany != EcosystemCompany.ALL) {
+        val profile = state.activeAdminCompanyProfile
+        val companyAccent = parseHexColor(profile.accentHex)
+        var publicName by remember(selectedCompany, profile.publicName) { mutableStateOf(profile.publicName) }
+        var division by remember(selectedCompany, profile.division) { mutableStateOf(profile.division) }
+        var slogan by remember(selectedCompany, profile.slogan) { mutableStateOf(profile.slogan) }
+        var spotlight by remember(selectedCompany, profile.spotlightLabel) { mutableStateOf(profile.spotlightLabel) }
+        var contactPhone by remember(selectedCompany, profile.contactPhone) { mutableStateOf(profile.contactPhone) }
+        var contactEmail by remember(selectedCompany, profile.contactEmail) { mutableStateOf(profile.contactEmail) }
+
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = "Perfil activo de ${profile.publicName}. Los cambios se sincronizan en tiempo real con el hub WIDAX Meta.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MutedGray,
+            )
+
+            AdminSectionTitle("Identidad de empresa (${selectedCompany.shortLabel})", companyAccent)
+            OutlinedTextField(
+                value = publicName,
+                onValueChange = {
+                    publicName = it
+                    viewModel.updateCompanyProfile(selectedCompany) { p -> p.copy(publicName = it) }
+                },
+                label = { Text("Nombre público de la empresa") },
+                singleLine = true,
+                colors = esenzaFieldColors(companyAccent),
+                modifier = Modifier.fillMaxWidth().testTag("admin_company_name_input"),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = division,
+                    onValueChange = {
+                        division = it
+                        viewModel.updateCompanyProfile(selectedCompany) { p -> p.copy(division = it) }
+                    },
+                    label = { Text("División") },
+                    singleLine = true,
+                    colors = esenzaFieldColors(companyAccent),
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                    value = spotlight,
+                    onValueChange = {
+                        spotlight = it
+                        viewModel.updateCompanyProfile(selectedCompany) { p -> p.copy(spotlightLabel = it) }
+                    },
+                    label = { Text("Distintivo") },
+                    singleLine = true,
+                    colors = esenzaFieldColors(companyAccent),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            OutlinedTextField(
+                value = slogan,
+                onValueChange = {
+                    slogan = it
+                    viewModel.updateCompanyProfile(selectedCompany) { p -> p.copy(slogan = it) }
+                },
+                label = { Text("Propuesta de valor / Eslogan") },
+                colors = esenzaFieldColors(companyAccent),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Text("COLOR DE DIVISIÓN", style = MaterialTheme.typography.labelSmall, color = companyAccent)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LuxuryAccentPresets.forEach { preset ->
+                    val swatchColor = parseHexColor(preset.hex)
+                    val selected = profile.accentHex.equals(preset.hex, ignoreCase = true)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable {
+                                viewModel.updateCompanyProfile(selectedCompany) { p -> p.copy(accentHex = preset.hex) }
+                            },
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(swatchColor)
+                                .border(
+                                    width = if (selected) 3.dp else 1.dp,
+                                    color = if (selected) OffWhite else Color.White.copy(alpha = 0.25f),
+                                    shape = CircleShape,
+                                )
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = preset.name.substringBefore(" "),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
+                            color = if (selected) companyAccent else MutedGray,
+                        )
+                    }
+                }
+            }
+
+            AdminSectionTitle("Canales de atención", companyAccent)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = contactPhone,
+                    onValueChange = {
+                        contactPhone = it
+                        viewModel.updateCompanyProfile(selectedCompany) { p -> p.copy(contactPhone = it) }
+                    },
+                    label = { Text("WhatsApp división") },
+                    singleLine = true,
+                    colors = esenzaFieldColors(companyAccent),
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                    value = contactEmail,
+                    onValueChange = {
+                        contactEmail = it
+                        viewModel.updateCompanyProfile(selectedCompany) { p -> p.copy(contactEmail = it) }
+                    },
+                    label = { Text("Correo") },
+                    singleLine = true,
+                    colors = esenzaFieldColors(companyAccent),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            GoldGradientButton(
+                text = "Aplicar estilo en tienda",
+                onClick = { viewModel.applyCompanyThemeToStore(selectedCompany) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("admin_apply_company_theme"),
+            )
+
+            Surface(
+                onClick = { viewModel.selectAdminCompany(EcosystemCompany.ALL) },
+                shape = RoundedCornerShape(99.dp),
+                color = Color.Transparent,
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "Configuración global WIDAX Group",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = SoftWhite,
+                    )
+                }
+            }
+        }
+        return
+    }
+
     val cfg = state.storeConfig
     var brandName by remember(cfg.brandName) { mutableStateOf(cfg.brandName) }
     var slogan by remember(cfg.slogan) { mutableStateOf(cfg.slogan) }
@@ -272,11 +689,12 @@ private fun AdminStoreTab(
     var freeShip by remember(cfg.freeShippingThresholdCop) { mutableStateOf(cfg.freeShippingThresholdCop.toString()) }
     var discount by remember(cfg.discountPercent) { mutableStateOf(cfg.discountPercent.toString()) }
     var days by remember(cfg.offerDurationDays) { mutableStateOf(cfg.offerDurationDays.toString()) }
-    var newPin by remember(cfg.adminPin) { mutableStateOf(cfg.adminPin) }
+    var communityUrl by remember(cfg.communityWhatsappUrl) { mutableStateOf(cfg.communityWhatsappUrl) }
+    var newPin by remember { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            text = "Edita los campos y mira cómo cambia la tienda en tiempo real.",
+            text = "Configuración global del ecosistema WIDAX. Edita los campos y mira cómo cambia la tienda en tiempo real.",
             style = MaterialTheme.typography.bodySmall,
             color = MutedGray,
         )
@@ -452,6 +870,18 @@ private fun AdminStoreTab(
         }
 
         OutlinedTextField(
+            value = communityUrl,
+            onValueChange = {
+                communityUrl = it
+                viewModel.updateStoreConfig { c -> c.copy(communityWhatsappUrl = it.trim()) }
+            },
+            label = { Text("Enlace comunidad WhatsApp WIDAX") },
+            singleLine = true,
+            colors = esenzaFieldColors(accent),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        OutlinedTextField(
             value = newPin,
             onValueChange = { raw ->
                 if (raw.length <= 8) {
@@ -461,7 +891,9 @@ private fun AdminStoreTab(
                     }
                 }
             },
-            label = { Text("PIN de acceso admin (mín. 4 dígitos)") },
+            label = { Text("Nueva clave privada admin (mín. 4 dígitos)") },
+            placeholder = { Text("••••") },
+            visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
             singleLine = true,
             colors = esenzaFieldColors(accent),
@@ -483,7 +915,14 @@ private fun AdminCatalogTab(
     var price by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    var universe by remember { mutableStateOf(ProductUniverse.FRAGRANCE) }
+    var universe by remember {
+        mutableStateOf(state.adminSelectedCompany.targetUniverse ?: ProductUniverse.FRAGRANCE)
+    }
+    LaunchedEffect(state.adminSelectedCompany) {
+        state.adminSelectedCompany.targetUniverse?.let { target ->
+            universe = target
+        }
+    }
     var newProductPhotoUri by remember { mutableStateOf("") }
     var pickingTargetProductId by remember { mutableStateOf<String?>(null) }
 
@@ -509,19 +948,21 @@ private fun AdminCatalogTab(
     }
 
     var adminSearch by remember { mutableStateOf("") }
-    val filteredAdminProducts = remember(state.products, adminSearch) {
+    val scopedProducts = state.adminScopedProducts
+    val filteredAdminProducts = remember(scopedProducts, adminSearch) {
         val q = adminSearch.trim()
-        if (q.isEmpty()) state.products
-        else state.products.filter {
+        if (q.isEmpty()) scopedProducts
+        else scopedProducts.filter {
             it.name.contains(q, ignoreCase = true) || it.universe.labelEs.contains(q, ignoreCase = true)
         }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            text = "Base local Room · ${state.products.size} productos guardados offline",
+            text = "${state.activeAdminCompanyProfile.publicName} · ${scopedProducts.size} productos en división",
             style = MaterialTheme.typography.bodySmall,
             color = SuccessEmerald,
+            modifier = Modifier.testTag("admin_catalog_scope_label"),
         )
 
         AdminSectionTitle("Agregar nuevo producto", accent)
@@ -780,14 +1221,15 @@ private fun AdminFinanceTab(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Resumen últimos 14 días",
+                text = "${state.activeAdminCompanyProfile.publicName} · Últimos 14 días",
                 style = MaterialTheme.typography.bodySmall,
                 color = MutedGray,
+                modifier = Modifier.testTag("admin_finance_scope_label"),
             )
             Surface(
                 onClick = {
                     val report = buildString {
-                        append("Reporte financiero ${state.storeConfig.brandName}:\n")
+                        append("Reporte financiero ${state.activeAdminCompanyProfile.publicName}:\n")
                         append("Ingresos: ${CurrencyFormatter.formatCop(fin.totalIncomeCop)}\n")
                         append("Egresos: ${CurrencyFormatter.formatCop(fin.totalExpenseCop)}\n")
                         append("Utilidad neta: ${CurrencyFormatter.formatCop(fin.netProfitCop)}\n")
@@ -843,28 +1285,44 @@ private fun AdminFinanceTab(
 
         FinanceDualBarChart(points = fin.chartPoints)
 
-        AdminSectionTitle("Egresos registrados", accent)
-        state.expenses.forEach { expense ->
-            Row(
+        AdminSectionTitle("Egresos registrados (${state.adminScopedExpenses.size})", accent)
+        if (state.adminScopedExpenses.isEmpty()) {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
                     .background(CardSurface)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(14.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(expense.concept, style = MaterialTheme.typography.bodyMedium, color = OffWhite)
-                    Text(expense.category, style = MaterialTheme.typography.bodySmall, color = MutedGray)
-                }
                 Text(
-                    text = CurrencyFormatter.formatCop(expense.amountCop),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = accent,
+                    text = "Aún no hay egresos registrados para ${state.activeAdminCompanyProfile.publicName}.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MutedGray,
                 )
-                IconButton(onClick = { viewModel.deleteExpense(expense.id) }, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.DeleteOutline, contentDescription = "Eliminar egreso", tint = DangerCoral, modifier = Modifier.size(18.dp))
+            }
+        } else {
+            state.adminScopedExpenses.forEach { expense ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(CardSurface)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(expense.concept, style = MaterialTheme.typography.bodyMedium, color = OffWhite)
+                        Text(expense.category, style = MaterialTheme.typography.bodySmall, color = MutedGray)
+                    }
+                    Text(
+                        text = CurrencyFormatter.formatCop(expense.amountCop),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = accent,
+                    )
+                    IconButton(onClick = { viewModel.deleteExpense(expense.id) }, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Default.DeleteOutline, contentDescription = "Eliminar egreso", tint = DangerCoral, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
         }
@@ -910,7 +1368,7 @@ private fun AdminFinanceTab(
             modifier = Modifier.fillMaxWidth().testTag("expense_amount_input"),
         )
         GoldGradientButton(
-            text = "Registrar egreso",
+            text = "Registrar egreso (${state.adminSelectedCompany.shortLabel})",
             onClick = {
                 viewModel.addExpense(concept, category, amount.toLongOrNull() ?: 0L)
                 concept = ""

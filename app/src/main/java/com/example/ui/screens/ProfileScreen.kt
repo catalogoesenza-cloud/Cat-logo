@@ -80,10 +80,10 @@ import com.example.auth.onGoogleSignInClicked
 import com.example.data.model.CurrencyFormatter
 import com.example.data.model.OrderRecord
 import com.example.data.model.UserAccountDetails
-import com.example.ui.components.DrakoCrestMedallion
-import com.example.ui.components.DrakoLogoBadge
 import com.example.ui.components.GoldGradientButton
 import com.example.ui.components.WidaxCommunityBanner
+import com.example.ui.components.WidaxCrestMedallion
+import com.example.ui.components.WidaxGroupLogoBadge
 import com.example.ui.components.esenzaFieldColors
 import com.example.ui.state.EsenzaUiState
 import com.example.ui.state.EsenzaViewModel
@@ -427,7 +427,7 @@ private fun ProfileTopHeaderRow(
                 tint = OffWhite,
             )
         }
-        DrakoLogoBadge(size = 42.dp, cornerRadius = 10.dp)
+        WidaxGroupLogoBadge(width = 58.dp, height = 38.dp, cornerRadius = 9.dp)
         Column {
             Text(
                 text = "PERFIL DE CLIENTE",
@@ -466,7 +466,7 @@ private fun GuestProfileCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            DrakoCrestMedallion()
+            WidaxCrestMedallion(width = 116.dp, height = 74.dp)
 
             Text(
                 text = "Inicia sesión para ver tu perfil",

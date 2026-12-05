@@ -13,7 +13,80 @@
     EXPENSES: 'esenza_web_expenses_v1',
     USER: 'esenza_web_user_v1',
     ACCOUNT: 'esenza_web_account_v1',
+    ECOSYSTEM_PROFILES: 'esenza_web_ecosystem_profiles_v1',
   };
+
+  const ECOSYSTEM_COMPANIES = [
+    {
+      id: 'ALL',
+      shortLabel: 'Todas',
+      displayName: 'WIDAX GROUP',
+      division: 'Ecosistema Meta',
+      tagline: 'INNOVACIÓN. RENDIMIENTO. ESTILO.',
+      accentHex: '#C9A961',
+      targetUniverse: null,
+      defaultCategoryHint: 'EDICIÓN BOUTIQUE',
+      revenueWeight: 1.0,
+      baseOrdersCount: 46,
+      contactEmail: 'meta@widaxgroup.com',
+      spotlightLabel: 'Red multi-empresa oficial',
+    },
+    {
+      id: 'DRAKO',
+      shortLabel: 'DRAKO',
+      displayName: 'DRAKO Suplementos',
+      division: 'Nutrición Deportiva',
+      tagline: 'Creatina Healthy Sports 50/100 serv y Mass Evolution 2, 4 y 10 lb.',
+      accentHex: '#C95D5D',
+      targetUniverse: 'SUPPLEMENT',
+      defaultCategoryHint: '50 SERVICIOS · SUPLEMENTO',
+      revenueWeight: 0.34,
+      baseOrdersCount: 16,
+      contactEmail: 'drako@widaxgroup.com',
+      spotlightLabel: 'Más fuerte. Más lejos.',
+    },
+    {
+      id: 'ESENZA',
+      shortLabel: 'ESENZA',
+      displayName: 'ESENZA Parfums',
+      division: 'Alta Perfumería',
+      tagline: 'Extractos de autor de 10 ml a 100 ml con fijación superior a 10 horas.',
+      accentHex: '#C9A961',
+      targetUniverse: 'FRAGRANCE',
+      defaultCategoryHint: 'UNISEX · EXTRAIT DE PARFUM',
+      revenueWeight: 0.48,
+      baseOrdersCount: 22,
+      contactEmail: 'contacto@esenza.com',
+      spotlightLabel: 'Tu esencia, tu transformación',
+    },
+    {
+      id: 'WIDAX_PERFORMANCE',
+      shortLabel: 'WIDAX Perf.',
+      displayName: 'WIDAX Performance',
+      division: 'Coaching & Planes 1:1',
+      tagline: 'Programas por objetivos, nutrición inteligente y seguimiento semanal.',
+      accentHex: '#4CA67A',
+      targetUniverse: 'TRAINING',
+      defaultCategoryHint: 'PROGRAMA 1:1',
+      revenueWeight: 0.18,
+      baseOrdersCount: 8,
+      contactEmail: 'performance@widaxgroup.com',
+      spotlightLabel: 'Disciplina & resultados',
+    },
+  ];
+
+  const DEFAULT_ECOSYSTEM_PROFILES = ECOSYSTEM_COMPANIES.reduce((acc, comp) => {
+    acc[comp.id] = {
+      publicName: comp.displayName,
+      division: comp.division,
+      slogan: comp.tagline,
+      accentHex: comp.accentHex,
+      contactPhone: '+57 321 655 5106',
+      contactEmail: comp.contactEmail,
+      spotlightLabel: comp.spotlightLabel,
+    };
+    return acc;
+  }, {});
 
   const DEFAULT_CONFIG = {
     brandName: 'ESENZA',
@@ -540,6 +613,16 @@
     lastPlacedOrder: null,
     isAdminUnlocked: false,
     adminTab: 'STORE',
+    adminEcosystem: 'ALL',
+    adminTransitionDir: null,
+    ecosystemProfiles: (() => {
+      const saved = loadJson(STORAGE_KEYS.ECOSYSTEM_PROFILES, {});
+      const merged = {};
+      ECOSYSTEM_COMPANIES.forEach((c) => {
+        merged[c.id] = { ...DEFAULT_ECOSYSTEM_PROFILES[c.id], ...(saved?.[c.id] || {}) };
+      });
+      return merged;
+    })(),
     adminSearchQuery: '',
     newProductDraftImage: '',
     compareIds: [],
@@ -575,16 +658,122 @@
     root.style.setProperty('--accent', state.config.accentHex || '#C9A961');
     root.style.setProperty('--accent-rgb', hexToRgbTuple(state.config.accentHex));
     root.style.setProperty('--border-subtle', `rgba(${hexToRgbTuple(state.config.accentHex)}, 0.25)`);
-    const logo = document.getElementById('brandLogo');
-    if (logo) {
+    const logoText = document.getElementById('brandTitleText') || document.getElementById('brandLogo');
+    if (logoText) {
       const name = state.config.brandName || 'ESENZA';
       if (name.length >= 2) {
         const idx = name.length - 2;
-        logo.innerHTML = `${escapeHtml(name.slice(0, idx))}<span class="accent-letter">${escapeHtml(name[idx])}</span>${escapeHtml(name.slice(idx + 1))}`;
+        logoText.innerHTML = `${escapeHtml(name.slice(0, idx))}<span class="accent-letter">${escapeHtml(name[idx])}</span>${escapeHtml(name.slice(idx + 1))}`;
       } else {
-        logo.textContent = name;
+        logoText.textContent = name;
       }
     }
+  }
+
+  function getEcosystemMeta(compId = state.adminEcosystem) {
+    return ECOSYSTEM_COMPANIES.find((c) => c.id === compId) || ECOSYSTEM_COMPANIES[0];
+  }
+
+  function getEcosystemProfile(compId = state.adminEcosystem) {
+    const meta = getEcosystemMeta(compId);
+    return state.ecosystemProfiles[meta.id] || DEFAULT_ECOSYSTEM_PROFILES[meta.id];
+  }
+
+  function getEcosystemScopedProducts(compId = state.adminEcosystem) {
+    const meta = getEcosystemMeta(compId);
+    if (!meta.targetUniverse) return state.products;
+    return state.products.filter((p) => p.universe === meta.targetUniverse);
+  }
+
+  function expenseBelongsToCompany(expense, compId) {
+    if (!compId || compId === 'ALL') return true;
+    const cat = String(expense?.category || '').toLowerCase();
+    const concept = String(expense?.concept || '').toLowerCase();
+
+    if (cat.includes('· drako')) return compId === 'DRAKO';
+    if (cat.includes('· esenza')) return compId === 'ESENZA';
+    if (cat.includes('· widax perf')) return compId === 'WIDAX_PERFORMANCE';
+
+    const isDrako =
+      cat.includes('inventario') ||
+      concept.includes('creatina') ||
+      concept.includes('suplement') ||
+      concept.includes('prote') ||
+      concept.includes('mass');
+    if (isDrako) return compId === 'DRAKO';
+
+    const isWidaxPerf =
+      cat.includes('publicidad') ||
+      cat.includes('operación') ||
+      cat.includes('coaching') ||
+      concept.includes('instagram') ||
+      concept.includes('coach') ||
+      concept.includes('entren');
+    if (isWidaxPerf) return compId === 'WIDAX_PERFORMANCE';
+
+    return compId === 'ESENZA';
+  }
+
+  function computeEcosystemFinance(compId = state.adminEcosystem) {
+    const meta = getEcosystemMeta(compId);
+    const scopedProducts = getEcosystemScopedProducts(compId);
+    const scopedNames = scopedProducts.map((p) => p.name.toLowerCase());
+
+    let liveOrdersRevenue = 0;
+    let matchingOrdersCount = 0;
+    state.orders.forEach((o) => {
+      if (compId === 'ALL') {
+        liveOrdersRevenue += Number(o.totalCop || 0);
+        matchingOrdersCount += 1;
+      } else {
+        const summaryLower = String(o.itemsSummary || '').toLowerCase();
+        if (scopedNames.some((n) => summaryLower.includes(n))) {
+          liveOrdersRevenue += Number(o.totalCop || 0);
+          matchingOrdersCount += 1;
+        }
+      }
+    });
+
+    const baseIncome = Math.round(6200000 * meta.revenueWeight);
+    const totalIncome = baseIncome + liveOrdersRevenue;
+    const scopedExpenses = compId === 'ALL'
+      ? state.expenses
+      : state.expenses.filter((ex) => expenseBelongsToCompany(ex, compId));
+    const totalExpense = scopedExpenses.reduce((s, e) => s + Number(e.amountCop || 0), 0);
+    const netProfit = totalIncome - totalExpense;
+    const marginPct = totalIncome > 0 ? Math.round((netProfit / totalIncome) * 100) : 0;
+    const totalOrdersCount = meta.baseOrdersCount + matchingOrdersCount;
+    const avgTicket = totalOrdersCount > 0 ? Math.round(totalIncome / totalOrdersCount) : 0;
+
+    const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const chartData = days.map((lbl, i) => ({
+      lbl,
+      inc: Math.round((totalIncome / 7) * (0.78 + 0.32 * Math.sin(i + 1))),
+      exp: Math.round((totalExpense / 7) * (0.7 + 0.35 * Math.cos(i + 0.5))),
+    }));
+    const maxChart = Math.max(1, ...chartData.flatMap((d) => [d.inc, d.exp]));
+
+    return {
+      totalIncome,
+      totalExpense,
+      netProfit,
+      marginPct,
+      totalOrdersCount,
+      avgTicket,
+      scopedExpenses,
+      chartData,
+      maxChart,
+    };
+  }
+
+  function getProductCompany(product) {
+    if (product?.companyName && product.companyName.trim()) {
+      return product.companyName.trim();
+    }
+    if (product?.universe === 'FRAGRANCE') return getEcosystemProfile('ESENZA').publicName;
+    if (product?.universe === 'SUPPLEMENT') return getEcosystemProfile('DRAKO').publicName;
+    if (product?.universe === 'TRAINING') return getEcosystemProfile('WIDAX_PERFORMANCE').publicName;
+    return 'WIDAX GROUP';
   }
 
   function showToast(message) {
@@ -770,7 +959,7 @@
         return false;
       }
       if (q) {
-        const hay = `${p.name} ${p.inspiredBy} ${p.categoryLabel} ${p.description}`.toLowerCase();
+        const hay = `${p.name} ${p.inspiredBy} ${p.categoryLabel} ${p.description} ${getProductCompany(p)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -827,7 +1016,7 @@
         <div class="card-artwork">
           <img src="${escapeHtml(product.imageUri)}" alt="${escapeHtml(product.name)}" loading="lazy" />
           <div class="card-vignette"></div>
-          <img src="${DRAKO_LOGO_SRC}" alt="Sello DRAKO" class="card-drako-seal" />
+          <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="card-drako-seal" />
         </div>
       `;
     }
@@ -835,10 +1024,10 @@
     const fontSize = large ? '62px' : '38px';
     return `
       <div class="card-artwork" style="background: radial-gradient(circle at 30% 25%, ${escapeHtml(tint)}38, #141414 75%);">
-        <img src="${DRAKO_LOGO_SRC}" alt="" aria-hidden="true" class="card-drako-watermark" />
+        <img src="${WIDAX_LOGO_SRC}" alt="" aria-hidden="true" class="card-drako-watermark" />
         <span class="card-monogram" style="color:${escapeHtml(tint)};font-size:${fontSize};position:relative;z-index:1;">${escapeHtml(initials)}</span>
         <div class="card-vignette"></div>
-        <img src="${DRAKO_LOGO_SRC}" alt="Sello DRAKO" class="card-drako-seal" />
+        <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="card-drako-seal" />
       </div>
     `;
   }
@@ -871,6 +1060,7 @@
           >${fav ? '♥' : '♡'}</button>
         </div>
         <div class="card-body">
+          <span class="company-chip">${escapeHtml(getProductCompany(product))}</span>
           <div class="card-cat">${escapeHtml(product.categoryLabel)}</div>
           <h3 class="card-title" data-action="open-detail" data-id="${escapeHtml(product.id)}">${escapeHtml(product.name)}</h3>
           <p class="card-sub">${escapeHtml(product.inspiredBy || product.description)}</p>
@@ -917,19 +1107,20 @@
       <section class="hero">
         <div class="hero-crest-wrap">
           <div class="hero-crest-frame">
-            <img src="${DRAKO_LOGO_SRC}" alt="DRAKO Suplementos — Más fuerte. Más lejos." class="hero-crest-img" />
+            <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP — Innovación, Rendimiento, Estilo" class="hero-crest-img" />
           </div>
         </div>
-        <span class="pill-outline">${escapeHtml(state.config.slogan)} · MÁS FUERTE. MÁS LEJOS.</span>
-        <h1>Tres universos,<br>una sola <em>esencia</em>.</h1>
-        <p>${escapeHtml(state.config.heroText)}</p>
+        <span class="pill-outline">WIDAX GROUP · META MULTI-EMPRESA</span>
+        <h1>Un ecosistema,<br>múltiples <em>empresas</em>.</h1>
+        <p>${escapeHtml(state.config.heroText)} Conectamos marcas élite de nutrición, alta perfumería y entrenamiento en una sola plataforma.</p>
         <div class="hero-actions">
-          <button class="gold-btn" data-action="go-universe" data-universe="SUPPLEMENT">Ver suplementos</button>
-          <button class="outline-btn" data-action="go-catalog-fragrances">Ver fragancias</button>
+          <button class="gold-btn" data-action="go-catalog-all">Explorar ecosistema</button>
+          <button class="outline-btn" data-action="go-universe" data-universe="SUPPLEMENT">DRAKO Suplementos</button>
+          <button class="outline-btn" data-action="go-catalog-fragrances">ESENZA Perfumería</button>
         </div>
         <div class="hero-pills">
-          <span class="micro-pill">Creatina 50 &amp; 100 servicios</span>
-          <span class="micro-pill">Proteína 2, 4 &amp; 10 lb</span>
+          <span class="micro-pill">DRAKO · Creatina 50/100 serv &amp; Proteína 2/4/10 lb</span>
+          <span class="micro-pill">ESENZA · Extractos de autor</span>
           <span class="micro-pill">Pago contra entrega</span>
         </div>
       </section>
@@ -937,9 +1128,11 @@
       <section class="trust-strip">
         <div class="trust-tile"><span class="trust-icon">🚚</span><div><strong>Envío a Colombia</strong><span>Despacho en 24 horas</span></div></div>
         <div class="trust-tile"><span class="trust-icon">🛡</span><div><strong>Compra segura</strong><span>Pago contra entrega</span></div></div>
-        <div class="trust-tile"><span class="trust-icon">✦</span><div><strong>Calidad garantizada</strong><span>Productos originales</span></div></div>
+        <div class="trust-tile"><span class="trust-icon">✦</span><div><strong>Calidad garantizada</strong><span>Empresas verificadas</span></div></div>
         <a href="${escapeHtml(state.config.communityWhatsappUrl || COMMUNITY_WHATSAPP_URL)}" target="_blank" rel="noopener noreferrer" class="trust-tile trust-tile-link"><span class="trust-icon">💬</span><div><strong>Comunidad WIDAX</strong><span>Unirme en WhatsApp</span></div></a>
       </section>
+
+      ${renderMetaCompaniesHubHtml()}
 
       <section class="drako-promo-banner" data-action="go-universe" data-universe="SUPPLEMENT" role="button" tabindex="0">
         <img src="${DRAKO_BANNER_SRC}" alt="DRAKO Suplementos — Creatina Healthy Sports 50 y 100 servicios y Mass Evolution 2, 4 y 10 libras" loading="lazy" />
@@ -967,23 +1160,23 @@
       <div class="section-head">
         <h2>Explora los <em>universos</em></h2>
         <div class="section-divider"></div>
-        <p class="section-sub">Suplementación deportiva real, perfumería de autor y entrenamiento guiado en un solo lugar.</p>
+        <p class="section-sub">Cada empresa del Meta WIDAX aporta su especialidad bajo un mismo estándar premium.</p>
       </div>
 
       <section class="universe-grid">
         <button class="universe-card" data-action="go-universe" data-universe="SUPPLEMENT">
           <span class="u-icon">◈</span>
-          <h3>Suplementos</h3>
+          <h3>DRAKO Suplementos</h3>
           <p>Creatina Healthy Sports 50/100 servicios y Mass Evolution 2, 4 y 10 lb.</p>
         </button>
         <button class="universe-card" data-action="go-universe" data-universe="FRAGRANCE">
           <span class="u-icon">✦</span>
-          <h3>Alta Perfumería</h3>
+          <h3>ESENZA Parfums</h3>
           <p>Extractos de larga duración en presentaciones de 10 ml a 100 ml.</p>
         </button>
         <button class="universe-card" data-action="go-universe" data-universe="TRAINING">
           <span class="u-icon">⚡</span>
-          <h3>Entrenamiento</h3>
+          <h3>WIDAX Performance</h3>
           <p>Programas personalizados y seguimiento 1:1 adaptado a tus metas.</p>
         </button>
       </section>
@@ -998,6 +1191,74 @@
       </section>
 
       ${renderWidaxCommunityHtml(false)}
+    `;
+  }
+
+  function renderMetaCompaniesHubHtml() {
+    const supCount = state.products.filter((p) => p.universe === 'SUPPLEMENT').length;
+    const fragCount = state.products.filter((p) => p.universe === 'FRAGRANCE').length;
+    const trnCount = state.products.filter((p) => p.universe === 'TRAINING').length;
+    const drako = getEcosystemProfile('DRAKO');
+    const esenza = getEcosystemProfile('ESENZA');
+    const widaxPerf = getEcosystemProfile('WIDAX_PERFORMANCE');
+    const waClean = String(state.config.phone || '').replace(/\D/g, '');
+    const allianceUrl = `https://wa.me/${waClean}?text=${encodeURIComponent('Hola WIDAX GROUP, quiero integrar mi empresa al ecosistema Meta WIDAX.')}`;
+    return `
+      <section class="meta-hub-section" id="widaxMetaHub">
+        <div class="meta-hub-head">
+          <div class="meta-hub-brand">
+            <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="meta-hub-logo" />
+            <div>
+              <span class="eyebrow">ECOSISTEMA MULTI-EMPRESA</span>
+              <h2 style="font-size:22px;">Empresas unidas en <em>WIDAX Meta</em></h2>
+            </div>
+          </div>
+          <span class="micro-pill">3 divisiones activas · Red B2C &amp; B2B</span>
+        </div>
+
+        <div class="meta-hub-grid">
+          <button class="meta-company-card" data-action="go-universe" data-universe="SUPPLEMENT">
+            <div class="meta-company-top">
+              <span class="meta-company-badge">${escapeHtml(drako.division)} · ${supCount} productos</span>
+              <span>◈</span>
+            </div>
+            <h3>${escapeHtml(drako.publicName)}</h3>
+            <p>${escapeHtml(drako.slogan)}</p>
+            <span class="meta-company-cta">Entrar a la empresa →</span>
+          </button>
+
+          <button class="meta-company-card" data-action="go-universe" data-universe="FRAGRANCE">
+            <div class="meta-company-top">
+              <span class="meta-company-badge">${escapeHtml(esenza.division)} · ${fragCount} esencias</span>
+              <span>✦</span>
+            </div>
+            <h3>${escapeHtml(esenza.publicName)}</h3>
+            <p>${escapeHtml(esenza.slogan)}</p>
+            <span class="meta-company-cta">Entrar a la empresa →</span>
+          </button>
+
+          <button class="meta-company-card" data-route="training">
+            <div class="meta-company-top">
+              <span class="meta-company-badge">${escapeHtml(widaxPerf.division)} · ${trnCount} planes</span>
+              <span>⚡</span>
+            </div>
+            <h3>${escapeHtml(widaxPerf.publicName)}</h3>
+            <p>${escapeHtml(widaxPerf.slogan)}</p>
+            <span class="meta-company-cta">Diseñar mi plan →</span>
+          </button>
+        </div>
+
+        <div class="meta-alliance-card">
+          <div>
+            <span class="eyebrow-mini">ALIANZA EMPRESARIAL WIDAX</span>
+            <h4>¿Tienes una marca y quieres unirla al Meta?</h4>
+            <p>Integra tu catálogo, logística y comunidad comercial dentro del ecosistema WIDAX GROUP.</p>
+          </div>
+          <a href="${allianceUrl}" target="_blank" rel="noopener noreferrer" class="gold-btn compact">
+            🤝 Sumar mi empresa
+          </a>
+        </div>
+      </section>
     `;
   }
 
@@ -1019,7 +1280,7 @@
             <a href="${communityUrl}" target="_blank" rel="noopener noreferrer" class="gold-btn ${compact ? 'compact' : ''}">
               💬 Unirme al grupo WhatsApp
             </a>
-            <span class="micro-pill">DRAKO × ESENZA</span>
+            <span class="micro-pill">DRAKO × ESENZA × WIDAX</span>
           </div>
         </div>
       </section>
@@ -1062,7 +1323,7 @@
     return `
       <div class="catalog-header-row">
         <div class="modal-crest-row">
-          <img src="${DRAKO_LOGO_SRC}" alt="DRAKO" class="modal-crest-img" />
+          <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="modal-crest-img" />
           <div>
             <span class="eyebrow">${eyebrow}</span>
             <h1>${title}</h1>
@@ -1087,9 +1348,9 @@
 
       <div class="filter-scroll">
         <button class="filter-pill ${!state.selectedUniverse && !state.favoritesOnly ? 'active' : ''}" data-action="filter-universe" data-universe="">Todo</button>
-        <button class="filter-pill ${state.selectedUniverse === 'FRAGRANCE' && !state.favoritesOnly ? 'active' : ''}" data-action="filter-universe" data-universe="FRAGRANCE">Fragancias</button>
-        <button class="filter-pill ${state.selectedUniverse === 'SUPPLEMENT' && !state.favoritesOnly ? 'active' : ''}" data-action="filter-universe" data-universe="SUPPLEMENT">Suplementos</button>
-        <button class="filter-pill ${state.selectedUniverse === 'TRAINING' && !state.favoritesOnly ? 'active' : ''}" data-action="filter-universe" data-universe="TRAINING">Entrenamiento</button>
+        <button class="filter-pill ${state.selectedUniverse === 'FRAGRANCE' && !state.favoritesOnly ? 'active' : ''}" data-action="filter-universe" data-universe="FRAGRANCE">ESENZA · Fragancias</button>
+        <button class="filter-pill ${state.selectedUniverse === 'SUPPLEMENT' && !state.favoritesOnly ? 'active' : ''}" data-action="filter-universe" data-universe="SUPPLEMENT">DRAKO · Suplementos</button>
+        <button class="filter-pill ${state.selectedUniverse === 'TRAINING' && !state.favoritesOnly ? 'active' : ''}" data-action="filter-universe" data-universe="TRAINING">WIDAX · Entreno</button>
         <button class="filter-pill ${state.favoritesOnly ? 'active' : ''}" data-action="filter-wishlist">♥ ${wishCount > 0 ? `Wishlist (${wishCount})` : 'Wishlist'}</button>
         <button class="filter-pill ${state.availableOnly ? 'active' : ''}" data-action="filter-available">✓ En stock</button>
       </div>
@@ -1153,9 +1414,9 @@
 
       <section class="surface-card" style="margin-bottom:22px;">
         <div class="modal-crest-row" style="margin-bottom:10px;">
-          <img src="${DRAKO_LOGO_SRC}" alt="DRAKO Suplementos" class="modal-crest-img" />
+          <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="modal-crest-img" />
           <div>
-            <span class="eyebrow">ASISTENTE DE TRANSFORMACIÓN DRAKO</span>
+            <span class="eyebrow">ASISTENTE DE TRANSFORMACIÓN WIDAX</span>
             <h3 style="margin-top:2px;">¿Cuál es tu objetivo principal?</h3>
           </div>
         </div>
@@ -1229,6 +1490,9 @@
     const waUrl = `https://wa.me/${waClean}?text=${encodeURIComponent(`Hola ${state.config.brandName}, necesito asesoría personalizada.`)}`;
     return `
       <div class="section-head" style="margin-top:6px;">
+        <div class="modal-crest-row" style="justify-content:center;margin-bottom:6px;">
+          <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="modal-crest-img" />
+        </div>
         <h2>Tus <em>pedidos</em></h2>
         <div class="section-divider"></div>
         <p class="section-sub">Historial guardado en tu navegador y soporte directo por WhatsApp.</p>
@@ -1286,7 +1550,7 @@
           <button class="outline-btn" style="min-height:40px;padding:6px 14px;" data-route="home">← Volver</button>
         </div>
         <div class="surface-card" style="text-align:center;padding:36px 22px;max-width:560px;margin:16px auto;">
-          <div class="center-crest-hero"><img src="${DRAKO_LOGO_SRC}" alt="DRAKO Suplementos" /></div>
+          <div class="center-crest-hero"><img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" /></div>
           <h2>Inicia sesión para ver tu perfil</h2>
           <p style="font-size:13px;color:var(--soft-white);margin:10px auto 18px;max-width:440px;">
             Accede con tu cuenta para gestionar tus datos de envío, método de pago preferido e historial completo de pedidos.
@@ -1313,7 +1577,7 @@
     return `
       <div class="catalog-header-row">
         <div class="modal-crest-row">
-          <img src="${DRAKO_LOGO_SRC}" alt="DRAKO" class="modal-crest-img" />
+          <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="modal-crest-img" />
           <div>
             <span class="eyebrow">PERFIL DE CLIENTE</span>
             <h1>Tu cuenta <em>ESENZA</em></h1>
@@ -1329,7 +1593,7 @@
               ${escapeHtml(initials)}
             </div>
             <div>
-              <span class="micro-pill" style="color:var(--emerald);border-color:rgba(76,166,122,0.4);">✓ MIEMBRO DRAKO VIP</span>
+              <span class="micro-pill" style="color:var(--emerald);border-color:rgba(76,166,122,0.4);">✓ MIEMBRO WIDAX VIP</span>
               <h2 style="margin-top:4px;font-size:22px;">${escapeHtml(resolvedName)}</h2>
               <small style="color:var(--muted);">${escapeHtml(state.user.email)}</small>
             </div>
@@ -1411,11 +1675,11 @@
     if (!state.isAdminUnlocked) {
       return `
         <div class="surface-card" style="max-width:440px;margin:28px auto;text-align:center;">
-          <div class="center-crest-hero"><img src="${DRAKO_LOGO_SRC}" alt="DRAKO Suplementos" /></div>
-          <h2>Acceso Administrador</h2>
-          <p style="font-size:12px;color:var(--muted);margin:8px 0 16px;">Ingresa el PIN de propietario para editar catálogo, precios, fotos y finanzas (por defecto: 2398).</p>
+          <div class="center-crest-hero"><img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" /></div>
+          <h2>Acceso Privado</h2>
+          <p style="font-size:12px;color:var(--muted);margin:8px 0 16px;">Acceso exclusivo de administración. Ingresa tu clave para gestionar empresas, catálogo, precios y finanzas.</p>
           <form class="form-stack" id="adminPinForm">
-            <input class="field-input" id="adminPinInput" type="password" inputmode="numeric" placeholder="••••" style="text-align:center;font-size:20px;letter-spacing:0.4em;" />
+            <input class="field-input" id="adminPinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" style="text-align:center;font-size:20px;letter-spacing:0.4em;" />
             <button type="submit" class="gold-btn" style="width:100%;">Desbloquear panel</button>
             <button type="button" class="outline-btn" style="width:100%;" data-action="go-catalog-fragrances">Ir al catálogo</button>
           </form>
@@ -1423,28 +1687,42 @@
       `;
     }
 
-    const totalOrdersRevenue = state.orders.reduce((s, o) => s + o.totalCop, 0);
-    const totalIncome = 6200000 + totalOrdersRevenue;
-    const totalExpense = state.expenses.reduce((s, e) => s + e.amountCop, 0);
-    const netProfit = totalIncome - totalExpense;
-    const marginPct = totalIncome > 0 ? Math.round((netProfit / totalIncome) * 100) : 0;
-    const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-    const chartData = days.map((lbl, i) => ({
-      lbl,
-      inc: Math.round((totalIncome / 7) * (0.78 + 0.32 * Math.sin(i + 1))),
-      exp: Math.round((totalExpense / 7) * (0.7 + 0.35 * Math.cos(i + 0.5))),
-    }));
-    const maxChart = Math.max(1, ...chartData.flatMap((d) => [d.inc, d.exp]));
+    const activeEco = getEcosystemMeta();
+    const activeProfile = getEcosystemProfile();
+    const scopedProducts = getEcosystemScopedProducts();
+    const availableCount = scopedProducts.filter((p) => p.isAvailable).length;
+    const fin = computeEcosystemFinance();
+    const {
+      totalIncome,
+      totalExpense,
+      netProfit,
+      marginPct,
+      totalOrdersCount,
+      avgTicket,
+      scopedExpenses,
+      chartData,
+      maxChart,
+    } = fin;
 
-    const adminFilteredProducts = state.products.filter((p) => {
+    const adminFilteredProducts = scopedProducts.filter((p) => {
       const q = state.adminSearchQuery.trim().toLowerCase();
       return !q || p.name.toLowerCase().includes(q) || p.categoryLabel.toLowerCase().includes(q);
     });
 
+    const defaultNewUniverse = activeEco.targetUniverse || 'FRAGRANCE';
+    const defaultCompanyInput = activeEco.id === 'ALL' ? '' : activeProfile.publicName;
+    const transitionClass =
+      state.adminTransitionDir === 'next'
+        ? 'eco-transition-next'
+        : state.adminTransitionDir === 'prev'
+          ? 'eco-transition-prev'
+          : '';
+    state.adminTransitionDir = null;
+
     return `
       <div class="catalog-header-row">
         <div class="modal-crest-row">
-          <img src="${DRAKO_LOGO_SRC}" alt="DRAKO" class="modal-crest-img" />
+          <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="modal-crest-img" />
           <div>
             <span class="eyebrow">MODO ADMINISTRACIÓN</span>
             <h1>Panel de control</h1>
@@ -1456,110 +1734,190 @@
         </div>
       </div>
 
+      <section class="ecosystem-selector-card" id="adminEcosystemSelector" style="border-color:${escapeHtml(activeProfile.accentHex)}66;">
+        <div class="eco-selector-head">
+          <span class="eyebrow-mini" style="color:${escapeHtml(activeProfile.accentHex)};">SELECTOR DE ECOSISTEMA</span>
+          <small style="color:var(--muted);font-size:11px;">Estado centralizado</small>
+        </div>
+        <div class="eco-chip-row">
+          ${ECOSYSTEM_COMPANIES.map((comp) => {
+            const prof = getEcosystemProfile(comp.id);
+            const selected = comp.id === activeEco.id;
+            const count = getEcosystemScopedProducts(comp.id).length;
+            return `
+              <button
+                type="button"
+                class="eco-chip ${selected ? 'active' : ''}"
+                style="--eco-accent:${escapeHtml(prof.accentHex)};"
+                data-action="select-admin-eco"
+                data-eco="${escapeHtml(comp.id)}"
+                aria-pressed="${selected ? 'true' : 'false'}"
+              >
+                <span class="eco-dot"></span>
+                <span>${escapeHtml(comp.shortLabel)}</span>
+                <span class="eco-count">${count}</span>
+              </button>`;
+          }).join('')}
+        </div>
+        <div class="eco-summary-bar" style="border-color:${escapeHtml(activeProfile.accentHex)}44;">
+          <div id="ecoSummaryText" class="${transitionClass}">
+            <strong>${escapeHtml(activeProfile.publicName)}</strong>
+            <small>${escapeHtml(activeProfile.division)} · ${availableCount}/${scopedProducts.length} en stock · Utilidad ${formatCop(netProfit)}</small>
+          </div>
+          <button type="button" class="outline-btn" style="min-height:40px;padding:6px 14px;" data-action="eco-open-public">Vista pública →</button>
+        </div>
+      </section>
+
       <div class="filter-scroll" style="margin-bottom:14px;">
         <button class="filter-pill ${state.adminTab === 'STORE' ? 'active' : ''}" data-action="admin-tab" data-tab="STORE">Tienda</button>
         <button class="filter-pill ${state.adminTab === 'CATALOG' ? 'active' : ''}" data-action="admin-tab" data-tab="CATALOG">Catálogo</button>
         <button class="filter-pill ${state.adminTab === 'FINANCE' ? 'active' : ''}" data-action="admin-tab" data-tab="FINANCE">Finanzas</button>
       </div>
 
+      <div id="adminScopedBody" class="${transitionClass}">
       ${state.adminTab === 'STORE'
-        ? `<div class="surface-card">
-            <h3 style="margin-bottom:12px;">Identidad y Promociones</h3>
-            <form class="form-stack" id="adminStoreForm">
-              <div><label class="form-label">Nombre de marca</label><input class="field-input" id="cfgBrand" value="${escapeHtml(state.config.brandName)}" /></div>
-              <div><label class="form-label">Eslogan</label><input class="field-input" id="cfgSlogan" value="${escapeHtml(state.config.slogan)}" /></div>
-              <div><label class="form-label">Texto Hero</label><input class="field-input" id="cfgHero" value="${escapeHtml(state.config.heroText)}" /></div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                <div><label class="form-label">Teléfono WhatsApp</label><input class="field-input" id="cfgPhone" value="${escapeHtml(state.config.phone)}" /></div>
-                <div><label class="form-label">Envío gratis desde (COP)</label><input class="field-input" id="cfgShip" type="number" value="${state.config.freeShippingThresholdCop}" /></div>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                <div><label class="form-label">% Descuento oferta</label><input class="field-input" id="cfgDisc" type="number" value="${state.config.discountPercent}" /></div>
-                <div><label class="form-label">Color acento</label><input class="field-input" id="cfgAccent" type="color" style="height:44px;padding:4px;" value="${escapeHtml(state.config.accentHex)}" /></div>
-              </div>
-              <div class="filter-scroll">
-                ${LUXURY_ACCENT_PRESETS.map(
-                  (preset) => `
-                  <button type="button" class="filter-pill ${state.config.accentHex.toUpperCase() === preset.hex ? 'active' : ''}" data-action="preset-color" data-hex="${preset.hex}">
-                    <span style="width:10px;height:10px;border-radius:50%;background:${preset.hex};display:inline-block;"></span>
-                    ${escapeHtml(preset.name)}
-                  </button>`
-                ).join('')}
-              </div>
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px;">
-                <input type="checkbox" id="cfgShowOffer" ${state.config.showOffer ? 'checked' : ''} /> Mostrar banner de oferta especial
-              </label>
-              <button type="submit" class="gold-btn" style="width:100%;">Guardar configuración de tienda</button>
-            </form>
-          </div>`
-        : state.adminTab === 'CATALOG'
-          ? `<div class="two-col-grid">
-              <div class="surface-card">
-                <h3 style="margin-bottom:12px;">Añadir producto</h3>
-                <form class="form-stack" id="adminAddProductForm">
-                  <div><label class="form-label">Nombre</label><input class="field-input" id="newProdName" required placeholder="Ej: Elixir Dorado" /></div>
-                  <div>
-                    <label class="form-label">Universo</label>
-                    <select class="field-input" id="newProdUniverse">
-                      <option value="FRAGRANCE">Fragancias</option>
-                      <option value="SUPPLEMENT">Suplementos</option>
-                      <option value="TRAINING">Entrenamiento</option>
-                    </select>
-                  </div>
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                    <div><label class="form-label">Categoría</label><input class="field-input" id="newProdCat" placeholder="EDICIÓN LIMITADA" /></div>
-                    <div><label class="form-label">Precio (COP)</label><input class="field-input" id="newProdPrice" type="number" required value="95000" /></div>
-                  </div>
-                  <div><label class="form-label">Descripción</label><input class="field-input" id="newProdDesc" placeholder="Descripción corta..." /></div>
-                  <div>
-                    <label class="form-label" for="newProdFile">Subir foto desde dispositivo</label>
-                    <input class="field-input" id="newProdFile" type="file" accept="image/*" />
-                    ${state.newProductDraftImage ? `<img src="${escapeHtml(state.newProductDraftImage)}" alt="Vista previa" style="margin-top:8px;height:72px;border-radius:10px;object-fit:cover;" />` : ''}
-                  </div>
-                  <button type="submit" class="gold-btn" style="width:100%;">Agregar al catálogo</button>
-                </form>
-              </div>
-              <div>
-                <div class="search-box">
-                  <span class="search-icon">🔍</span>
-                  <input type="search" class="search-input" id="adminSearchInput" placeholder="Filtrar productos..." value="${escapeHtml(state.adminSearchQuery)}" />
+        ? activeEco.id === 'ALL'
+          ? `<div class="surface-card">
+              <span class="eyebrow-mini" style="margin-bottom:6px;">CONFIGURACIÓN GLOBAL WIDAX META</span>
+              <h3 style="margin-bottom:12px;">Identidad y Promociones</h3>
+              <form class="form-stack" id="adminStoreForm">
+                <div><label class="form-label">Nombre de marca</label><input class="field-input" id="cfgBrand" value="${escapeHtml(state.config.brandName)}" /></div>
+                <div><label class="form-label">Eslogan</label><input class="field-input" id="cfgSlogan" value="${escapeHtml(state.config.slogan)}" /></div>
+                <div><label class="form-label">Texto Hero</label><input class="field-input" id="cfgHero" value="${escapeHtml(state.config.heroText)}" /></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                  <div><label class="form-label">Teléfono WhatsApp</label><input class="field-input" id="cfgPhone" value="${escapeHtml(state.config.phone)}" /></div>
+                  <div><label class="form-label">Envío gratis desde (COP)</label><input class="field-input" id="cfgShip" type="number" value="${state.config.freeShippingThresholdCop}" /></div>
                 </div>
-                <div class="form-stack">
-                  ${adminFilteredProducts
-                    .map(
-                      (p) => `
-                    <div class="surface-card" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
-                      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-                        <div style="width:48px;height:48px;border-radius:10px;overflow:hidden;flex-shrink:0;background:var(--surface-elev);display:flex;align-items:center;justify-content:center;">
-                          ${p.imageUri ? `<img src="${escapeHtml(p.imageUri)}" alt="" style="width:100%;height:100%;object-fit:cover;" />` : `<strong style="color:var(--accent);">${escapeHtml(p.name.slice(0, 2).toUpperCase())}</strong>`}
-                        </div>
-                        <div style="min-width:0;">
-                          <strong style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name)}</strong>
-                          <small style="color:var(--muted);">${formatCop(p.basePriceCop)} · ${p.isAvailable ? 'Disponible' : 'Agotado'}</small>
-                        </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                  <div><label class="form-label">% Descuento oferta</label><input class="field-input" id="cfgDisc" type="number" value="${state.config.discountPercent}" /></div>
+                  <div><label class="form-label">Color acento</label><input class="field-input" id="cfgAccent" type="color" style="height:44px;padding:4px;" value="${escapeHtml(state.config.accentHex)}" /></div>
+                </div>
+                <div class="filter-scroll">
+                  ${LUXURY_ACCENT_PRESETS.map(
+                    (preset) => `
+                    <button type="button" class="filter-pill ${state.config.accentHex.toUpperCase() === preset.hex ? 'active' : ''}" data-action="preset-color" data-hex="${preset.hex}">
+                      <span style="width:10px;height:10px;border-radius:50%;background:${preset.hex};display:inline-block;"></span>
+                      ${escapeHtml(preset.name)}
+                    </button>`
+                  ).join('')}
+                </div>
+                <div><label class="form-label">Enlace comunidad WhatsApp WIDAX</label><input class="field-input" id="cfgCommunityUrl" type="url" value="${escapeHtml(state.config.communityWhatsappUrl || COMMUNITY_WHATSAPP_URL)}" /></div>
+                <div><label class="form-label">Cambiar clave del panel (opcional)</label><input class="field-input" id="cfgNewPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="•••• (dejar vacío para mantener)" /></div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:13px;">
+                  <input type="checkbox" id="cfgShowOffer" ${state.config.showOffer ? 'checked' : ''} /> Mostrar banner de oferta especial
+                </label>
+                <button type="submit" class="gold-btn" style="width:100%;">Guardar configuración de tienda</button>
+              </form>
+            </div>`
+          : `<div class="surface-card">
+              <span class="eyebrow-mini" style="color:${escapeHtml(activeProfile.accentHex)};margin-bottom:6px;">PERFIL DE EMPRESA · ${escapeHtml(activeEco.shortLabel)}</span>
+              <h3 style="margin-bottom:6px;">${escapeHtml(activeProfile.publicName)}</h3>
+              <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Edita los datos públicos de esta división. Se reflejan en tiempo real en el hub WIDAX Meta y fichas de producto.</p>
+              <form class="form-stack" id="adminCompanyForm">
+                <div><label class="form-label">Nombre público de la empresa</label><input class="field-input" id="compPublicName" required value="${escapeHtml(activeProfile.publicName)}" /></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                  <div><label class="form-label">División</label><input class="field-input" id="compDivision" value="${escapeHtml(activeProfile.division)}" /></div>
+                  <div><label class="form-label">Distintivo</label><input class="field-input" id="compSpotlight" value="${escapeHtml(activeProfile.spotlightLabel)}" /></div>
+                </div>
+                <div><label class="form-label">Propuesta de valor / Eslogan</label><input class="field-input" id="compSlogan" value="${escapeHtml(activeProfile.slogan)}" /></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                  <div><label class="form-label">WhatsApp división</label><input class="field-input" id="compPhone" value="${escapeHtml(activeProfile.contactPhone)}" /></div>
+                  <div><label class="form-label">Correo división</label><input class="field-input" id="compEmail" value="${escapeHtml(activeProfile.contactEmail)}" /></div>
+                </div>
+                <div><label class="form-label">Color de división</label><input class="field-input" id="compAccent" type="color" style="height:44px;padding:4px;" value="${escapeHtml(activeProfile.accentHex)}" /></div>
+                <div class="filter-scroll">
+                  ${LUXURY_ACCENT_PRESETS.map(
+                    (preset) => `
+                    <button type="button" class="filter-pill ${activeProfile.accentHex.toUpperCase() === preset.hex ? 'active' : ''}" data-action="eco-preset-color" data-hex="${preset.hex}">
+                      <span style="width:10px;height:10px;border-radius:50%;background:${preset.hex};display:inline-block;"></span>
+                      ${escapeHtml(preset.name)}
+                    </button>`
+                  ).join('')}
+                </div>
+                <button type="submit" class="gold-btn" style="width:100%;">Guardar perfil de empresa</button>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                  <button type="button" class="outline-btn" data-action="eco-apply-theme">Aplicar estilo en tienda</button>
+                  <button type="button" class="outline-btn" data-action="select-admin-eco" data-eco="ALL">Configuración global</button>
+                </div>
+              </form>
+            </div>`
+        : state.adminTab === 'CATALOG'
+          ? `<div>
+              <p style="font-size:12px;color:var(--emerald);margin-bottom:12px;">✓ ${escapeHtml(activeProfile.publicName)} · ${scopedProducts.length} productos en división</p>
+              <div class="two-col-grid">
+                <div class="surface-card">
+                  <h3 style="margin-bottom:12px;">Añadir producto</h3>
+                  <form class="form-stack" id="adminAddProductForm">
+                    <div><label class="form-label">Nombre</label><input class="field-input" id="newProdName" required placeholder="Ej: Elixir Dorado" /></div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                      <div>
+                        <label class="form-label">Universo</label>
+                        <select class="field-input" id="newProdUniverse">
+                          <option value="FRAGRANCE" ${defaultNewUniverse === 'FRAGRANCE' ? 'selected' : ''}>Fragancias</option>
+                          <option value="SUPPLEMENT" ${defaultNewUniverse === 'SUPPLEMENT' ? 'selected' : ''}>Suplementos</option>
+                          <option value="TRAINING" ${defaultNewUniverse === 'TRAINING' ? 'selected' : ''}>Entrenamiento</option>
+                        </select>
                       </div>
-                      <div style="display:flex;gap:6px;align-items:center;">
-                        <label class="filter-pill" style="cursor:pointer;padding:6px 10px;font-size:11px;" title="Subir foto">
-                          📷
-                          <input type="file" accept="image/*" hidden data-upload-id="${escapeHtml(p.id)}" />
-                        </label>
-                        <button class="filter-pill ${p.isAvailable ? 'active' : ''}" style="padding:6px 10px;font-size:11px;" data-action="toggle-avail" data-id="${escapeHtml(p.id)}">
-                          ${p.isAvailable ? 'Stock' : 'Off'}
-                        </button>
-                        ${p.id.startsWith('custom_') ? `<button class="filter-pill danger-btn" style="padding:6px 10px;" data-action="delete-product" data-id="${escapeHtml(p.id)}">✕</button>` : ''}
-                      </div>
-                    </div>`
-                    )
-                    .join('')}
+                      <div><label class="form-label">Empresa / Marca</label><input class="field-input" id="newProdCompany" value="${escapeHtml(defaultCompanyInput)}" placeholder="Ej: DRAKO / ESENZA" /></div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                      <div><label class="form-label">Categoría</label><input class="field-input" id="newProdCat" placeholder="${escapeHtml(activeEco.defaultCategoryHint)}" /></div>
+                      <div><label class="form-label">Precio (COP)</label><input class="field-input" id="newProdPrice" type="number" required value="95000" /></div>
+                    </div>
+                    <div><label class="form-label">Descripción</label><input class="field-input" id="newProdDesc" placeholder="Descripción corta..." /></div>
+                    <div>
+                      <label class="form-label" for="newProdFile">Subir foto desde dispositivo</label>
+                      <input class="field-input" id="newProdFile" type="file" accept="image/*" />
+                      ${state.newProductDraftImage ? `<img src="${escapeHtml(state.newProductDraftImage)}" alt="Vista previa" style="margin-top:8px;height:72px;border-radius:10px;object-fit:cover;" />` : ''}
+                    </div>
+                    <button type="submit" class="gold-btn" style="width:100%;">Agregar al catálogo</button>
+                  </form>
+                </div>
+                <div>
+                  <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="search" class="search-input" id="adminSearchInput" placeholder="Filtrar productos de ${escapeHtml(activeEco.shortLabel)}..." value="${escapeHtml(state.adminSearchQuery)}" />
+                  </div>
+                  <div class="form-stack">
+                    ${adminFilteredProducts
+                      .map(
+                        (p) => `
+                      <div class="surface-card" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                          <div style="width:48px;height:48px;border-radius:10px;overflow:hidden;flex-shrink:0;background:var(--surface-elev);display:flex;align-items:center;justify-content:center;">
+                            ${p.imageUri ? `<img src="${escapeHtml(p.imageUri)}" alt="" style="width:100%;height:100%;object-fit:cover;" />` : `<strong style="color:var(--accent);">${escapeHtml(p.name.slice(0, 2).toUpperCase())}</strong>`}
+                          </div>
+                          <div style="min-width:0;">
+                            <strong style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name)}</strong>
+                            <small style="color:var(--muted);">${escapeHtml(getProductCompany(p))} · ${formatCop(p.basePriceCop)} · ${p.isAvailable ? 'Disponible' : 'Agotado'}</small>
+                          </div>
+                        </div>
+                        <div style="display:flex;gap:6px;align-items:center;">
+                          <label class="filter-pill" style="cursor:pointer;padding:6px 10px;font-size:11px;" title="Subir foto">
+                            📷
+                            <input type="file" accept="image/*" hidden data-upload-id="${escapeHtml(p.id)}" />
+                          </label>
+                          <button class="filter-pill ${p.isAvailable ? 'active' : ''}" style="padding:6px 10px;font-size:11px;" data-action="toggle-avail" data-id="${escapeHtml(p.id)}">
+                            ${p.isAvailable ? 'Stock' : 'Off'}
+                          </button>
+                          ${p.id.startsWith('custom_') ? `<button class="filter-pill danger-btn" style="padding:6px 10px;" data-action="delete-product" data-id="${escapeHtml(p.id)}">✕</button>` : ''}
+                        </div>
+                      </div>`
+                      )
+                      .join('')}
+                  </div>
                 </div>
               </div>
             </div>`
           : `<div>
+              <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">${escapeHtml(activeProfile.publicName)} · Resumen últimos 7 días</p>
               <div class="kpi-grid">
                 <div class="kpi-card"><span>INGRESOS</span><div class="kpi-value">${formatCop(totalIncome)}</div></div>
                 <div class="kpi-card"><span>EGRESOS</span><div class="kpi-value" style="color:var(--coral);">${formatCop(totalExpense)}</div></div>
-                <div class="kpi-card"><span>UTILIDAD NETA</span><div class="kpi-value" style="color:var(--emerald);">${formatCop(netProfit)}</div></div>
+                <div class="kpi-card"><span>UTILIDAD NETA</span><div class="kpi-value" style="color:${netProfit >= 0 ? 'var(--emerald)' : 'var(--coral)'};">${formatCop(netProfit)}</div></div>
                 <div class="kpi-card"><span>MARGEN</span><div class="kpi-value">${marginPct}%</div></div>
+                <div class="kpi-card"><span>PEDIDOS</span><div class="kpi-value" style="color:var(--off-white);">${totalOrdersCount}</div></div>
+                <div class="kpi-card"><span>TICKET PROMEDIO</span><div class="kpi-value">${formatCop(avgTicket)}</div></div>
               </div>
               <div class="two-col-grid">
                 <div class="surface-card">
@@ -1580,7 +1938,7 @@
                   </div>
                 </div>
                 <div class="surface-card">
-                  <h3 style="margin-bottom:10px;">Registrar egreso</h3>
+                  <h3 style="margin-bottom:10px;">Registrar egreso (${escapeHtml(activeEco.shortLabel)})</h3>
                   <form class="form-stack" id="adminExpenseForm" style="margin-bottom:14px;">
                     <input class="field-input" id="expConcept" required placeholder="Concepto (ej: Empaques de lujo)" />
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -1592,25 +1950,28 @@
                       </select>
                       <input class="field-input" id="expAmount" type="number" required placeholder="Monto COP" />
                     </div>
-                    <button type="submit" class="gold-btn compact">Agregar egreso</button>
+                    <button type="submit" class="gold-btn compact">Agregar egreso (${escapeHtml(activeEco.shortLabel)})</button>
                   </form>
                   <div>
-                    ${state.expenses
-                      .map(
-                        (e) => `
-                      <div class="cart-item">
-                        <div><strong>${escapeHtml(e.concept)}</strong><small style="display:block;color:var(--muted);">${escapeHtml(e.category)}</small></div>
-                        <div style="display:flex;align-items:center;gap:8px;">
-                          <strong style="color:var(--coral);">${formatCop(e.amountCop)}</strong>
-                          <button data-action="delete-expense" data-id="${e.id}" style="color:var(--coral);">✕</button>
-                        </div>
-                      </div>`
-                      )
-                      .join('')}
+                    ${scopedExpenses.length === 0
+                      ? `<p style="font-size:12px;color:var(--muted);padding:10px 0;">Aún no hay egresos registrados para ${escapeHtml(activeProfile.publicName)}.</p>`
+                      : scopedExpenses
+                          .map(
+                            (e) => `
+                          <div class="cart-item">
+                            <div><strong>${escapeHtml(e.concept)}</strong><small style="display:block;color:var(--muted);">${escapeHtml(e.category)}</small></div>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                              <strong style="color:var(--coral);">${formatCop(e.amountCop)}</strong>
+                              <button data-action="delete-expense" data-id="${e.id}" style="color:var(--coral);">✕</button>
+                            </div>
+                          </div>`
+                          )
+                          .join('')}
                   </div>
                 </div>
               </div>
             </div>`}
+      </div>
     `;
   }
 
@@ -1633,9 +1994,18 @@
     const fav = isInWishlist(product.id);
     const hasOlfactory = Boolean(product.olfactoryTop || product.olfactoryHeart || product.olfactoryBase);
 
+    const waClean = String(state.config.phone || '').replace(/\D/g, '');
+    const waInquiryUrl = `https://wa.me/${waClean}?text=${encodeURIComponent(`Hola ${getProductCompany(product)}, me interesa ${product.name} (${opt ? opt.label : 'estándar'}) de ${formatCop(unitPrice)}.`)}`;
+
     body.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <span class="eyebrow">${escapeHtml(product.categoryLabel)}</span>
+        <div class="modal-crest-row" style="flex-wrap:wrap;">
+          <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="modal-crest-img" />
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="company-chip">${escapeHtml(getProductCompany(product))}</span>
+            <span class="eyebrow">${escapeHtml(product.categoryLabel)}</span>
+          </div>
+        </div>
         <div style="display:flex;gap:8px;">
           <button class="icon-btn small ${fav ? 'active' : ''}" data-action="toggle-fav" data-id="${escapeHtml(product.id)}" aria-label="Wishlist">${fav ? '♥' : '♡'}</button>
           <button class="icon-btn small" id="closeDetailBtn" aria-label="Cerrar detalle">✕</button>
@@ -1673,10 +2043,13 @@
             </div>
             <strong class="serif-price" style="font-size:18px;">Total: ${formatCop(total)}</strong>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
             <button class="outline-btn" data-action="detail-add" ${product.isAvailable ? '' : 'disabled'}>Añadir al carrito</button>
             <button class="gold-btn" data-action="detail-buy" ${product.isAvailable ? '' : 'disabled'}>Pedir ahora</button>
           </div>
+          <a href="${waInquiryUrl}" target="_blank" rel="noopener noreferrer" class="outline-btn" style="width:100%;min-height:42px;">
+            💬 Consultar por WhatsApp
+          </a>
           ${hasOlfactory
             ? `<div class="detail-section">
                 <span class="eyebrow-mini" style="margin-bottom:8px;">PIRÁMIDE OLFATIVA</span>
@@ -1780,6 +2153,10 @@
       return `
         <div class="compare-cell">
           <div class="compare-kv">
+            <small>Empresa</small>
+            <strong style="color:var(--accent);">${escapeHtml(getProductCompany(p))}</strong>
+          </div>
+          <div class="compare-kv">
             <small>Estado</small>
             <strong style="color:${p.isAvailable ? 'var(--emerald)' : 'var(--coral)'};">${p.isAvailable ? 'En stock' : 'Agotado'}</strong>
           </div>
@@ -1857,7 +2234,7 @@
     body.innerHTML = `
       <div class="compare-head-bar">
         <div class="modal-crest-row">
-          <img src="${DRAKO_LOGO_SRC}" alt="DRAKO" class="modal-crest-img" />
+          <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="modal-crest-img" />
           <div>
             <span class="eyebrow">COMPARATIVA TÉCNICA</span>
             <h2 id="compareTitle" style="font-size:22px;">Especificaciones lado a lado</h2>
@@ -1998,8 +2375,8 @@
     document.getElementById('authModalBody').innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <div class="modal-crest-row">
-          <img src="${DRAKO_LOGO_SRC}" alt="DRAKO" class="modal-crest-img" />
-          <span class="eyebrow">CUENTA DRAKO · ESENZA</span>
+          <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="modal-crest-img" />
+          <span class="eyebrow">CUENTA WIDAX GROUP</span>
         </div>
         <button class="icon-btn small" id="closeAuthBtn">✕</button>
       </div>
@@ -2042,7 +2419,7 @@
       const msg = `Hola ${state.config.brandName}, acabo de confirmar mi pedido #${ord.id}:\nCliente: ${ord.customerName}\nCiudad: ${ord.city} - ${ord.address}\nPago: ${ord.paymentMethod}\nArtículos: ${ord.itemsSummary}\nTotal: ${formatCop(ord.totalCop)}`;
       body.innerHTML = `
         <div style="text-align:center;padding:12px 4px;">
-          <div class="center-crest-hero"><img src="${DRAKO_LOGO_SRC}" alt="DRAKO Suplementos" /></div>
+          <div class="center-crest-hero"><img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" /></div>
           <div style="font-size:26px;color:var(--emerald);margin-bottom:4px;">✓</div>
           <h2 id="checkoutModalTitle">¡Pedido #${ord.id} confirmado!</h2>
           <p style="font-size:13px;color:var(--soft-white);margin:8px 0 14px;">Gracias, ${escapeHtml(ord.customerName)}. Total: ${formatCop(ord.totalCop)} (${escapeHtml(ord.paymentMethod)}).</p>
@@ -2058,7 +2435,7 @@
     body.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <div class="modal-crest-row">
-          <img src="${DRAKO_LOGO_SRC}" alt="DRAKO" class="modal-crest-img" />
+          <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="modal-crest-img" />
           <span class="eyebrow">FINALIZAR COMPRA</span>
         </div>
         <button class="icon-btn small" id="closeCheckoutBtn">✕</button>
@@ -2231,6 +2608,11 @@
         return;
       }
 
+      if (target.dataset.nav === 'home') {
+        navigate('home');
+        return;
+      }
+
       if (target.dataset.route) {
         if (target.dataset.route === 'catalog') {
           state.selectedUniverse = null;
@@ -2388,7 +2770,45 @@
           renderCartDrawer(true);
         }
       } else if (action === 'admin-tab') {
-        state.adminTab = target.dataset.tab;
+        const tabOrder = ['STORE', 'CATALOG', 'FINANCE'];
+        const nextTab = target.dataset.tab;
+        const prevIdx = tabOrder.indexOf(state.adminTab);
+        const nextIdx = tabOrder.indexOf(nextTab);
+        state.adminTransitionDir = nextIdx >= prevIdx ? 'next' : 'prev';
+        state.adminTab = nextTab;
+        render();
+      } else if (action === 'select-admin-eco') {
+        const nextEco = target.dataset.eco || 'ALL';
+        const prevIdx = ECOSYSTEM_COMPANIES.findIndex((c) => c.id === state.adminEcosystem);
+        const nextIdx = ECOSYSTEM_COMPANIES.findIndex((c) => c.id === nextEco);
+        state.adminTransitionDir = nextIdx >= prevIdx ? 'next' : 'prev';
+        state.adminEcosystem = nextEco;
+        render();
+      } else if (action === 'eco-open-public') {
+        const eco = getEcosystemMeta();
+        if (eco.id === 'WIDAX_PERFORMANCE') {
+          navigate('training');
+        } else {
+          state.selectedUniverse = eco.targetUniverse || null;
+          state.favoritesOnly = false;
+          navigate('catalog');
+        }
+      } else if (action === 'eco-preset-color') {
+        const eco = getEcosystemMeta();
+        if (eco.id !== 'ALL') {
+          state.ecosystemProfiles[eco.id] = {
+            ...getEcosystemProfile(eco.id),
+            accentHex: target.dataset.hex,
+          };
+          saveJson(STORAGE_KEYS.ECOSYSTEM_PROFILES, state.ecosystemProfiles);
+          render();
+        }
+      } else if (action === 'eco-apply-theme') {
+        const profile = getEcosystemProfile();
+        state.config.accentHex = profile.accentHex;
+        state.config.slogan = profile.slogan;
+        saveJson(STORAGE_KEYS.CONFIG, state.config);
+        showToast(`✓ Acento y estilo de ${profile.publicName} aplicados`);
         render();
       } else if (action === 'admin-lock') {
         state.isAdminUnlocked = false;
@@ -2551,19 +2971,40 @@
           showToast('✓ Panel desbloqueado');
           render();
         } else {
-          showToast('PIN incorrecto (usa 2398)');
+          showToast('Contraseña incorrecta. Verifica tu clave de acceso.');
         }
+      } else if (e.target.id === 'adminCompanyForm') {
+        const eco = getEcosystemMeta();
+        if (eco.id === 'ALL') return;
+        const current = getEcosystemProfile(eco.id);
+        state.ecosystemProfiles[eco.id] = {
+          ...current,
+          publicName: document.getElementById('compPublicName').value.trim() || eco.displayName,
+          division: document.getElementById('compDivision').value.trim() || eco.division,
+          spotlightLabel: document.getElementById('compSpotlight').value.trim() || eco.spotlightLabel,
+          slogan: document.getElementById('compSlogan').value.trim() || eco.tagline,
+          contactPhone: document.getElementById('compPhone').value.trim() || '+57 321 655 5106',
+          contactEmail: document.getElementById('compEmail').value.trim() || eco.contactEmail,
+          accentHex: document.getElementById('compAccent').value || current.accentHex,
+        };
+        saveJson(STORAGE_KEYS.ECOSYSTEM_PROFILES, state.ecosystemProfiles);
+        showToast(`✓ Perfil de ${state.ecosystemProfiles[eco.id].publicName} guardado`);
+        render();
       } else if (e.target.id === 'adminStoreForm') {
+        const nextPin = document.getElementById('cfgNewPin')?.value.trim() || '';
+        const communityUrl = document.getElementById('cfgCommunityUrl')?.value.trim() || COMMUNITY_WHATSAPP_URL;
         state.config = {
           ...state.config,
           brandName: document.getElementById('cfgBrand').value.trim() || 'ESENZA',
           slogan: document.getElementById('cfgSlogan').value.trim(),
           heroText: document.getElementById('cfgHero').value.trim(),
           phone: document.getElementById('cfgPhone').value.trim(),
+          communityWhatsappUrl: communityUrl,
           freeShippingThresholdCop: Number(document.getElementById('cfgShip').value || 150000),
           discountPercent: Number(document.getElementById('cfgDisc').value || 20),
           accentHex: document.getElementById('cfgAccent').value,
           showOffer: document.getElementById('cfgShowOffer').checked,
+          adminPin: nextPin.length >= 4 ? nextPin : (state.config.adminPin || '2398'),
         };
         saveJson(STORAGE_KEYS.CONFIG, state.config);
         showToast('✓ Tienda actualizada');
@@ -2571,14 +3012,16 @@
       } else if (e.target.id === 'adminAddProductForm') {
         const name = document.getElementById('newProdName').value.trim();
         const universe = document.getElementById('newProdUniverse').value;
+        const companyName = document.getElementById('newProdCompany')?.value.trim() || '';
         const cat = document.getElementById('newProdCat').value.trim() || 'EDICIÓN BOUTIQUE';
         const price = Number(document.getElementById('newProdPrice').value || 0);
-        const desc = document.getElementById('newProdDesc').value.trim() || 'Edición exclusiva ESENZA.';
+        const desc = document.getElementById('newProdDesc').value.trim() || 'Edición exclusiva WIDAX GROUP.';
         if (!name || price <= 0) return;
         state.products.unshift({
           id: `custom_${Date.now()}`,
           name,
           universe,
+          companyName,
           categoryLabel: cat.toUpperCase(),
           gender: 'UNISEX',
           inspiredBy: '',
@@ -2606,15 +3049,20 @@
         const category = document.getElementById('expCat').value;
         const amount = Number(document.getElementById('expAmount').value || 0);
         if (!concept || amount <= 0) return;
+        const eco = getEcosystemMeta();
+        const scopedCategory =
+          eco.id === 'ALL' || category.toLowerCase().includes(eco.shortLabel.toLowerCase())
+            ? category
+            : `${category} · ${eco.shortLabel}`;
         state.expenses.unshift({
           id: Date.now(),
           concept,
-          category,
+          category: scopedCategory,
           amountCop: amount,
           createdAtMillis: Date.now(),
         });
         saveJson(STORAGE_KEYS.EXPENSES, state.expenses);
-        showToast('✓ Egreso registrado');
+        showToast(`✓ Egreso registrado (${eco.shortLabel})`);
         render();
       }
     });

@@ -91,12 +91,122 @@ data class Product(
     val minPriceCop: Long
         get() = if (sizes.isNotEmpty()) sizes.minOf { it.priceCop } else basePriceCop
 
+    val companyName: String
+        get() = when (universe) {
+            ProductUniverse.FRAGRANCE -> "ESENZA Parfums"
+            ProductUniverse.SUPPLEMENT -> "DRAKO Suplementos"
+            ProductUniverse.TRAINING -> "WIDAX Performance"
+        }
+
     val initials: String
         get() = name.split(" ")
             .filter { it.isNotBlank() }
             .take(2)
             .joinToString("") { it.first().uppercase() }
 }
+
+data class MetaPartnerCompany(
+    val id: String,
+    val name: String,
+    val division: String,
+    val tagline: String,
+    val universe: ProductUniverse?,
+    val badge: String,
+)
+
+enum class EcosystemCompany(
+    val shortLabel: String,
+    val displayName: String,
+    val division: String,
+    val tagline: String,
+    val accentHex: String,
+    val targetUniverse: ProductUniverse?,
+    val defaultCategoryHint: String,
+    val revenueWeight: Double,
+    val baseOrdersCount: Int,
+) {
+    ALL(
+        shortLabel = "Todas",
+        displayName = "WIDAX GROUP",
+        division = "Ecosistema Meta",
+        tagline = "INNOVACIÓN. RENDIMIENTO. ESTILO.",
+        accentHex = "#C9A961",
+        targetUniverse = null,
+        defaultCategoryHint = "EDICIÓN BOUTIQUE",
+        revenueWeight = 1.0,
+        baseOrdersCount = 46,
+    ),
+    DRAKO(
+        shortLabel = "DRAKO",
+        displayName = "DRAKO Suplementos",
+        division = "Nutrición Deportiva",
+        tagline = "Creatina Healthy Sports 50/100 serv y Mass Evolution 2, 4 y 10 lb.",
+        accentHex = "#C95D5D",
+        targetUniverse = ProductUniverse.SUPPLEMENT,
+        defaultCategoryHint = "50 SERVICIOS · SUPLEMENTO",
+        revenueWeight = 0.34,
+        baseOrdersCount = 16,
+    ),
+    ESENZA(
+        shortLabel = "ESENZA",
+        displayName = "ESENZA Parfums",
+        division = "Alta Perfumería",
+        tagline = "Extractos de autor de 10 ml a 100 ml con fijación superior a 10 horas.",
+        accentHex = "#C9A961",
+        targetUniverse = ProductUniverse.FRAGRANCE,
+        defaultCategoryHint = "UNISEX · EXTRAIT DE PARFUM",
+        revenueWeight = 0.48,
+        baseOrdersCount = 22,
+    ),
+    WIDAX_PERFORMANCE(
+        shortLabel = "WIDAX Perf.",
+        displayName = "WIDAX Performance",
+        division = "Coaching & Planes 1:1",
+        tagline = "Programas por objetivos, nutrición inteligente y seguimiento semanal.",
+        accentHex = "#4CA67A",
+        targetUniverse = ProductUniverse.TRAINING,
+        defaultCategoryHint = "PROGRAMA 1:1",
+        revenueWeight = 0.18,
+        baseOrdersCount = 8,
+    );
+
+    companion object {
+        fun fromUniverse(universe: ProductUniverse?): EcosystemCompany = when (universe) {
+            ProductUniverse.SUPPLEMENT -> DRAKO
+            ProductUniverse.FRAGRANCE -> ESENZA
+            ProductUniverse.TRAINING -> WIDAX_PERFORMANCE
+            null -> ALL
+        }
+    }
+}
+
+data class CompanyAdminProfile(
+    val company: EcosystemCompany,
+    val publicName: String = company.displayName,
+    val division: String = company.division,
+    val slogan: String = company.tagline,
+    val accentHex: String = company.accentHex,
+    val contactPhone: String = "+57 321 655 5106",
+    val contactEmail: String = when (company) {
+        EcosystemCompany.DRAKO -> "drako@widaxgroup.com"
+        EcosystemCompany.ESENZA -> "contacto@esenza.com"
+        EcosystemCompany.WIDAX_PERFORMANCE -> "performance@widaxgroup.com"
+        EcosystemCompany.ALL -> "meta@widaxgroup.com"
+    },
+    val spotlightLabel: String = when (company) {
+        EcosystemCompany.DRAKO -> "Más fuerte. Más lejos."
+        EcosystemCompany.ESENZA -> "Tu esencia, tu transformación"
+        EcosystemCompany.WIDAX_PERFORMANCE -> "Disciplina & resultados"
+        EcosystemCompany.ALL -> "Red multi-empresa oficial"
+    },
+)
+
+data class EcosystemCompanyMetrics(
+    val company: EcosystemCompany,
+    val totalProducts: Int = 0,
+    val availableProducts: Int = 0,
+    val netProfitCop: Long = 0L,
+)
 
 data class CartItem(
     val id: Long = 0,

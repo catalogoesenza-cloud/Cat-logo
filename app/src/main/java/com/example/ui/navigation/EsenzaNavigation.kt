@@ -9,6 +9,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.example.data.model.EcosystemCompany
 import com.example.data.model.ProductUniverse
 import com.example.ui.components.AdminScreen
 import com.example.ui.screens.CatalogScreen
@@ -146,6 +147,14 @@ fun EsenzaNavHost(
                 viewModel = viewModel,
                 onGoToFragranceCatalog = {
                     navController.navigateToFragranceCatalog(viewModel, ProductUniverse.FRAGRANCE)
+                },
+                onOpenEcosystemPublicView = { company ->
+                    when (company) {
+                        EcosystemCompany.WIDAX_PERFORMANCE -> navController.navigateTopLevel(EsenzaRoutes.TRAINING)
+                        EcosystemCompany.DRAKO -> navController.navigateToFragranceCatalog(viewModel, ProductUniverse.SUPPLEMENT)
+                        EcosystemCompany.ESENZA -> navController.navigateToFragranceCatalog(viewModel, ProductUniverse.FRAGRANCE)
+                        EcosystemCompany.ALL -> navController.navigateToFragranceCatalog(viewModel, null)
+                    }
                 },
                 onLockAndExit = {
                     viewModel.closeAdmin(lock = true)

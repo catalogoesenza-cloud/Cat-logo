@@ -115,17 +115,23 @@ fun CartBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column {
-                    Text(
-                        text = "Tu carrito",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = OffWhite,
-                    )
-                    Text(
-                        text = "${state.cartCount} ${if (state.cartCount == 1) "artículo" else "artículos"}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = accent,
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    WidaxGroupLogoBadge(width = 54.dp, height = 36.dp, cornerRadius = 9.dp)
+                    Column {
+                        Text(
+                            text = "Tu carrito",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = OffWhite,
+                        )
+                        Text(
+                            text = "${state.cartCount} ${if (state.cartCount == 1) "artículo" else "artículos"}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = accent,
+                        )
+                    }
                 }
                 if (state.cartItems.isNotEmpty()) {
                     TextButton(onClick = onClearCart) {
@@ -480,7 +486,7 @@ fun CheckoutBottomSheet(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    DrakoCrestMedallion()
+                    WidaxCrestMedallion(width = 112.dp, height = 72.dp)
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
@@ -541,7 +547,7 @@ fun CheckoutBottomSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    DrakoLogoBadge(size = 38.dp, cornerRadius = 10.dp)
+                    WidaxGroupLogoBadge(width = 54.dp, height = 36.dp, cornerRadius = 9.dp)
                     Text(
                         text = "Finalizar compra",
                         style = MaterialTheme.typography.headlineMedium,

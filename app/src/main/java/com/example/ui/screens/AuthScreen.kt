@@ -57,8 +57,8 @@ import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import com.example.auth.onGoogleSignInClicked
 import com.example.data.model.CurrencyFormatter
-import com.example.ui.components.DrakoCrestMedallion
 import com.example.ui.components.EsenzaBrandLogo
+import com.example.ui.components.WidaxCrestMedallion
 import com.example.ui.theme.CardSurface
 import com.example.ui.theme.DangerCoral
 import com.example.ui.theme.ElevatedSurface
@@ -107,7 +107,7 @@ fun SignInBottomSheet(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            DrakoCrestMedallion()
+            WidaxCrestMedallion(width = 116.dp, height = 74.dp)
             EsenzaBrandLogo(brandName = brandName)
 
             val headline = remember(accent, pendingCheckout) {

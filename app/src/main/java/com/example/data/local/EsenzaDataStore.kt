@@ -26,6 +26,7 @@ class EsenzaDataStore(private val context: Context) {
         val EMAIL = stringPreferencesKey("email")
         val CITY = stringPreferencesKey("city")
         val HERO_TEXT = stringPreferencesKey("hero_text")
+        val COMMUNITY_WHATSAPP_URL = stringPreferencesKey("community_whatsapp_url")
         val FREE_SHIP = longPreferencesKey("free_ship")
         val DISCOUNT_PCT = intPreferencesKey("discount_pct")
         val OFFER_DAYS = intPreferencesKey("offer_days")
@@ -52,6 +53,7 @@ class EsenzaDataStore(private val context: Context) {
             email = prefs[Keys.EMAIL] ?: default.email,
             city = prefs[Keys.CITY] ?: default.city,
             heroText = prefs[Keys.HERO_TEXT] ?: default.heroText,
+            communityWhatsappUrl = prefs[Keys.COMMUNITY_WHATSAPP_URL] ?: default.communityWhatsappUrl,
             freeShippingThresholdCop = prefs[Keys.FREE_SHIP] ?: default.freeShippingThresholdCop,
             discountPercent = prefs[Keys.DISCOUNT_PCT] ?: default.discountPercent,
             offerDurationDays = days,
@@ -94,6 +96,8 @@ class EsenzaDataStore(private val context: Context) {
                 city = prefs[Keys.CITY] ?: "Colombia",
                 heroText = prefs[Keys.HERO_TEXT]
                     ?: "Entrenamiento personalizado, suplementos de alto rendimiento y fragancias exclusivas.",
+                communityWhatsappUrl = prefs[Keys.COMMUNITY_WHATSAPP_URL]
+                    ?: "https://chat.whatsapp.com/GJXtfCdPu64JNj3c9ggRyM",
                 freeShippingThresholdCop = prefs[Keys.FREE_SHIP] ?: 150_000L,
                 discountPercent = prefs[Keys.DISCOUNT_PCT] ?: 20,
                 offerDurationDays = prefs[Keys.OFFER_DAYS] ?: 7,
@@ -109,6 +113,7 @@ class EsenzaDataStore(private val context: Context) {
             prefs[Keys.EMAIL] = updated.email
             prefs[Keys.CITY] = updated.city
             prefs[Keys.HERO_TEXT] = updated.heroText
+            prefs[Keys.COMMUNITY_WHATSAPP_URL] = updated.communityWhatsappUrl
             prefs[Keys.FREE_SHIP] = updated.freeShippingThresholdCop
             prefs[Keys.DISCOUNT_PCT] = updated.discountPercent
             prefs[Keys.OFFER_DAYS] = updated.offerDurationDays

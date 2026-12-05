@@ -16,14 +16,19 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import androidx.compose.ui.test.performTextReplacement
 import com.example.data.local.EsenzaDataStore
 import com.example.data.local.EsenzaDatabase
+import com.example.data.model.EcosystemCompany
 import com.example.data.model.ProductUniverse
 import com.example.data.model.UserAccountDetails
 import com.example.data.repository.EsenzaRepository
+import com.example.ui.state.AdminTab
+import com.example.ui.state.EsenzaViewModel
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -405,5 +410,31 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("orders_lazy_list")
             .performScrollToNode(hasTestTag("widax_community_join_button"))
         composeRule.onNodeWithTag("widax_community_join_button").assertExists()
+    }
+
+    @Test
+    fun `admin lock screen never exposes password hint in ui`() {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("switcher_admin_panel").assertIsDisplayed().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("admin_pin_input").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("admin_pin_input").assertIsDisplayed()
+        composeRule.onAllNodesWithText("2398", substring = true).fetchSemanticsNodes().let {
+            assertTrue("Admin password must never be shown in UI", it.isEmpty())
+        }
+    }
+
+    @Test
+    fun `widax meta hub renders partner companies on home`() {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("hero_explore_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_lazy_list")
+            .performScrollToNode(hasTestTag("widax_meta_hub"))
+        composeRule.onNodeWithTag("widax_meta_hub").assertExists()
+        composeRule.onNodeWithText("Empresas unidas en WIDAX Meta").assertExists()
+        composeRule.onNodeWithTag("meta_partner_drako").assertExists()
+        composeRule.onNodeWithTag("meta_partner_esenza").assertExists()
+        composeRule.onNodeWithTag("meta_partner_widax_perf").assertExists()
     }
 }
