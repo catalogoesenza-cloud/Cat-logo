@@ -226,36 +226,6 @@ a {
   justify-content: center;
 }
 
-.quick-switcher {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 18px 10px;
-  display: flex;
-  gap: 8px;
-}
-
-.switcher-pill {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 7px 14px;
-  border-radius: 99px;
-  background: var(--surface-elev);
-  border: 1px solid var(--border-subtle);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--soft-white);
-  transition: all 0.2s ease;
-}
-
-.switcher-pill.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #080808;
-}
-
 /* Main Content */
 .main-content {
   flex: 1;
@@ -2159,3 +2129,183 @@ a {
     animation: none;
   }
 }
+
+/* Checkout Payment Gateway (Stripe Sandbox + Local Methods) */
+.pay-method-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pay-method-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 10px;
+  min-height: 58px;
+  border-radius: 12px;
+  background: var(--surface-elev);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--soft-white);
+  text-align: left;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+}
+
+.pay-method-btn:hover {
+  border-color: var(--accent);
+}
+
+.pay-method-btn.active {
+  background: rgba(var(--accent-rgb), 0.16);
+  border-color: var(--accent);
+  color: var(--off-white);
+}
+
+.pay-method-btn strong {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.pay-method-btn small {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.stripe-gateway-card {
+  border-radius: 16px;
+  padding: 14px;
+  background: radial-gradient(circle at top right, rgba(99, 91, 255, 0.16), transparent 60%),
+    linear-gradient(145deg, #0d0e14, #14141b);
+  border: 1px solid rgba(139, 133, 255, 0.38);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stripe-gateway-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stripe-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #a9a4ff;
+}
+
+.sandbox-pill {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(139, 133, 255, 0.16);
+  border: 1px solid rgba(139, 133, 255, 0.35);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #c7c3ff;
+  text-transform: uppercase;
+}
+
+.card-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-brand-chip {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--soft-white);
+}
+
+.card-brand-chip.detected {
+  background: rgba(var(--accent-rgb), 0.22);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.test-card-fill-btn {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent-light);
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px dashed rgba(var(--accent-rgb), 0.45);
+  background: rgba(var(--accent-rgb), 0.08);
+}
+
+.pay-error-banner {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(235, 87, 87, 0.14);
+  border: 1px solid rgba(235, 87, 87, 0.45);
+  color: #ff9c9c;
+  font-size: 12px;
+}
+
+.pay-processing-box {
+  text-align: center;
+  padding: 28px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.pay-spinner {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid rgba(var(--accent-rgb), 0.22);
+  border-top-color: var(--accent);
+  animation: paySpin 0.8s linear infinite;
+}
+
+@keyframes paySpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tx-receipt-box {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-elev);
+  border: 1px solid rgba(76, 166, 122, 0.4);
+  margin-bottom: 14px;
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.tx-receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tx-receipt-row span {
+  color: var(--muted);
+}
+
+@media (max-width: 560px) {
+  .pay-method-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

@@ -109,8 +109,8 @@ class ExampleRobolectricTest {
     @Test
     fun `navigation switches smoothly between fragrance catalog and admin panel`() {
         composeRule.waitForIdle()
-        // Switch directly to Admin Panel via top segmented switcher
-        composeRule.onNodeWithTag("switcher_admin_panel").assertIsDisplayed().performClick()
+        // Switch directly to Admin Panel via top admin icon button
+        composeRule.onNodeWithTag("top_admin_button").assertIsDisplayed().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("admin_pin_input").fetchSemanticsNodes().isNotEmpty()
         }
@@ -137,7 +137,7 @@ class ExampleRobolectricTest {
     @Test
     fun `clicking grid item opens detail view with full info and add to cart button`() {
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("switcher_fragrance_catalog").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("nav_tab_catalog").assertIsDisplayed().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("catalog_lazy_grid").fetchSemanticsNodes().isNotEmpty()
         }
@@ -284,7 +284,7 @@ class ExampleRobolectricTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("switcher_fragrance_catalog").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("nav_tab_catalog").assertIsDisplayed().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("catalog_lazy_grid").fetchSemanticsNodes().isNotEmpty()
         }
@@ -331,7 +331,7 @@ class ExampleRobolectricTest {
     @Test
     fun `selecting two products via compare buttons opens side by side comparison modal`() {
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("switcher_fragrance_catalog").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("nav_tab_catalog").assertIsDisplayed().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("catalog_lazy_grid").fetchSemanticsNodes().isNotEmpty()
         }
@@ -415,7 +415,7 @@ class ExampleRobolectricTest {
     @Test
     fun `admin lock screen never exposes password hint in ui`() {
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("switcher_admin_panel").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("top_admin_button").assertIsDisplayed().performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("admin_pin_input").fetchSemanticsNodes().isNotEmpty()
         }
@@ -426,15 +426,11 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `widax meta hub renders partner companies on home`() {
+    fun `home screen hides multiempresa hub from public visitors`() {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("hero_explore_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("home_lazy_list")
-            .performScrollToNode(hasTestTag("widax_meta_hub"))
-        composeRule.onNodeWithTag("widax_meta_hub").assertExists()
-        composeRule.onNodeWithText("Empresas unidas en WIDAX Meta").assertExists()
-        composeRule.onNodeWithTag("meta_partner_drako").assertExists()
-        composeRule.onNodeWithTag("meta_partner_esenza").assertExists()
-        composeRule.onNodeWithTag("meta_partner_widax_perf").assertExists()
+        assertTrue(composeRule.onAllNodesWithTag("widax_meta_hub").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("META MULTI-EMPRESA", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Empresas unidas", substring = true).fetchSemanticsNodes().isEmpty())
     }
 }

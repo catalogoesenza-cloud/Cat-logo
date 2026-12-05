@@ -518,7 +518,7 @@ fun EsenzaBrandLogo(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "WIDAX META · DRAKO × ESENZA",
+                text = "BOUTIQUE · DRAKO × ESENZA",
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 1.sp),
                 color = MutedGray,
                 maxLines = 1,
@@ -618,7 +618,7 @@ fun HeroSection(
                         .padding(horizontal = 12.dp, vertical = 5.dp),
                 ) {
                     Text(
-                        text = "WIDAX GROUP · META MULTI-EMPRESA",
+                        text = "WIDAX GROUP · BOUTIQUE EXCLUSIVA",
                         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
                         color = accent,
                         textAlign = TextAlign.Center,
@@ -632,9 +632,9 @@ fun HeroSection(
 
             val headline = remember(accent) {
                 buildAnnotatedString {
-                    append("Un ecosistema,\n")
+                    append("Esencia, fuerza\ny ")
                     withStyle(SpanStyle(color = accent, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Normal)) {
-                        append("múltiples empresas")
+                        append("rendimiento")
                     }
                     append(".")
                 }

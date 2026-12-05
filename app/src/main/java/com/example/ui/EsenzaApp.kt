@@ -81,7 +81,6 @@ import com.example.auth.attemptAutoSignIn
 import com.example.auth.authStateFlow
 import com.example.auth.signOut
 import com.example.data.model.CurrencyFormatter
-import com.example.data.model.ProductUniverse
 import com.example.data.repository.EsenzaRepository
 import com.example.ui.components.CartBottomSheet
 import com.example.ui.components.CheckoutBottomSheet
@@ -91,7 +90,6 @@ import com.example.ui.components.FloatingCompareDock
 import com.example.ui.components.ProductDetailView
 import com.example.ui.navigation.EsenzaNavHost
 import com.example.ui.navigation.EsenzaRoutes
-import com.example.ui.navigation.navigateToAdminPanel
 import com.example.ui.navigation.navigateToFragranceCatalog
 import com.example.ui.navigation.navigateToProfile
 import com.example.ui.navigation.navigateTopLevel
@@ -101,7 +99,6 @@ import com.example.ui.screens.SignInBottomSheet
 import com.example.ui.state.AppTab
 import com.example.ui.state.EsenzaViewModel
 import com.example.ui.theme.CardSurface
-import com.example.ui.theme.ElevatedSurface
 import com.example.ui.theme.EsenzaTheme
 import com.example.ui.theme.LocalEsenzaAccent
 import com.example.ui.theme.MutedGray
@@ -146,7 +143,6 @@ private fun EsenzaStorefrontContent(
     val currentRoute = navBackStackEntry?.destination?.route ?: EsenzaRoutes.HOME
     val isAdminRoute = currentRoute == EsenzaRoutes.ADMIN_PANEL
     val isProfileRoute = currentRoute == EsenzaRoutes.PROFILE
-    val isFragranceCatalogRoute = currentRoute == EsenzaRoutes.FRAGRANCE_CATALOG
 
     // Silently recognize an already-authorized Google session without blocking guest browsing
     LaunchedEffect(Unit) {
@@ -329,86 +325,6 @@ private fun EsenzaStorefrontContent(
                                             modifier = Modifier.size(20.dp),
                                         )
                                     }
-                                }
-                            }
-                        }
-                        // Segmented quick-switcher between Fragrance Catalog & Admin Panel
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .padding(bottom = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Surface(
-                                onClick = {
-                                    navController.navigateToFragranceCatalog(viewModel, ProductUniverse.FRAGRANCE)
-                                },
-                                shape = RoundedCornerShape(99.dp),
-                                color = if (isFragranceCatalogRoute) accent else ElevatedSurface,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isFragranceCatalogRoute) accent else borderSubtle,
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("switcher_fragrance_catalog"),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Storefront,
-                                        contentDescription = null,
-                                        tint = if (isFragranceCatalogRoute) ObsidianBg else accent,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "Fragancias",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (isFragranceCatalogRoute) ObsidianBg else SoftWhite,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                onClick = { navController.navigateToAdminPanel() },
-                                shape = RoundedCornerShape(99.dp),
-                                color = if (isAdminRoute) accent else ElevatedSurface,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isAdminRoute) accent else borderSubtle,
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("switcher_admin_panel"),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.AdminPanelSettings,
-                                        contentDescription = null,
-                                        tint = if (isAdminRoute) ObsidianBg else accent,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "Panel Admin",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (isAdminRoute) ObsidianBg else SoftWhite,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
                                 }
                             }
                         }

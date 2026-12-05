@@ -181,6 +181,10 @@ class AdminEcosystemRobolectricTest {
                 composeRule.onAllNodesWithTag("admin_ecosystem_selector").fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithTag("admin_ecosystem_selector").assertIsDisplayed()
+            composeRule.onNodeWithTag("admin_multicompany_overview").assertExists()
+            composeRule.onNodeWithTag("admin_overview_drako").assertExists()
+            composeRule.onNodeWithTag("admin_overview_esenza").assertExists()
+            composeRule.onNodeWithTag("admin_overview_widax_performance").assertExists()
 
             // Select DRAKO and verify Company Profile editor appears in Store tab
             composeRule.onNodeWithTag("admin_eco_drako").performScrollTo().performClick()

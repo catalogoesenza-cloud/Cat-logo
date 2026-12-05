@@ -305,13 +305,13 @@ private fun AdminEcosystemSelectorCard(
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    text = "SELECTOR DE ECOSISTEMA",
+                    text = "ECOSISTEMA MULTI-EMPRESA",
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
                     color = activeColor,
                 )
             }
             Text(
-                text = "Estado centralizado",
+                text = "Uso exclusivo admin",
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
                 color = MutedGray,
             )
@@ -453,6 +453,63 @@ private fun AdminEcosystemSelectorCard(
                         tint = accent,
                         modifier = Modifier.size(13.dp),
                     )
+                }
+            }
+        }
+
+        if (activeCompany == EcosystemCompany.ALL) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("admin_multicompany_overview"),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "EMPRESAS DEL GRUPO WIDAX",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 1.sp),
+                    color = MutedGray,
+                )
+                EcosystemCompany.entries.filter { it != EcosystemCompany.ALL }.forEach { comp ->
+                    val compProfile = state.ecosystemProfiles[comp] ?: CompanyAdminProfile(comp)
+                    val compColor = parseHexColor(compProfile.accentHex)
+                    val compMetrics = state.adminCompanyMetrics[comp] ?: EcosystemCompanyMetrics(company = comp)
+                    Surface(
+                        onClick = { onSelectCompany(comp) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = ElevatedSurface,
+                        border = BorderStroke(1.dp, compColor.copy(alpha = 0.28f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("admin_overview_${comp.name.lowercase()}"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = compProfile.publicName,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = OffWhite,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = "${compProfile.division} · ${compMetrics.availableProducts}/${compMetrics.totalProducts} stock · ${CurrencyFormatter.formatCop(compMetrics.netProfitCop)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MutedGray,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                text = "Gestionar →",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = compColor,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
                 }
             }
         }

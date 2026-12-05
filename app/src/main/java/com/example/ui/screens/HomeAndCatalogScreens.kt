@@ -93,7 +93,6 @@ import com.example.ui.components.SectionHeader
 import com.example.ui.components.TrustStrip
 import com.example.ui.components.WidaxCommunityBanner
 import com.example.ui.components.WidaxGroupLogoBadge
-import com.example.ui.components.WidaxMetaCompaniesHub
 import com.example.ui.components.esenzaFieldColors
 import com.example.ui.state.EsenzaUiState
 import com.example.ui.state.EsenzaViewModel
@@ -153,17 +152,6 @@ fun HomeScreen(
                             )
                         }
                     },
-                )
-            }
-
-            item {
-                WidaxMetaCompaniesHub(
-                    products = state.products,
-                    contactPhone = state.storeConfig.phone,
-                    ecosystemProfiles = state.ecosystemProfiles,
-                    onSelectUniverse = onExploreCatalog,
-                    onOpenTraining = onOpenTraining,
-                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
 
@@ -233,7 +221,7 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        text = "ACCESO DIRECTO POR EMPRESA",
+                        text = "CATEGORÍAS PRINCIPALES",
                         style = MaterialTheme.typography.labelSmall,
                         color = accent,
                     )

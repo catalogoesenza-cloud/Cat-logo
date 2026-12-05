@@ -512,8 +512,8 @@ private fun TechnicalSpecsColumn(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         SpecLine(
-            label = "Empresa",
-            value = product.companyName,
+            label = "Línea",
+            value = product.universe.labelEs,
             valueColor = accent,
         )
         SpecLine(

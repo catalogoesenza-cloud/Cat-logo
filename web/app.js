@@ -611,6 +611,22 @@
     promoFeedback: '',
     pendingCheckoutAfterAuth: false,
     lastPlacedOrder: null,
+    checkoutDraft: {
+      name: '',
+      phone: '',
+      city: '',
+      address: '',
+    },
+    checkoutGateway: {
+      method: 'Tarjeta crédito/débito',
+      cardHolder: '',
+      cardNumber: '',
+      cardExpiry: '',
+      cardCvc: '',
+      transferRef: '',
+      processing: false,
+      error: '',
+    },
     isAdminUnlocked: false,
     adminTab: 'STORE',
     adminEcosystem: 'ALL',
@@ -1060,7 +1076,6 @@
           >${fav ? '♥' : '♡'}</button>
         </div>
         <div class="card-body">
-          <span class="company-chip">${escapeHtml(getProductCompany(product))}</span>
           <div class="card-cat">${escapeHtml(product.categoryLabel)}</div>
           <h3 class="card-title" data-action="open-detail" data-id="${escapeHtml(product.id)}">${escapeHtml(product.name)}</h3>
           <p class="card-sub">${escapeHtml(product.inspiredBy || product.description)}</p>
@@ -1110,17 +1125,17 @@
             <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP — Innovación, Rendimiento, Estilo" class="hero-crest-img" />
           </div>
         </div>
-        <span class="pill-outline">WIDAX GROUP · META MULTI-EMPRESA</span>
-        <h1>Un ecosistema,<br>múltiples <em>empresas</em>.</h1>
-        <p>${escapeHtml(state.config.heroText)} Conectamos marcas élite de nutrición, alta perfumería y entrenamiento en una sola plataforma.</p>
+        <span class="pill-outline">WIDAX GROUP · BOUTIQUE EXCLUSIVA</span>
+        <h1>Esencia, fuerza<br>y <em>rendimiento</em>.</h1>
+        <p>${escapeHtml(state.config.heroText)} Descubre fragancias de autor, suplementación deportiva de alto nivel y planes de entrenamiento en un solo lugar.</p>
         <div class="hero-actions">
-          <button class="gold-btn" data-action="go-catalog-all">Explorar ecosistema</button>
-          <button class="outline-btn" data-action="go-universe" data-universe="SUPPLEMENT">DRAKO Suplementos</button>
-          <button class="outline-btn" data-action="go-catalog-fragrances">ESENZA Perfumería</button>
+          <button class="gold-btn" data-action="go-catalog-all">Explorar catálogo</button>
+          <button class="outline-btn" data-action="go-universe" data-universe="SUPPLEMENT">Suplementación</button>
+          <button class="outline-btn" data-action="go-catalog-fragrances">Perfumería</button>
         </div>
         <div class="hero-pills">
-          <span class="micro-pill">DRAKO · Creatina 50/100 serv &amp; Proteína 2/4/10 lb</span>
-          <span class="micro-pill">ESENZA · Extractos de autor</span>
+          <span class="micro-pill">Creatina 50/100 serv &amp; Proteína 2/4/10 lb</span>
+          <span class="micro-pill">Extractos de autor</span>
           <span class="micro-pill">Pago contra entrega</span>
         </div>
       </section>
@@ -1128,17 +1143,15 @@
       <section class="trust-strip">
         <div class="trust-tile"><span class="trust-icon">🚚</span><div><strong>Envío a Colombia</strong><span>Despacho en 24 horas</span></div></div>
         <div class="trust-tile"><span class="trust-icon">🛡</span><div><strong>Compra segura</strong><span>Pago contra entrega</span></div></div>
-        <div class="trust-tile"><span class="trust-icon">✦</span><div><strong>Calidad garantizada</strong><span>Empresas verificadas</span></div></div>
+        <div class="trust-tile"><span class="trust-icon">✦</span><div><strong>Calidad garantizada</strong><span>Selección certificada</span></div></div>
         <a href="${escapeHtml(state.config.communityWhatsappUrl || COMMUNITY_WHATSAPP_URL)}" target="_blank" rel="noopener noreferrer" class="trust-tile trust-tile-link"><span class="trust-icon">💬</span><div><strong>Comunidad WIDAX</strong><span>Unirme en WhatsApp</span></div></a>
       </section>
 
-      ${renderMetaCompaniesHubHtml()}
-
       <section class="drako-promo-banner" data-action="go-universe" data-universe="SUPPLEMENT" role="button" tabindex="0">
-        <img src="${DRAKO_BANNER_SRC}" alt="DRAKO Suplementos — Creatina Healthy Sports 50 y 100 servicios y Mass Evolution 2, 4 y 10 libras" loading="lazy" />
+        <img src="${DRAKO_BANNER_SRC}" alt="Suplementos DRAKO — Creatina Healthy Sports 50 y 100 servicios y Mass Evolution 2, 4 y 10 libras" loading="lazy" />
         <div class="drako-promo-caption">
           <div>
-            <span class="eyebrow">SUPLEMENTA TU POTENCIAL · DRAKO</span>
+            <span class="eyebrow">SUPLEMENTA TU POTENCIAL · LÍNEA DRAKO</span>
             <strong style="display:block;font-size:15px;">Creatina 50 &amp; 100 servicios · Mass Evolution 2, 4 &amp; 10 lb</strong>
           </div>
           <span class="gold-btn compact">Ver suplementos →</span>
@@ -1158,9 +1171,9 @@
       </section>
 
       <div class="section-head">
-        <h2>Explora los <em>universos</em></h2>
+        <h2>Explora las <em>categorías</em></h2>
         <div class="section-divider"></div>
-        <p class="section-sub">Cada empresa del Meta WIDAX aporta su especialidad bajo un mismo estándar premium.</p>
+        <p class="section-sub">Suplementación deportiva, perfumería de autor y entrenamiento personalizado bajo un mismo estándar premium.</p>
       </div>
 
       <section class="universe-grid">
@@ -1194,71 +1207,36 @@
     `;
   }
 
-  function renderMetaCompaniesHubHtml() {
-    const supCount = state.products.filter((p) => p.universe === 'SUPPLEMENT').length;
-    const fragCount = state.products.filter((p) => p.universe === 'FRAGRANCE').length;
-    const trnCount = state.products.filter((p) => p.universe === 'TRAINING').length;
-    const drako = getEcosystemProfile('DRAKO');
-    const esenza = getEcosystemProfile('ESENZA');
-    const widaxPerf = getEcosystemProfile('WIDAX_PERFORMANCE');
-    const waClean = String(state.config.phone || '').replace(/\D/g, '');
-    const allianceUrl = `https://wa.me/${waClean}?text=${encodeURIComponent('Hola WIDAX GROUP, quiero integrar mi empresa al ecosistema Meta WIDAX.')}`;
+  function renderAdminMultiCompanyOverviewHtml(activeEcoId) {
+    const companies = ECOSYSTEM_COMPANIES.filter((c) => c.id !== 'ALL');
     return `
-      <section class="meta-hub-section" id="widaxMetaHub">
-        <div class="meta-hub-head">
-          <div class="meta-hub-brand">
-            <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="meta-hub-logo" />
-            <div>
-              <span class="eyebrow">ECOSISTEMA MULTI-EMPRESA</span>
-              <h2 style="font-size:22px;">Empresas unidas en <em>WIDAX Meta</em></h2>
-            </div>
-          </div>
-          <span class="micro-pill">3 divisiones activas · Red B2C &amp; B2B</span>
-        </div>
-
-        <div class="meta-hub-grid">
-          <button class="meta-company-card" data-action="go-universe" data-universe="SUPPLEMENT">
-            <div class="meta-company-top">
-              <span class="meta-company-badge">${escapeHtml(drako.division)} · ${supCount} productos</span>
-              <span>◈</span>
-            </div>
-            <h3>${escapeHtml(drako.publicName)}</h3>
-            <p>${escapeHtml(drako.slogan)}</p>
-            <span class="meta-company-cta">Entrar a la empresa →</span>
-          </button>
-
-          <button class="meta-company-card" data-action="go-universe" data-universe="FRAGRANCE">
-            <div class="meta-company-top">
-              <span class="meta-company-badge">${escapeHtml(esenza.division)} · ${fragCount} esencias</span>
-              <span>✦</span>
-            </div>
-            <h3>${escapeHtml(esenza.publicName)}</h3>
-            <p>${escapeHtml(esenza.slogan)}</p>
-            <span class="meta-company-cta">Entrar a la empresa →</span>
-          </button>
-
-          <button class="meta-company-card" data-route="training">
-            <div class="meta-company-top">
-              <span class="meta-company-badge">${escapeHtml(widaxPerf.division)} · ${trnCount} planes</span>
-              <span>⚡</span>
-            </div>
-            <h3>${escapeHtml(widaxPerf.publicName)}</h3>
-            <p>${escapeHtml(widaxPerf.slogan)}</p>
-            <span class="meta-company-cta">Diseñar mi plan →</span>
-          </button>
-        </div>
-
-        <div class="meta-alliance-card">
-          <div>
-            <span class="eyebrow-mini">ALIANZA EMPRESARIAL WIDAX</span>
-            <h4>¿Tienes una marca y quieres unirla al Meta?</h4>
-            <p>Integra tu catálogo, logística y comunidad comercial dentro del ecosistema WIDAX GROUP.</p>
-          </div>
-          <a href="${allianceUrl}" target="_blank" rel="noopener noreferrer" class="gold-btn compact">
-            🤝 Sumar mi empresa
-          </a>
-        </div>
-      </section>
+      <div class="meta-hub-grid" style="margin-top:10px;">
+        ${companies
+          .map((comp) => {
+            const prof = getEcosystemProfile(comp.id);
+            const fin = computeEcosystemFinance(comp.id);
+            const prods = getEcosystemScopedProducts(comp.id);
+            const stockCount = prods.filter((p) => p.isAvailable).length;
+            const isSel = comp.id === activeEcoId;
+            return `
+              <button
+                type="button"
+                class="meta-company-card"
+                style="border-color:${isSel ? escapeHtml(prof.accentHex) : 'var(--border-subtle)'};"
+                data-action="select-admin-eco"
+                data-eco="${escapeHtml(comp.id)}"
+              >
+                <div class="meta-company-top">
+                  <span class="meta-company-badge" style="color:${escapeHtml(prof.accentHex)};">${escapeHtml(prof.division)} · ${prods.length} items</span>
+                  <span class="eco-dot" style="background:${escapeHtml(prof.accentHex)};"></span>
+                </div>
+                <h3>${escapeHtml(prof.publicName)}</h3>
+                <p>${stockCount}/${prods.length} en stock · Utilidad ${formatCop(fin.netProfit)}</p>
+                <span class="meta-company-cta" style="color:${escapeHtml(prof.accentHex)};">${isSel ? 'Seleccionada ✓' : 'Gestionar empresa →'}</span>
+              </button>`;
+          })
+          .join('')}
+      </div>
     `;
   }
 
@@ -1467,15 +1445,19 @@
     });
     return `
       <article class="surface-card" style="margin-bottom:12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
           <strong>Pedido #${order.id}</strong>
-          <span class="micro-pill" style="color:var(--emerald);border-color:rgba(76,166,122,0.4);">${escapeHtml(order.status)}</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${order.paymentStatus ? `<span class="micro-pill">${escapeHtml(order.paymentStatus)}</span>` : ''}
+            <span class="micro-pill" style="color:var(--emerald);border-color:rgba(76,166,122,0.4);">${escapeHtml(order.status)}</span>
+          </div>
         </div>
         <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">${escapeHtml(dt)} · ${escapeHtml(order.city)}</div>
         <div style="font-size:13px;color:var(--soft-white);margin-bottom:10px;">${escapeHtml(order.itemsSummary)}</div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
           <div>
-            <small style="display:block;color:var(--muted);">${escapeHtml(order.paymentMethod)}</small>
+            <small style="display:block;color:var(--muted);">${escapeHtml(order.paymentMethod)}${order.cardLast4 ? ` · •••• ${escapeHtml(order.cardLast4)}` : ''}</small>
+            ${order.paymentTxId ? `<small style="display:block;color:var(--accent);font-size:10px;">Ref: ${escapeHtml(order.paymentTxId)}</small>` : ''}
             <span class="serif-price">${formatCop(order.totalCop)}</span>
           </div>
           <button class="outline-btn" style="min-height:38px;padding:7px 14px;" data-action="reorder" data-order-id="${order.id}">↻ Repetir</button>
@@ -1736,8 +1718,8 @@
 
       <section class="ecosystem-selector-card" id="adminEcosystemSelector" style="border-color:${escapeHtml(activeProfile.accentHex)}66;">
         <div class="eco-selector-head">
-          <span class="eyebrow-mini" style="color:${escapeHtml(activeProfile.accentHex)};">SELECTOR DE ECOSISTEMA</span>
-          <small style="color:var(--muted);font-size:11px;">Estado centralizado</small>
+          <span class="eyebrow-mini" style="color:${escapeHtml(activeProfile.accentHex)};">ECOSISTEMA MULTI-EMPRESA · WIDAX GROUP</span>
+          <small style="color:var(--muted);font-size:11px;">Uso exclusivo admin</small>
         </div>
         <div class="eco-chip-row">
           ${ECOSYSTEM_COMPANIES.map((comp) => {
@@ -1766,6 +1748,7 @@
           </div>
           <button type="button" class="outline-btn" style="min-height:40px;padding:6px 14px;" data-action="eco-open-public">Vista pública →</button>
         </div>
+        ${activeEco.id === 'ALL' ? renderAdminMultiCompanyOverviewHtml(activeEco.id) : ''}
       </section>
 
       <div class="filter-scroll" style="margin-bottom:14px;">
@@ -1995,14 +1978,13 @@
     const hasOlfactory = Boolean(product.olfactoryTop || product.olfactoryHeart || product.olfactoryBase);
 
     const waClean = String(state.config.phone || '').replace(/\D/g, '');
-    const waInquiryUrl = `https://wa.me/${waClean}?text=${encodeURIComponent(`Hola ${getProductCompany(product)}, me interesa ${product.name} (${opt ? opt.label : 'estándar'}) de ${formatCop(unitPrice)}.`)}`;
+    const waInquiryUrl = `https://wa.me/${waClean}?text=${encodeURIComponent(`Hola ${state.config.brandName}, me interesa ${product.name} (${opt ? opt.label : 'estándar'}) de ${formatCop(unitPrice)}.`)}`;
 
     body.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
         <div class="modal-crest-row" style="flex-wrap:wrap;">
           <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="modal-crest-img" />
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="company-chip">${escapeHtml(getProductCompany(product))}</span>
             <span class="eyebrow">${escapeHtml(product.categoryLabel)}</span>
           </div>
         </div>
@@ -2153,8 +2135,8 @@
       return `
         <div class="compare-cell">
           <div class="compare-kv">
-            <small>Empresa</small>
-            <strong style="color:var(--accent);">${escapeHtml(getProductCompany(p))}</strong>
+            <small>Línea</small>
+            <strong style="color:var(--accent);">${escapeHtml(universeLabel(p.universe))}</strong>
           </div>
           <div class="compare-kv">
             <small>Estado</small>
@@ -2401,6 +2383,62 @@
     document.getElementById('authModal').hidden = true;
   }
 
+  function detectCardBrand(raw) {
+    const d = String(raw || '').replace(/\D/g, '');
+    if (/^4/.test(d)) return 'VISA';
+    if (/^(5[1-5]|2[2-7])/.test(d)) return 'MASTERCARD';
+    if (/^3[47]/.test(d)) return 'AMEX';
+    return 'TARJETA';
+  }
+
+  function formatCardNumberInput(raw) {
+    const d = String(raw || '').replace(/\D/g, '').slice(0, 16);
+    return d.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+  }
+
+  function formatExpiryInput(raw) {
+    const d = String(raw || '').replace(/\D/g, '').slice(0, 4);
+    if (d.length <= 2) return d;
+    return `${d.slice(0, 2)}/${d.slice(2)}`;
+  }
+
+  function validateCheckoutGateway() {
+    const gw = state.checkoutGateway;
+    if (gw.method === 'Tarjeta crédito/débito') {
+      const holder = String(gw.cardHolder || '').trim();
+      const digits = String(gw.cardNumber || '').replace(/\D/g, '');
+      const exp = String(gw.cardExpiry || '').trim();
+      const cvc = String(gw.cardCvc || '').replace(/\D/g, '');
+      if (holder.length < 3) return 'Ingresa el nombre del titular de la tarjeta.';
+      if (digits.length < 13 || digits.length > 16) return 'Ingresa un número de tarjeta válido (13 a 16 dígitos).';
+      const expMatch = /^(\d{2})\/(\d{2})$/.exec(exp);
+      if (!expMatch) return 'Ingresa una fecha de vencimiento válida (MM/AA).';
+      const month = Number(expMatch[1]);
+      const year = 2000 + Number(expMatch[2]);
+      const now = new Date();
+      if (month < 1 || month > 12) return 'Mes de vencimiento inválido.';
+      if (year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth() + 1)) {
+        return 'La tarjeta ingresada se encuentra vencida.';
+      }
+      if (cvc.length < 3 || cvc.length > 4) return 'Ingresa un código CVC válido (3 o 4 dígitos).';
+    } else if (gw.method === 'Nequi / Bancolombia') {
+      const ref = String(gw.transferRef || '').replace(/\s+/g, '');
+      if (ref.length < 7) return 'Ingresa tu número Nequi o comprobante para validar la transferencia.';
+    }
+    return '';
+  }
+
+  function captureCheckoutFormDraft() {
+    const n = document.getElementById('chkName');
+    const p = document.getElementById('chkPhone');
+    const c = document.getElementById('chkCity');
+    const a = document.getElementById('chkAddress');
+    if (n) state.checkoutDraft.name = n.value;
+    if (p) state.checkoutDraft.phone = p.value;
+    if (c) state.checkoutDraft.city = c.value;
+    if (a) state.checkoutDraft.address = a.value;
+  }
+
   function openCheckoutModal() {
     if (!state.user) {
       state.pendingCheckoutAfterAuth = true;
@@ -2416,22 +2454,61 @@
     if (state.lastPlacedOrder) {
       const ord = state.lastPlacedOrder;
       const waClean = String(state.config.phone || '').replace(/\D/g, '');
-      const msg = `Hola ${state.config.brandName}, acabo de confirmar mi pedido #${ord.id}:\nCliente: ${ord.customerName}\nCiudad: ${ord.city} - ${ord.address}\nPago: ${ord.paymentMethod}\nArtículos: ${ord.itemsSummary}\nTotal: ${formatCop(ord.totalCop)}`;
+      const txLine = ord.paymentTxId ? `\nTransacción: ${ord.paymentTxId}` : '';
+      const msg = `Hola ${state.config.brandName}, acabo de confirmar mi pedido #${ord.id}:\nCliente: ${ord.customerName}\nCiudad: ${ord.city} - ${ord.address}\nPago: ${ord.paymentMethod} (${ord.paymentStatus || 'Confirmado'})${txLine}\nArtículos: ${ord.itemsSummary}\nTotal: ${formatCop(ord.totalCop)}`;
       body.innerHTML = `
         <div style="text-align:center;padding:12px 4px;">
           <div class="center-crest-hero"><img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" /></div>
           <div style="font-size:26px;color:var(--emerald);margin-bottom:4px;">✓</div>
           <h2 id="checkoutModalTitle">¡Pedido #${ord.id} confirmado!</h2>
-          <p style="font-size:13px;color:var(--soft-white);margin:8px 0 14px;">Gracias, ${escapeHtml(ord.customerName)}. Total: ${formatCop(ord.totalCop)} (${escapeHtml(ord.paymentMethod)}).</p>
+          <p style="font-size:13px;color:var(--soft-white);margin:8px 0 14px;">Gracias, ${escapeHtml(ord.customerName)}. Hemos registrado tu orden correctamente.</p>
+          <div class="tx-receipt-box">
+            <div class="tx-receipt-row"><span>Total</span><strong class="serif-price">${formatCop(ord.totalCop)}</strong></div>
+            <div class="tx-receipt-row"><span>Método</span><strong>${escapeHtml(ord.paymentMethod)}${ord.cardLast4 ? ` · •••• ${escapeHtml(ord.cardLast4)}` : ''}</strong></div>
+            <div class="tx-receipt-row"><span>Estado pago</span><strong style="color:var(--emerald);">${escapeHtml(ord.paymentStatus || 'Confirmado')}</strong></div>
+            ${ord.paymentTxId ? `<div class="tx-receipt-row"><span>ID Pasarela</span><strong>${escapeHtml(ord.paymentTxId)}</strong></div>` : ''}
+          </div>
           <div class="surface-card" style="font-size:12px;color:var(--muted);margin-bottom:16px;">${escapeHtml(ord.itemsSummary)}</div>
-          <a href="https://wa.me/${waClean}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" class="gold-btn" style="width:100%;margin-bottom:10px;">Enviar por WhatsApp</a>
+          <a href="https://wa.me/${waClean}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" class="gold-btn" style="width:100%;margin-bottom:10px;">Enviar comprobante por WhatsApp</a>
           <button class="outline-btn" style="width:100%;" id="closeCheckoutDoneBtn">Volver a la tienda</button>
         </div>
       `;
       return;
     }
 
-    const payments = ['Pago contra entrega', 'Nequi / Bancolombia', 'Tarjeta crédito/débito'];
+    if (state.checkoutGateway.processing) {
+      body.innerHTML = `
+        <div class="pay-processing-box">
+          <div class="pay-spinner" aria-hidden="true"></div>
+          <span class="sandbox-pill">Pasarela Segura · Stripe Sandbox</span>
+          <h2 style="font-size:22px;">Autorizando pago...</h2>
+          <p style="font-size:13px;color:var(--muted);max-width:340px;">
+            Validando transacción por <strong style="color:var(--accent);">${formatCop(stats.total)}</strong> mediante ${escapeHtml(state.checkoutGateway.method)}.
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    const gw = state.checkoutGateway;
+    if (!gw.cardHolder) gw.cardHolder = state.accountDetails.fullName || state.user.name || '';
+    const draftName = state.checkoutDraft.name || state.accountDetails.fullName || state.user.name || '';
+    const draftPhone = state.checkoutDraft.phone || state.accountDetails.phone || '';
+    const draftCity = state.checkoutDraft.city || state.accountDetails.city || 'Medellín';
+    const draftAddr = state.checkoutDraft.address || state.accountDetails.address || '';
+    const detectedBrand = detectCardBrand(gw.cardNumber);
+    const payMethods = [
+      { id: 'Tarjeta crédito/débito', icon: '💳', title: 'Tarjeta (Stripe)', sub: 'Crédito / Débito' },
+      { id: 'Nequi / Bancolombia', icon: '📲', title: 'Nequi / PSE', sub: 'Transferencia' },
+      { id: 'Pago contra entrega', icon: '🚚', title: 'Contra entrega', sub: 'Al recibir' },
+    ];
+    const ctaLabel =
+      gw.method === 'Tarjeta crédito/débito'
+        ? `🔒 Pagar ${formatCop(stats.total)} y confirmar`
+        : gw.method === 'Nequi / Bancolombia'
+          ? `📲 Confirmar transferencia (${formatCop(stats.total)})`
+          : 'Confirmar pedido contra entrega';
+
     body.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <div class="modal-crest-row">
@@ -2445,29 +2522,89 @@
         <strong class="serif-price">${formatCop(stats.total)}</strong>
       </div>
       <form class="form-stack" id="checkoutForm">
-        <div><label class="form-label">Nombre completo</label><input class="field-input" id="chkName" required value="${escapeHtml(state.accountDetails.fullName || state.user.name)}" /></div>
-        <div><label class="form-label">WhatsApp / Teléfono</label><input class="field-input" id="chkPhone" type="tel" required value="${escapeHtml(state.accountDetails.phone)}" /></div>
+        <div><label class="form-label" for="chkName">Nombre completo</label><input class="field-input" id="chkName" required value="${escapeHtml(draftName)}" /></div>
+        <div><label class="form-label" for="chkPhone">WhatsApp / Teléfono</label><input class="field-input" id="chkPhone" type="tel" required value="${escapeHtml(draftPhone)}" /></div>
         <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:10px;">
-          <div><label class="form-label">Ciudad</label><input class="field-input" id="chkCity" required value="${escapeHtml(state.accountDetails.city || 'Medellín')}" /></div>
-          <div><label class="form-label">Dirección</label><input class="field-input" id="chkAddress" required value="${escapeHtml(state.accountDetails.address)}" /></div>
+          <div><label class="form-label" for="chkCity">Ciudad</label><input class="field-input" id="chkCity" required value="${escapeHtml(draftCity)}" /></div>
+          <div><label class="form-label" for="chkAddress">Dirección</label><input class="field-input" id="chkAddress" required value="${escapeHtml(draftAddr)}" /></div>
         </div>
         <div>
-          <span class="form-label">Método de pago</span>
-          <select class="field-input" id="chkPayment">
-            ${payments
+          <span class="form-label">Pasarela y método de pago</span>
+          <div class="pay-method-grid">
+            ${payMethods
               .map(
-                (pm) => `<option value="${escapeHtml(pm)}" ${state.accountDetails.preferredPaymentMethod === pm ? 'selected' : ''}>${escapeHtml(pm)}</option>`
+                (pm) => `
+              <button
+                type="button"
+                class="pay-method-btn ${gw.method === pm.id ? 'active' : ''}"
+                data-action="select-pay-method"
+                data-method="${escapeHtml(pm.id)}"
+              >
+                <strong>${pm.icon} ${escapeHtml(pm.title)}</strong>
+                <small>${escapeHtml(pm.sub)}</small>
+              </button>`
               )
               .join('')}
-          </select>
+          </div>
         </div>
-        <button type="submit" class="gold-btn" style="width:100%;">Confirmar pedido</button>
+
+        ${gw.method === 'Tarjeta crédito/débito'
+          ? `<div class="stripe-gateway-card">
+              <div class="stripe-gateway-head">
+                <span class="stripe-badge">🔒 STRIPE CHECKOUT</span>
+                <span class="sandbox-pill">Pasarela Simulada</span>
+              </div>
+              <div class="card-brand-row">
+                <div style="display:flex;gap:5px;">
+                  <span class="card-brand-chip ${detectedBrand === 'VISA' ? 'detected' : ''}" data-brand="VISA">VISA</span>
+                  <span class="card-brand-chip ${detectedBrand === 'MASTERCARD' ? 'detected' : ''}" data-brand="MASTERCARD">MC</span>
+                  <span class="card-brand-chip ${detectedBrand === 'AMEX' ? 'detected' : ''}" data-brand="AMEX">AMEX</span>
+                </div>
+                <button type="button" class="test-card-fill-btn" data-action="fill-test-card">Usar tarjeta prueba 4242</button>
+              </div>
+              <div>
+                <label class="form-label" for="cardHolderInput">Titular de la tarjeta</label>
+                <input class="field-input" id="cardHolderInput" autocomplete="cc-name" placeholder="Como aparece en la tarjeta" value="${escapeHtml(gw.cardHolder)}" />
+              </div>
+              <div>
+                <label class="form-label" for="cardNumInput">Número de tarjeta</label>
+                <input class="field-input" id="cardNumInput" inputmode="numeric" autocomplete="cc-number" maxlength="19" placeholder="4242 4242 4242 4242" value="${escapeHtml(gw.cardNumber)}" />
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div>
+                  <label class="form-label" for="cardExpInput">Vencimiento</label>
+                  <input class="field-input" id="cardExpInput" inputmode="numeric" autocomplete="cc-exp" maxlength="5" placeholder="MM/AA" value="${escapeHtml(gw.cardExpiry)}" />
+                </div>
+                <div>
+                  <label class="form-label" for="cardCvcInput">CVC</label>
+                  <input class="field-input" id="cardCvcInput" type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="424" value="${escapeHtml(gw.cardCvc)}" />
+                </div>
+              </div>
+              <small style="color:var(--muted);font-size:11px;">Modo prueba seguro: no realiza cobros reales en tu banco.</small>
+            </div>`
+          : gw.method === 'Nequi / Bancolombia'
+            ? `<div class="surface-card" style="padding:12px;">
+                <span class="eyebrow-mini" style="margin-bottom:4px;">TRANSFERENCIA INSTANTÁNEA</span>
+                <p style="font-size:12px;color:var(--soft-white);margin-bottom:10px;">Envía <strong>${formatCop(stats.total)}</strong> vía Nequi al <strong>${escapeHtml(state.config.phone)}</strong> y registra tu número o comprobante abajo:</p>
+                <label class="form-label" for="transferRefInput">Celular Nequi / Ref. transferencia</label>
+                <input class="field-input" id="transferRefInput" placeholder="Ej: 3001234567 o #8921" value="${escapeHtml(gw.transferRef)}" />
+              </div>`
+            : `<div class="surface-card" style="padding:12px;">
+                <span class="eyebrow-mini" style="margin-bottom:4px;">PAGO CONTRA ENTREGA</span>
+                <p style="font-size:12px;color:var(--soft-white);">Pagas <strong>${formatCop(stats.total)}</strong> directamente al repartidor en efectivo o datáfono al recibir tu pedido en ${escapeHtml(draftCity)}.</p>
+              </div>`}
+
+        ${gw.error ? `<div class="pay-error-banner">${escapeHtml(gw.error)}</div>` : ''}
+        <button type="submit" class="gold-btn" style="width:100%;">${ctaLabel}</button>
       </form>
     `;
   }
 
   function closeCheckoutModal() {
     state.lastPlacedOrder = null;
+    state.checkoutGateway.processing = false;
+    state.checkoutGateway.error = '';
+    state.checkoutDraft = { name: '', phone: '', city: '', address: '' };
     document.getElementById('checkoutBackdrop').hidden = true;
     document.getElementById('checkoutModal').hidden = true;
   }
@@ -2510,14 +2647,10 @@
         btn.classList.toggle('active', btn.dataset.route === state.route);
       }
     });
-    const switchCatalog = document.getElementById('switchCatalogBtn');
-    const switchAdmin = document.getElementById('switchAdminBtn');
     const adminNavBtn = document.getElementById('adminNavBtn');
     const profileNavBtn = document.getElementById('profileNavBtn');
     const dot = document.getElementById('authStatusDot');
 
-    if (switchCatalog) switchCatalog.classList.toggle('active', state.route === 'catalog');
-    if (switchAdmin) switchAdmin.classList.toggle('active', state.route === 'admin');
     if (adminNavBtn) adminNavBtn.classList.toggle('active', state.route === 'admin');
     if (profileNavBtn) profileNavBtn.classList.toggle('active', state.route === 'profile');
     if (dot) dot.hidden = !state.user;
@@ -2554,13 +2687,7 @@
       const target = e.target.closest('button, a, [data-action], [data-route]');
       if (!target) return;
 
-      if (target.id === 'switchCatalogBtn') {
-        state.selectedUniverse = 'FRAGRANCE';
-        state.favoritesOnly = false;
-        navigate('catalog');
-        return;
-      }
-      if (target.id === 'switchAdminBtn' || target.id === 'adminNavBtn') {
+      if (target.id === 'adminNavBtn') {
         navigate(state.route === 'admin' ? 'catalog' : 'admin');
         return;
       }
@@ -2760,6 +2887,20 @@
       } else if (action === 'profile-payment') {
         state.accountDetails.preferredPaymentMethod = target.dataset.method;
         render();
+      } else if (action === 'select-pay-method') {
+        captureCheckoutFormDraft();
+        state.checkoutGateway.method = target.dataset.method || 'Tarjeta crédito/débito';
+        state.checkoutGateway.error = '';
+        openCheckoutModal();
+      } else if (action === 'fill-test-card') {
+        captureCheckoutFormDraft();
+        state.checkoutGateway.cardHolder =
+          state.checkoutDraft.name || state.accountDetails.fullName || state.user?.name || 'Cliente WIDAX VIP';
+        state.checkoutGateway.cardNumber = '4242 4242 4242 4242';
+        state.checkoutGateway.cardExpiry = '12/28';
+        state.checkoutGateway.cardCvc = '424';
+        state.checkoutGateway.error = '';
+        openCheckoutModal();
       } else if (action === 'reorder') {
         const order = state.orders.find((o) => String(o.id) === String(target.dataset.orderId));
         if (order && Array.isArray(order.rawItems)) {
@@ -2850,6 +2991,36 @@
           nextInput.focus();
           nextInput.setSelectionRange(nextInput.value.length, nextInput.value.length);
         }
+      } else if (e.target.id === 'cardHolderInput') {
+        state.checkoutGateway.cardHolder = e.target.value;
+        state.checkoutGateway.error = '';
+        document.querySelector('#checkoutForm .pay-error-banner')?.remove();
+      } else if (e.target.id === 'cardNumInput') {
+        const formatted = formatCardNumberInput(e.target.value);
+        e.target.value = formatted;
+        state.checkoutGateway.cardNumber = formatted;
+        state.checkoutGateway.error = '';
+        document.querySelector('#checkoutForm .pay-error-banner')?.remove();
+        const brand = detectCardBrand(formatted);
+        document.querySelectorAll('.card-brand-chip').forEach((chip) => {
+          chip.classList.toggle('detected', chip.dataset.brand === brand);
+        });
+      } else if (e.target.id === 'cardExpInput') {
+        const formatted = formatExpiryInput(e.target.value);
+        e.target.value = formatted;
+        state.checkoutGateway.cardExpiry = formatted;
+        state.checkoutGateway.error = '';
+        document.querySelector('#checkoutForm .pay-error-banner')?.remove();
+      } else if (e.target.id === 'cardCvcInput') {
+        const clean = e.target.value.replace(/\D/g, '').slice(0, 4);
+        e.target.value = clean;
+        state.checkoutGateway.cardCvc = clean;
+        state.checkoutGateway.error = '';
+        document.querySelector('#checkoutForm .pay-error-banner')?.remove();
+      } else if (e.target.id === 'transferRefInput') {
+        state.checkoutGateway.transferRef = e.target.value;
+        state.checkoutGateway.error = '';
+        document.querySelector('#checkoutForm .pay-error-banner')?.remove();
       } else if (e.target.id === 'adminSearchInput') {
         state.adminSearchQuery = e.target.value;
         render();
@@ -2911,42 +3082,83 @@
           openCheckoutModal();
         }
       } else if (e.target.id === 'checkoutForm') {
+        if (state.checkoutGateway.processing) return;
+        captureCheckoutFormDraft();
         const name = document.getElementById('chkName').value.trim();
         const phone = document.getElementById('chkPhone').value.trim();
         const city = document.getElementById('chkCity').value.trim() || 'Medellín';
         const address = document.getElementById('chkAddress').value.trim();
-        const payment = document.getElementById('chkPayment').value;
-        const stats = cartStats();
-        const order = {
-          id: Math.floor(1000 + Math.random() * 9000),
-          customerName: name,
-          customerPhone: phone,
-          city,
-          address,
-          paymentMethod: payment,
-          itemsSummary: state.cart.map((c) => `${c.productName} (${c.variantLabel} ×${c.quantity})`).join(' · '),
-          rawItems: state.cart.map((c) => ({ ...c })),
-          totalCop: stats.total,
-          createdAtMillis: Date.now(),
-          status: 'Confirmado',
+        const payment = state.checkoutGateway.method;
+        const validationError = validateCheckoutGateway();
+        if (validationError) {
+          state.checkoutGateway.error = validationError;
+          openCheckoutModal();
+          return;
+        }
+
+        const finalizeOrder = () => {
+          const stats = cartStats();
+          const digits = String(state.checkoutGateway.cardNumber || '').replace(/\D/g, '');
+          const isCard = payment === 'Tarjeta crédito/débito';
+          const isTransfer = payment === 'Nequi / Bancolombia';
+          const randHex = Math.random().toString(36).slice(2, 10).toUpperCase();
+          const txId = isCard ? `pi_stripe_${randHex}` : isTransfer ? `nq_pse_${randHex}` : '';
+          const payStatus = isCard
+            ? `Aprobado (${detectCardBrand(digits)} Sandbox)`
+            : isTransfer
+              ? 'Verificación Nequi / PSE'
+              : 'Pendiente contra entrega';
+          const order = {
+            id: Math.floor(1000 + Math.random() * 9000),
+            customerName: name,
+            customerPhone: phone,
+            city,
+            address,
+            paymentMethod: payment,
+            paymentStatus: payStatus,
+            paymentTxId: txId,
+            cardLast4: isCard && digits.length >= 4 ? digits.slice(-4) : '',
+            itemsSummary: state.cart.map((c) => `${c.productName} (${c.variantLabel} ×${c.quantity})`).join(' · '),
+            rawItems: state.cart.map((c) => ({ ...c })),
+            totalCop: stats.total,
+            createdAtMillis: Date.now(),
+            status: 'Confirmado',
+          };
+          state.orders.unshift(order);
+          state.accountDetails = {
+            fullName: name,
+            phone,
+            city,
+            address,
+            preferredPaymentMethod: payment,
+          };
+          state.cart = [];
+          state.promoDiscountPercent = 0;
+          state.promoCode = '';
+          state.lastPlacedOrder = order;
+          state.checkoutDraft = { name: '', phone: '', city: '', address: '' };
+          state.checkoutGateway.processing = false;
+          state.checkoutGateway.error = '';
+          state.checkoutGateway.cardCvc = '';
+          saveJson(STORAGE_KEYS.ORDERS, state.orders);
+          saveJson(STORAGE_KEYS.ACCOUNT, state.accountDetails);
+          saveJson(STORAGE_KEYS.CART, state.cart);
+          showToast(isCard ? '✓ Pago aprobado en pasarela Stripe' : `✓ Pedido #${order.id} confirmado`);
+          openCheckoutModal();
+          render();
         };
-        state.orders.unshift(order);
-        state.accountDetails = {
-          fullName: name,
-          phone,
-          city,
-          address,
-          preferredPaymentMethod: payment,
-        };
-        state.cart = [];
-        state.promoDiscountPercent = 0;
-        state.promoCode = '';
-        state.lastPlacedOrder = order;
-        saveJson(STORAGE_KEYS.ORDERS, state.orders);
-        saveJson(STORAGE_KEYS.ACCOUNT, state.accountDetails);
-        saveJson(STORAGE_KEYS.CART, state.cart);
-        openCheckoutModal();
-        render();
+
+        if (payment === 'Pago contra entrega') {
+          finalizeOrder();
+        } else {
+          state.checkoutGateway.error = '';
+          state.checkoutGateway.processing = true;
+          openCheckoutModal();
+          setTimeout(() => {
+            if (!state.checkoutGateway.processing) return;
+            finalizeOrder();
+          }, 900);
+        }
       } else if (e.target.id === 'profileForm') {
         const fullName = document.getElementById('profName').value.trim();
         if (!fullName) return;
