@@ -115,17 +115,22 @@ import com.google.firebase.auth.auth
 import kotlinx.coroutines.delay
 
 @Composable
-fun EsenzaApp(repository: EsenzaRepository) {
+fun EsenzaApp(
+    repository: EsenzaRepository,
+    initialAdminTabExtra: String? = null,
+) {
     val auth = Firebase.auth
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    val appContext = LocalContext.current.applicationContext
 
     val viewModel: EsenzaViewModel = viewModel(
-        factory = EsenzaViewModel.Factory(repository),
+        factory = EsenzaViewModel.Factory(repository, appContext),
     )
 
     EsenzaStorefrontContent(
         user = currentUser,
         viewModel = viewModel,
+        initialAdminTabExtra = initialAdminTabExtra,
     )
 }
 
@@ -133,6 +138,7 @@ fun EsenzaApp(repository: EsenzaRepository) {
 private fun EsenzaStorefrontContent(
     user: FirebaseUser?,
     viewModel: EsenzaViewModel,
+    initialAdminTabExtra: String? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -145,8 +151,9 @@ private fun EsenzaStorefrontContent(
     val isAdminRoute = currentRoute == EsenzaRoutes.ADMIN_PANEL
     val isProfileRoute = currentRoute == EsenzaRoutes.PROFILE
 
-    // Silently recognize an already-authorized Google session without blocking guest browsing
+    // Silently recognize an already-authorized Google session and sync FCM token + topic subscriptions
     LaunchedEffect(Unit) {
+        viewModel.syncFcmTokenAndTopics(context)
         attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
@@ -154,6 +161,19 @@ private fun EsenzaStorefrontContent(
             onUnauthenticated = { },
             scope = scope,
         )
+    }
+
+    LaunchedEffect(initialAdminTabExtra) {
+        val tabTarget = when (initialAdminTabExtra) {
+            "FINANCE" -> com.example.ui.state.AdminTab.FINANCE
+            "CATALOG" -> com.example.ui.state.AdminTab.CATALOG
+            "STORE" -> com.example.ui.state.AdminTab.STORE
+            else -> null
+        }
+        if (tabTarget != null) {
+            viewModel.selectAdminTab(tabTarget)
+            navController.navigateTopLevel(EsenzaRoutes.ADMIN_PANEL)
+        }
     }
 
     // If the user logs in while waiting to check out, automatically open checkout

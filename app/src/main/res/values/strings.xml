@@ -5,4 +5,9 @@
     <string name="nav_catalog">Catálogo</string>
     <string name="nav_training">Entreno</string>
     <string name="nav_orders">Pedidos</string>
+    <string name="fcm_default_channel_id" translatable="false">widax_admin_sales</string>
+    <string name="fcm_channel_sales_name">Nuevas ventas (Admin)</string>
+    <string name="fcm_channel_sales_desc">Alertas push en tiempo real cuando un cliente confirma un pedido.</string>
+    <string name="fcm_channel_inventory_name">Cambios de inventario (Admin)</string>
+    <string name="fcm_channel_inventory_desc">Avisos cuando se crean, editan, agotan o eliminan productos y SKUs.</string>
 </resources>

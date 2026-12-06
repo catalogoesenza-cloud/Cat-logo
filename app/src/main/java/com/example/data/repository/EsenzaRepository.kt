@@ -7,6 +7,9 @@ import com.example.data.local.ExpenseEntity
 import com.example.data.local.OrderEntity
 import com.example.data.local.ProductEntity
 import com.example.data.local.WishlistEntity
+import com.example.data.model.AdminAlertCategory
+import com.example.data.model.AdminAlertRecord
+import com.example.data.model.AdminPushConfig
 import com.example.data.model.CartItem
 import com.example.data.model.ExpenseRecord
 import com.example.data.model.GenderCategory
@@ -34,6 +37,8 @@ class EsenzaRepository(
     val userAccountDetails: Flow<UserAccountDetails> = dataStore.userAccountDetails
     val adminSelectedCompanyName: Flow<String> = dataStore.adminSelectedCompanyName
     val adminSelectedTabName: Flow<String> = dataStore.adminSelectedTabName
+    val adminPushConfig: Flow<AdminPushConfig> = dataStore.adminPushConfig
+    val adminAlerts: Flow<List<AdminAlertRecord>> = dataStore.adminAlerts
     val wishlistItems: Flow<List<WishlistEntity>> = wishlistDao.observeWishlist()
 
     val catalogProducts: Flow<List<Product>> = combine(
@@ -302,6 +307,29 @@ class EsenzaRepository(
 
     suspend fun setAdminSelectedTabName(name: String) {
         dataStore.setAdminSelectedTabName(name)
+    }
+
+    suspend fun saveAdminFcmToken(token: String) {
+        dataStore.saveAdminFcmToken(token)
+    }
+
+    suspend fun setAdminPushPreference(category: AdminAlertCategory, enabled: Boolean) {
+        when (category) {
+            AdminAlertCategory.SALE -> dataStore.setAdminPushPreference(salesEnabled = enabled)
+            AdminAlertCategory.INVENTORY -> dataStore.setAdminPushPreference(inventoryEnabled = enabled)
+        }
+    }
+
+    suspend fun appendAdminAlert(record: AdminAlertRecord) {
+        dataStore.appendAdminAlert(record)
+    }
+
+    suspend fun markAllAdminAlertsRead() {
+        dataStore.markAllAdminAlertsRead()
+    }
+
+    suspend fun clearAdminAlerts() {
+        dataStore.clearAdminAlerts()
     }
 
     suspend fun setProductAvailability(productId: String, available: Boolean, @Suppress("UNUSED_PARAMETER") featured: Boolean) {

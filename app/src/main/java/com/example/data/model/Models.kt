@@ -298,6 +298,31 @@ data class UserAccountDetails(
     val preferredPaymentMethod: String = "Pago contra entrega",
 )
 
+enum class AdminAlertCategory(val labelEs: String, val fcmTopic: String) {
+    SALE("Nueva Venta", "admin_sales"),
+    INVENTORY("Inventario", "admin_inventory"),
+}
+
+data class AdminAlertRecord(
+    val id: Long,
+    val category: AdminAlertCategory,
+    val title: String,
+    val body: String,
+    val companyLabel: String = "WIDAX GROUP",
+    val sku: String = "",
+    val timestampMillis: Long = System.currentTimeMillis(),
+    val isRead: Boolean = false,
+    val source: String = "FCM",
+)
+
+data class AdminPushConfig(
+    val fcmToken: String = "",
+    val salesAlertsEnabled: Boolean = true,
+    val inventoryAlertsEnabled: Boolean = true,
+    val topicSales: String = AdminAlertCategory.SALE.fcmTopic,
+    val topicInventory: String = AdminAlertCategory.INVENTORY.fcmTopic,
+)
+
 object CurrencyFormatter {
     private val coLocale = Locale.forLanguageTag("es-CO")
 

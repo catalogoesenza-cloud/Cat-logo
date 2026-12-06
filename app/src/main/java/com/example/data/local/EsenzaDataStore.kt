@@ -9,10 +9,15 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.data.model.AdminAlertCategory
+import com.example.data.model.AdminAlertRecord
+import com.example.data.model.AdminPushConfig
 import com.example.data.model.StoreConfig
 import com.example.data.model.UserAccountDetails
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
 
 private val Context.esenzaDataStore: DataStore<Preferences> by preferencesDataStore(name = "esenza_store_prefs")
 
@@ -41,6 +46,10 @@ class EsenzaDataStore(private val context: Context) {
         val USER_PAYMENT = stringPreferencesKey("user_payment")
         val ADMIN_SELECTED_COMPANY = stringPreferencesKey("admin_selected_company")
         val ADMIN_SELECTED_TAB = stringPreferencesKey("admin_selected_tab")
+        val ADMIN_FCM_TOKEN = stringPreferencesKey("admin_fcm_token")
+        val ADMIN_PUSH_SALES_ENABLED = booleanPreferencesKey("admin_push_sales_enabled")
+        val ADMIN_PUSH_INVENTORY_ENABLED = booleanPreferencesKey("admin_push_inventory_enabled")
+        val ADMIN_ALERT_LOG_JSON = stringPreferencesKey("admin_alert_log_json")
     }
 
     val storeConfig: Flow<StoreConfig> = context.esenzaDataStore.data.map { prefs ->
@@ -165,5 +174,103 @@ class EsenzaDataStore(private val context: Context) {
         context.esenzaDataStore.edit { prefs ->
             prefs[Keys.ADMIN_SELECTED_TAB] = name
         }
+    }
+
+    val adminPushConfig: Flow<AdminPushConfig> = context.esenzaDataStore.data.map { prefs ->
+        AdminPushConfig(
+            fcmToken = prefs[Keys.ADMIN_FCM_TOKEN].orEmpty(),
+            salesAlertsEnabled = prefs[Keys.ADMIN_PUSH_SALES_ENABLED] ?: true,
+            inventoryAlertsEnabled = prefs[Keys.ADMIN_PUSH_INVENTORY_ENABLED] ?: true,
+        )
+    }
+
+    val adminAlerts: Flow<List<AdminAlertRecord>> = context.esenzaDataStore.data.map { prefs ->
+        decodeAlerts(prefs[Keys.ADMIN_ALERT_LOG_JSON].orEmpty())
+    }
+
+    suspend fun saveAdminFcmToken(token: String) {
+        context.esenzaDataStore.edit { prefs ->
+            prefs[Keys.ADMIN_FCM_TOKEN] = token.trim()
+        }
+    }
+
+    suspend fun setAdminPushPreference(
+        salesEnabled: Boolean? = null,
+        inventoryEnabled: Boolean? = null,
+    ) {
+        context.esenzaDataStore.edit { prefs ->
+            salesEnabled?.let { prefs[Keys.ADMIN_PUSH_SALES_ENABLED] = it }
+            inventoryEnabled?.let { prefs[Keys.ADMIN_PUSH_INVENTORY_ENABLED] = it }
+        }
+    }
+
+    suspend fun appendAdminAlert(alert: AdminAlertRecord) {
+        context.esenzaDataStore.edit { prefs ->
+            val current = decodeAlerts(prefs[Keys.ADMIN_ALERT_LOG_JSON].orEmpty())
+            val next = (listOf(alert) + current).take(25)
+            prefs[Keys.ADMIN_ALERT_LOG_JSON] = encodeAlerts(next)
+        }
+    }
+
+    suspend fun markAllAdminAlertsRead() {
+        context.esenzaDataStore.edit { prefs ->
+            val current = decodeAlerts(prefs[Keys.ADMIN_ALERT_LOG_JSON].orEmpty())
+            val updated = current.map { it.copy(isRead = true) }
+            prefs[Keys.ADMIN_ALERT_LOG_JSON] = encodeAlerts(updated)
+        }
+    }
+
+    suspend fun clearAdminAlerts() {
+        context.esenzaDataStore.edit { prefs ->
+            prefs[Keys.ADMIN_ALERT_LOG_JSON] = "[]"
+        }
+    }
+
+    private fun decodeAlerts(raw: String): List<AdminAlertRecord> {
+        if (raw.isBlank()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val cat = runCatching {
+                        AdminAlertCategory.valueOf(obj.optString("category", "SALE"))
+                    }.getOrDefault(AdminAlertCategory.SALE)
+                    add(
+                        AdminAlertRecord(
+                            id = obj.optLong("id", System.currentTimeMillis() + i),
+                            category = cat,
+                            title = obj.optString("title", ""),
+                            body = obj.optString("body", ""),
+                            companyLabel = obj.optString("companyLabel", "WIDAX GROUP"),
+                            sku = obj.optString("sku", ""),
+                            timestampMillis = obj.optLong("timestampMillis", System.currentTimeMillis()),
+                            isRead = obj.optBoolean("isRead", false),
+                            source = obj.optString("source", "FCM"),
+                        )
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun encodeAlerts(list: List<AdminAlertRecord>): String {
+        val arr = JSONArray()
+        list.forEach { item ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", item.id)
+                    put("category", item.category.name)
+                    put("title", item.title)
+                    put("body", item.body)
+                    put("companyLabel", item.companyLabel)
+                    put("sku", item.sku)
+                    put("timestampMillis", item.timestampMillis)
+                    put("isRead", item.isRead)
+                    put("source", item.source)
+                }
+            )
+        }
+        return arr.toString()
     }
 }

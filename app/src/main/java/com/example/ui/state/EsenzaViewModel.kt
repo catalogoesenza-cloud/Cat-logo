@@ -1,11 +1,16 @@
 package com.example.ui.state
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.data.model.AdminAlertCategory
+import com.example.data.model.AdminAlertRecord
+import com.example.data.model.AdminPushConfig
 import com.example.data.model.CartItem
 import com.example.data.model.CatalogSortOption
 import com.example.data.model.CompanyAdminProfile
+import com.example.data.model.CurrencyFormatter
 import com.example.data.model.DailyFinancePoint
 import com.example.data.model.EcosystemCompany
 import com.example.data.model.EcosystemCompanyMetrics
@@ -21,6 +26,8 @@ import com.example.data.model.StoreConfig
 import com.example.data.model.TrainingGoal
 import com.example.data.model.UserAccountDetails
 import com.example.data.repository.EsenzaRepository
+import com.example.notifications.AdminFcmCoordinator
+import com.example.notifications.AdminNotificationHelper
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.userProfileChangeRequest
 import kotlinx.coroutines.delay
@@ -28,6 +35,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -105,10 +113,15 @@ data class EsenzaUiState(
     },
     val adminCompanyMetrics: Map<EcosystemCompany, EcosystemCompanyMetrics> = emptyMap(),
     val userAccountDetails: UserAccountDetails = UserAccountDetails(),
+    val adminPushConfig: AdminPushConfig = AdminPushConfig(),
+    val adminAlerts: List<AdminAlertRecord> = emptyList(),
     val compareProductIds: List<String> = emptyList(),
     val isCompareOpen: Boolean = false,
     val toastMessage: String? = null,
 ) {
+    val unreadAdminAlertsCount: Int
+        get() = adminAlerts.count { !it.isRead }
+
     val activeAdminCompanyProfile: CompanyAdminProfile
         get() = ecosystemProfiles[adminSelectedCompany] ?: CompanyAdminProfile(adminSelectedCompany)
 
@@ -248,6 +261,7 @@ private data class LocalTransientState(
 class EsenzaViewModel(
     private val repository: EsenzaRepository,
     private val enableTicker: Boolean = true,
+    private val appContext: Context? = null,
 ) : ViewModel() {
 
     private val localState = MutableStateFlow(LocalTransientState())
@@ -294,13 +308,21 @@ class EsenzaViewModel(
         Triple(config, accountDetails, products)
     }
 
+    private val pushStateFlow = combine(
+        repository.adminPushConfig,
+        repository.adminAlerts,
+    ) { pushConfig, alerts ->
+        pushConfig to alerts
+    }
+
     private val coreDataFlow = combine(
         settingsAndProductsFlow,
         repository.cartItems,
         repository.orders,
         repository.expenses,
-    ) { (config, accountDetails, products), cart, orders, expenses ->
-        CoreDataBundle(config, accountDetails, products, cart, orders, expenses)
+        pushStateFlow,
+    ) { (config, accountDetails, products), cart, orders, expenses, (pushConfig, alerts) ->
+        CoreDataBundle(config, accountDetails, products, cart, orders, expenses, pushConfig, alerts)
     }
 
     val uiState: StateFlow<EsenzaUiState> = combine(
@@ -374,6 +396,8 @@ class EsenzaViewModel(
             ecosystemProfiles = local.ecosystemProfiles,
             adminCompanyMetrics = companyMetrics,
             userAccountDetails = core.accountDetails,
+            adminPushConfig = core.pushConfig,
+            adminAlerts = core.alerts,
             compareProductIds = local.compareProductIds,
             isCompareOpen = local.isCompareOpen,
             toastMessage = local.toastMessage,
@@ -905,6 +929,18 @@ class EsenzaViewModel(
                     preferredPaymentMethod = paymentMethod,
                 )
             )
+            val cartCopy = state.cartItems
+            val firstSku = cartCopy.firstOrNull()?.let { item ->
+                state.products.find { it.id == item.productId }?.sku.orEmpty()
+            }.orEmpty()
+            val firstCompany = cartCopy.firstOrNull()?.universe?.let(::universeCompanyLabel) ?: "WIDAX GROUP"
+            dispatchAdminAlert(
+                category = AdminAlertCategory.SALE,
+                title = "Nueva venta #$id · ${CurrencyFormatter.formatCop(state.cartFinalTotalCop)}",
+                body = "${customerName.trim()} (${city.trim().ifBlank { "Colombia" }}) · ${confirmed.itemsSummary}",
+                companyLabel = firstCompany,
+                sku = firstSku,
+            )
             localState.update {
                 it.copy(
                     lastPlacedOrder = confirmed,
@@ -1049,11 +1085,20 @@ class EsenzaViewModel(
     }
 
     fun toggleProductAvailability(product: Product) {
+        val nextAvailable = !product.isAvailable
+        val resolvedSku = product.sku.ifBlank { product.id.uppercase() }
         viewModelScope.launch {
             repository.setProductAvailability(
                 productId = product.id,
-                available = !product.isAvailable,
+                available = nextAvailable,
                 featured = product.badgeTag == "Destacado",
+            )
+            dispatchAdminAlert(
+                category = AdminAlertCategory.INVENTORY,
+                title = if (nextAvailable) "Stock disponible · $resolvedSku" else "Producto agotado · $resolvedSku",
+                body = "${product.name} pasó a estado ${if (nextAvailable) "Disponible" else "Agotado"}.",
+                companyLabel = universeCompanyLabel(product.universe),
+                sku = resolvedSku,
             )
         }
     }
@@ -1077,13 +1122,22 @@ class EsenzaViewModel(
             showToast("Completa nombre y precio válido")
             return
         }
+        val resolvedSku = updated.sku.trim().uppercase().ifBlank { updated.id.uppercase() }
         viewModelScope.launch {
             repository.upsertProduct(updated)
+            dispatchAdminAlert(
+                category = AdminAlertCategory.INVENTORY,
+                title = "Inventario actualizado · $resolvedSku",
+                body = "${updated.name.trim()} · Precio ${CurrencyFormatter.formatCop(updated.minPriceCop)}",
+                companyLabel = universeCompanyLabel(updated.universe),
+                sku = resolvedSku,
+            )
             showToast("✓ Producto actualizado")
         }
     }
 
     fun deleteProduct(productId: String) {
+        val existing = uiState.value.products.find { it.id == productId }
         localState.update { state ->
             val remaining = state.compareProductIds.filterNot { it == productId }
             state.copy(
@@ -1094,6 +1148,14 @@ class EsenzaViewModel(
         }
         viewModelScope.launch {
             repository.deleteProduct(productId)
+            val resolvedSku = existing?.sku?.ifBlank { productId.uppercase() } ?: productId.uppercase()
+            dispatchAdminAlert(
+                category = AdminAlertCategory.INVENTORY,
+                title = "Producto eliminado · $resolvedSku",
+                body = "${existing?.name ?: productId} retirado del catálogo activo.",
+                companyLabel = existing?.universe?.let(::universeCompanyLabel) ?: "WIDAX GROUP",
+                sku = resolvedSku,
+            )
             showToast("✓ Producto eliminado del catálogo")
         }
     }
@@ -1117,6 +1179,7 @@ class EsenzaViewModel(
             showToast("Completa nombre y precio válido")
             return
         }
+        val cleanSku = sku.trim().uppercase()
         viewModelScope.launch {
             repository.addCustomProduct(
                 name = name.trim(),
@@ -1129,10 +1192,147 @@ class EsenzaViewModel(
                 exactMeasures = exactMeasures.trim(),
                 inspiredBy = inspiredBy.trim(),
                 sizes = sizes,
-                sku = sku.trim().uppercase(),
+                sku = cleanSku,
+            )
+            val displaySku = cleanSku.ifBlank { universe.labelEs.uppercase() }
+            dispatchAdminAlert(
+                category = AdminAlertCategory.INVENTORY,
+                title = "Nuevo producto · $displaySku",
+                body = "${name.trim()} (${CurrencyFormatter.formatCop(priceCop)}) publicado en catálogo.",
+                companyLabel = universeCompanyLabel(universe),
+                sku = cleanSku,
             )
             showToast("✓ Producto agregado al catálogo")
         }
+    }
+
+    fun syncFcmTokenAndTopics(context: Context) {
+        viewModelScope.launch {
+            val cfg = repository.adminPushConfig.first()
+            AdminFcmCoordinator.fetchAndStoreToken(context, repository)
+            AdminFcmCoordinator.syncTopicSubscriptions(
+                context = context,
+                salesEnabled = cfg.salesAlertsEnabled,
+                inventoryEnabled = cfg.inventoryAlertsEnabled,
+            )
+        }
+    }
+
+    fun refreshFcmToken(context: Context) {
+        viewModelScope.launch {
+            val token = AdminFcmCoordinator.fetchAndStoreToken(context, repository)
+            if (token.isNotBlank()) {
+                showToast("✓ Token FCM actualizado")
+            } else {
+                showToast("FCM listo localmente · Servicios Google no disponibles en este emulador")
+            }
+        }
+    }
+
+    fun toggleAdminPushPreference(
+        category: AdminAlertCategory,
+        enabled: Boolean,
+        context: Context? = appContext,
+    ) {
+        viewModelScope.launch {
+            repository.setAdminPushPreference(category, enabled)
+            val next = repository.adminPushConfig.first()
+            if (context != null) {
+                AdminFcmCoordinator.syncTopicSubscriptions(
+                    context = context,
+                    salesEnabled = next.salesAlertsEnabled,
+                    inventoryEnabled = next.inventoryAlertsEnabled,
+                )
+            }
+            val actionLabel = if (enabled) "activadas" else "pausadas"
+            showToast("✓ Alertas FCM de ${category.labelEs} $actionLabel (${category.fcmTopic})")
+        }
+    }
+
+    fun sendTestAdminPush(
+        category: AdminAlertCategory,
+        context: Context? = appContext,
+    ) {
+        viewModelScope.launch {
+            val company = uiState.value.activeAdminCompanyProfile.publicName
+            val sampleProduct = uiState.value.adminScopedProducts.firstOrNull()
+            val sampleSku = sampleProduct?.sku?.ifBlank { "WIDAX-001" } ?: "WIDAX-001"
+            val alert = if (category == AdminAlertCategory.SALE) {
+                AdminAlertRecord(
+                    id = System.currentTimeMillis(),
+                    category = AdminAlertCategory.SALE,
+                    title = "Prueba FCM Venta · $sampleSku",
+                    body = "Pedido simulado de prueba en $company (${CurrencyFormatter.formatCop(sampleProduct?.minPriceCop ?: 120_000L)})",
+                    companyLabel = company,
+                    sku = sampleSku,
+                    source = "FCM · TEST",
+                )
+            } else {
+                AdminAlertRecord(
+                    id = System.currentTimeMillis(),
+                    category = AdminAlertCategory.INVENTORY,
+                    title = "Prueba FCM Inventario · $sampleSku",
+                    body = "${sampleProduct?.name ?: "Catálogo"} actualizado en tiempo real.",
+                    companyLabel = company,
+                    sku = sampleSku,
+                    source = "FCM · TEST",
+                )
+            }
+            repository.appendAdminAlert(alert)
+            if (context != null) {
+                AdminNotificationHelper.showAdminNotification(context, alert)
+            }
+            showToast("✓ Notificación FCM (${category.labelEs}) enviada")
+        }
+    }
+
+    fun markAllAdminAlertsRead() {
+        viewModelScope.launch {
+            repository.markAllAdminAlertsRead()
+        }
+    }
+
+    fun clearAdminAlerts() {
+        viewModelScope.launch {
+            repository.clearAdminAlerts()
+            showToast("Historial de alertas limpiado")
+        }
+    }
+
+    private suspend fun dispatchAdminAlert(
+        category: AdminAlertCategory,
+        title: String,
+        body: String,
+        companyLabel: String,
+        sku: String = "",
+    ) {
+        val cfg = repository.adminPushConfig.first()
+        val enabled = when (category) {
+            AdminAlertCategory.SALE -> cfg.salesAlertsEnabled
+            AdminAlertCategory.INVENTORY -> cfg.inventoryAlertsEnabled
+        }
+        if (!enabled) return
+        val record = AdminAlertRecord(
+            id = System.currentTimeMillis(),
+            category = category,
+            title = title,
+            body = body,
+            companyLabel = companyLabel,
+            sku = sku,
+            timestampMillis = System.currentTimeMillis(),
+            isRead = false,
+            source = "FCM · ${category.fcmTopic}",
+        )
+        repository.appendAdminAlert(record)
+        appContext?.let { ctx ->
+            AdminNotificationHelper.showAdminNotification(ctx, record)
+        }
+    }
+
+    private fun universeCompanyLabel(universe: ProductUniverse): String = when (universe) {
+        ProductUniverse.FRAGRANCE -> "ESENZA Parfums"
+        ProductUniverse.SUPPLEMENT -> "DRAKO Suplementos"
+        ProductUniverse.TRAINING -> "WIDAX Performance"
     }
 
     fun addExpense(concept: String, category: String, amountCop: Long) {
@@ -1205,12 +1405,17 @@ class EsenzaViewModel(
         val cart: List<CartItem>,
         val orders: List<OrderRecord>,
         val expenses: List<ExpenseRecord>,
+        val pushConfig: AdminPushConfig,
+        val alerts: List<AdminAlertRecord>,
     )
 
-    class Factory(private val repository: EsenzaRepository) : ViewModelProvider.Factory {
+    class Factory(
+        private val repository: EsenzaRepository,
+        private val appContext: Context? = null,
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return EsenzaViewModel(repository) as T
+            return EsenzaViewModel(repository, enableTicker = true, appContext = appContext) as T
         }
     }
 }

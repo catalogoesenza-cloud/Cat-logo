@@ -16,6 +16,7 @@
     ECOSYSTEM_PROFILES: 'esenza_web_ecosystem_profiles_v1',
     ADMIN_ECOSYSTEM: 'esenza_web_admin_ecosystem_v1',
     ADMIN_TAB: 'esenza_web_admin_tab_v1',
+    ADMIN_FCM_STATE: 'esenza_web_admin_fcm_v1',
   };
 
   const ECOSYSTEM_COMPANIES = [
@@ -710,6 +711,7 @@
     })(),
     adminSearchQuery: '',
     adminSkuMetric: 'REVENUE',
+    adminSkuRange: 6,
     adminSkuFocus: null,
     newProductDraftImage: '',
     editingProductId: null,
@@ -717,10 +719,26 @@
     editProductSizesDraft: [],
     compareIds: [],
     isCompareOpen: false,
+    adminFcm: (() => {
+      const saved = loadJson(STORAGE_KEYS.ADMIN_FCM_STATE, {});
+      return {
+        salesEnabled: true,
+        inventoryEnabled: true,
+        token: '',
+        apiKey: '',
+        appId: '',
+        vapidKey: '',
+        permission: typeof Notification !== 'undefined' ? Notification.permission : 'default',
+        alerts: [],
+        ...saved,
+      };
+    })(),
   };
 
   let toastTimer = null;
   let cardRevealObserver = null;
+  let fcmMessagingInstance = null;
+  const fcmAlertChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('widax_admin_alerts') : null;
 
   function escapeHtml(str) {
     return String(str ?? '')
@@ -749,6 +767,164 @@
       localStorage.setItem(STORAGE_KEYS.ADMIN_TAB, state.adminTab);
     } catch {
       // Ignore storage quota issues
+    }
+  }
+
+  function saveAdminFcmState() {
+    saveJson(STORAGE_KEYS.ADMIN_FCM_STATE, {
+      salesEnabled: state.adminFcm.salesEnabled,
+      inventoryEnabled: state.adminFcm.inventoryEnabled,
+      token: state.adminFcm.token,
+      apiKey: state.adminFcm.apiKey,
+      appId: state.adminFcm.appId,
+      vapidKey: state.adminFcm.vapidKey,
+      alerts: state.adminFcm.alerts.slice(0, 25),
+    });
+  }
+
+  function unreadAdminAlertsCount() {
+    return (state.adminFcm.alerts || []).filter((a) => !a.isRead).length;
+  }
+
+  function showBrowserPushNotification(record) {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    const options = {
+      body: record.body,
+      icon: WIDAX_LOGO_SRC,
+      badge: WIDAX_LOGO_SRC,
+      tag: `widax-${record.category}-${record.id}`,
+      data: { route: 'admin', category: record.category, sku: record.sku || '' },
+    };
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+      navigator.serviceWorker
+        .getRegistration('./firebase-messaging-sw.js')
+        .then((reg) => {
+          if (reg && reg.showNotification) {
+            reg.showNotification(record.title, options);
+          } else {
+            new Notification(record.title, options);
+          }
+        })
+        .catch(() => {
+          try {
+            new Notification(record.title, options);
+          } catch {
+            // Ignore notification errors in restricted contexts
+          }
+        });
+    } else {
+      try {
+        new Notification(record.title, options);
+      } catch {
+        // Ignore notification errors in restricted contexts
+      }
+    }
+  }
+
+  function dispatchAdminAlert(category, { title, body, companyLabel = 'WIDAX GROUP', sku = '', source = '' } = {}) {
+    const enabled = category === 'SALE' ? state.adminFcm.salesEnabled : state.adminFcm.inventoryEnabled;
+    if (!enabled) return;
+    const topic = category === 'SALE' ? 'admin_sales' : 'admin_inventory';
+    const record = {
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      category,
+      title,
+      body,
+      companyLabel,
+      sku,
+      timestampMillis: Date.now(),
+      isRead: false,
+      source: source || `FCM · ${topic}`,
+    };
+    state.adminFcm.alerts = [record, ...(state.adminFcm.alerts || [])].slice(0, 25);
+    saveAdminFcmState();
+    showBrowserPushNotification(record);
+    try {
+      fcmAlertChannel?.postMessage({ type: 'NEW_ALERT', record });
+    } catch {
+      // Ignore broadcast errors
+    }
+  }
+
+  async function initWebFcm(forceFetchToken = false) {
+    if (typeof Notification !== 'undefined') {
+      state.adminFcm.permission = Notification.permission;
+    }
+    if (!('serviceWorker' in navigator)) return;
+
+    const apiKey = (state.adminFcm.apiKey || '').trim();
+    const appId = (state.adminFcm.appId || '').trim();
+    const vapidKey = (state.adminFcm.vapidKey || '').trim();
+    const swParams = new URLSearchParams();
+    if (apiKey) swParams.set('apiKey', apiKey);
+    if (appId) swParams.set('appId', appId);
+    const swUrl = swParams.toString() ? `./firebase-messaging-sw.js?${swParams.toString()}` : './firebase-messaging-sw.js';
+
+    try {
+      const registration = await navigator.serviceWorker.register(swUrl);
+      if (!window.firebase || !window.firebase.messaging || !apiKey || !appId) {
+        return;
+      }
+      if (!window.firebase.apps.length) {
+        window.firebase.initializeApp({
+          apiKey,
+          authDomain: 'gen-lang-client-0228797117.firebaseapp.com',
+          projectId: 'gen-lang-client-0228797117',
+          messagingSenderId: '795899178884',
+          appId,
+        });
+      }
+      if (!fcmMessagingInstance) {
+        fcmMessagingInstance = window.firebase.messaging();
+        fcmMessagingInstance.onMessage((payload) => {
+          const data = payload?.data || {};
+          const notif = payload?.notification || {};
+          const rawCat = String(data.category || data.type || '').toUpperCase();
+          const category = rawCat.includes('SALE') || rawCat.includes('VENTA') || rawCat.includes('ORDER') ? 'SALE' : 'INVENTORY';
+          dispatchAdminAlert(category, {
+            title: notif.title || data.title || 'Alerta Push FCM',
+            body: notif.body || data.body || 'Actualización recibida desde Firebase Cloud Messaging.',
+            companyLabel: data.company || 'WIDAX GROUP',
+            sku: data.sku || '',
+            source: 'FCM · REMOTE',
+          });
+          if (state.route === 'admin' && state.isAdminUnlocked) render();
+        });
+      }
+      if (Notification.permission === 'granted' && (vapidKey || forceFetchToken)) {
+        const token = await fcmMessagingInstance.getToken({
+          vapidKey: vapidKey || undefined,
+          serviceWorkerRegistration: registration,
+        });
+        if (token) {
+          state.adminFcm.token = token;
+          saveAdminFcmState();
+          if (state.route === 'admin' && state.isAdminUnlocked) render();
+        }
+      }
+    } catch {
+      // Missing Web App VAPID/App ID or SW blocked in preview; local admin alert center continues seamlessly
+    }
+  }
+
+  async function requestWebPushPermission() {
+    if (typeof Notification === 'undefined') {
+      showToast('Este navegador no soporta Web Push Notifications');
+      return;
+    }
+    try {
+      const result = await Notification.requestPermission();
+      state.adminFcm.permission = result;
+      saveAdminFcmState();
+      if (result === 'granted') {
+        await initWebFcm(true);
+        showToast('✓ Notificaciones push activadas para administración');
+      } else {
+        showToast('Permiso de notificaciones denegado en el navegador');
+      }
+      render();
+    } catch {
+      showToast('No se pudo solicitar el permiso de notificaciones');
     }
   }
 
@@ -937,14 +1113,24 @@
     };
   }
 
-  function computeSalesBySkuMonthly(compId = state.adminEcosystem) {
+  function normalizeSkuRangeMonths(raw) {
+    const num = Number(raw);
+    if (num === 3 || num === 6 || num === 12) return num;
+    return 6;
+  }
+
+  function computeSalesBySkuMonthly(
+    compId = state.adminEcosystem,
+    rangeMonths = state.adminSkuRange
+  ) {
+    const count = normalizeSkuRangeMonths(rangeMonths);
     const now = new Date();
     const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
     const months = [];
-    for (let offset = 5; offset >= 0; offset--) {
+    for (let offset = count - 1; offset >= 0; offset--) {
       const dt = new Date(now.getFullYear(), now.getMonth() - offset, 1);
       months.push({
-        index: 5 - offset,
+        index: count - 1 - offset,
         key: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`,
         label: monthNames[dt.getMonth()],
         year: dt.getFullYear(),
@@ -986,7 +1172,6 @@
       }
     });
 
-    const baseCurve = [0.72, 0.78, 0.84, 0.91, 0.97, 1.06];
     const allSeries = scoped.map((prod) => {
       const sku = prod.sku || defaultSkuFor(prod.id, prod.universe);
       let hash = 0;
@@ -1001,13 +1186,16 @@
           : Number(prod.basePriceCop || 50000);
 
       const points = months.map((m, idx) => {
+        const progress = count <= 1 ? 1 : idx / (count - 1);
+        const curveFactor = 0.64 + 0.42 * progress;
         const wave = 0.88 + 0.24 * Math.sin(idx * 1.15 + (hash % 17));
-        const baseUnits = Math.max(2, Math.round(reviewAnchor * badgeBoost * baseCurve[idx] * wave * 0.55));
+        const baseUnits = Math.max(2, Math.round(reviewAnchor * badgeBoost * curveFactor * wave * 0.55));
         const live = liveBySkuMonth.get(`${sku}::${m.key}`) || { units: 0, revenue: 0 };
         const units = baseUnits + live.units;
         const revenue = baseUnits * unitAvgPrice + live.revenue;
         return {
           month: m.label,
+          monthKey: m.key,
           monthIndex: idx,
           units,
           revenue,
@@ -1045,20 +1233,72 @@
     const grandTotalUnits = topSeries.reduce((s, item) => s + item.totalUnits, 0);
     return {
       months,
+      rangeMonths: count,
       topSeries,
       grandTotalRevenue,
       grandTotalUnits,
     };
   }
 
-  function renderSalesBySkuCardHtml(activeProfile) {
-    const skuAnalytics = computeSalesBySkuMonthly();
-    const { topSeries } = skuAnalytics;
-    const isUnits = state.adminSkuMetric === 'UNITS';
+  function renderSkuLegendHtml(topSeries, isUnits) {
+    return topSeries
+      .map((item) => {
+        const isFocused = state.adminSkuFocus === item.sku;
+        const isDimmed = Boolean(state.adminSkuFocus && !isFocused);
+        const totalLabel = isUnits ? `${item.totalUnits} u` : formatCop(item.totalRevenue);
+        const growthSign = item.growthPct >= 0 ? `+${item.growthPct}%` : `${item.growthPct}%`;
+        return `
+          <button
+            type="button"
+            class="sku-legend-pill ${isFocused ? 'active' : ''} ${isDimmed ? 'dimmed' : ''}"
+            style="--sku-color:${escapeHtml(item.color)};"
+            data-action="sku-chart-focus"
+            data-sku="${escapeHtml(item.sku)}"
+            title="Toca para resaltar ${escapeHtml(item.sku)}"
+          >
+            <span class="sku-legend-dot" style="background:${escapeHtml(item.color)};"></span>
+            <strong>${escapeHtml(item.sku)}</strong>
+            <span>${escapeHtml(item.name)}</span>
+            <span style="color:${item.growthPct >= 0 ? 'var(--emerald)' : 'var(--coral)'};font-weight:700;">${growthSign}</span>
+            <span style="color:var(--muted);">· ${totalLabel}</span>
+          </button>`;
+      })
+      .join('');
+  }
+
+  function renderSkuRankingHtml(topSeries, isUnits) {
     const maxSeriesTotal = Math.max(
       1,
       ...topSeries.map((s) => (isUnits ? s.totalUnits : s.totalRevenue))
     );
+    return topSeries
+      .map((item, rank) => {
+        const totalVal = isUnits ? item.totalUnits : item.totalRevenue;
+        const pct = Math.max(8, Math.round((totalVal / maxSeriesTotal) * 100));
+        const lastPt = item.points[item.points.length - 1];
+        const lastVal = isUnits ? `${lastPt?.units || 0} u este mes` : `${formatCop(lastPt?.revenue || 0)} este mes`;
+        return `
+          <div class="sku-ranking-row" data-sku="${escapeHtml(item.sku)}">
+            <span class="sku-code-badge" data-role="rank-badge">#${rank + 1} · ${escapeHtml(item.sku)}</span>
+            <div style="min-width:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.name)}</strong>
+                <small data-role="last-month" style="font-size:10px;color:var(--muted);white-space:nowrap;">${lastVal}</small>
+              </div>
+              <div class="sku-bar-track">
+                <div class="sku-bar-fill" style="width:${pct}%;background:${escapeHtml(item.color)};"></div>
+              </div>
+            </div>
+            <strong data-role="total-val" style="font-size:12px;color:${escapeHtml(item.color)};white-space:nowrap;">${isUnits ? `${item.totalUnits} u` : formatCop(item.totalRevenue)}</strong>
+          </div>`;
+      })
+      .join('');
+  }
+
+  function renderSalesBySkuCardHtml(activeProfile) {
+    const skuAnalytics = computeSalesBySkuMonthly();
+    const { topSeries, rangeMonths } = skuAnalytics;
+    const isUnits = state.adminSkuMetric === 'UNITS';
 
     if (!topSeries.length) {
       return `
@@ -1075,48 +1315,41 @@
           <div>
             <span class="eyebrow-mini">D3 ANALYTICS · TOP SELLING ITEMS</span>
             <h3 style="margin:2px 0 4px;">Sales by SKU · Tendencia Mensual</h3>
-            <p style="font-size:12px;color:var(--muted);">Rendimiento de los ${topSeries.length} SKUs con mayor rotación en ${escapeHtml(activeProfile.publicName)} (últimos 6 meses).</p>
+            <p id="salesBySkuSubtitle" style="font-size:12px;color:var(--muted);">Rendimiento de los ${topSeries.length} SKUs con mayor rotación en ${escapeHtml(activeProfile.publicName)} (últimos ${rangeMonths} meses).</p>
           </div>
           <div class="sku-trend-controls">
-            <button
-              type="button"
-              class="filter-pill ${!isUnits ? 'active' : ''}"
-              data-action="sku-chart-metric"
-              data-metric="REVENUE"
-            >Ingresos (COP)</button>
-            <button
-              type="button"
-              class="filter-pill ${isUnits ? 'active' : ''}"
-              data-action="sku-chart-metric"
-              data-metric="UNITS"
-            >Unidades</button>
+            <div class="sku-range-pills" role="group" aria-label="Rango de meses">
+              ${[3, 6, 12]
+                .map(
+                  (rm) => `
+                <button
+                  type="button"
+                  class="filter-pill ${rangeMonths === rm ? 'active' : ''}"
+                  data-action="sku-chart-range"
+                  data-range="${rm}"
+                >${rm}M</button>`
+                )
+                .join('')}
+            </div>
+            <div class="sku-metric-pills" role="group" aria-label="Métrica del gráfico">
+              <button
+                type="button"
+                class="filter-pill ${!isUnits ? 'active' : ''}"
+                data-action="sku-chart-metric"
+                data-metric="REVENUE"
+              >Ingresos (COP)</button>
+              <button
+                type="button"
+                class="filter-pill ${isUnits ? 'active' : ''}"
+                data-action="sku-chart-metric"
+                data-metric="UNITS"
+              >Unidades</button>
+            </div>
           </div>
         </div>
 
-        <div class="sku-legend-row" role="list" aria-label="Leyenda de SKUs líderes">
-          ${topSeries
-            .map((item) => {
-              const isFocused = state.adminSkuFocus === item.sku;
-              const isDimmed = Boolean(state.adminSkuFocus && !isFocused);
-              const totalLabel = isUnits ? `${item.totalUnits} u` : formatCop(item.totalRevenue);
-              const growthSign = item.growthPct >= 0 ? `+${item.growthPct}%` : `${item.growthPct}%`;
-              return `
-                <button
-                  type="button"
-                  class="sku-legend-pill ${isFocused ? 'active' : ''} ${isDimmed ? 'dimmed' : ''}"
-                  style="--sku-color:${escapeHtml(item.color)};"
-                  data-action="sku-chart-focus"
-                  data-sku="${escapeHtml(item.sku)}"
-                  title="Toca para resaltar ${escapeHtml(item.sku)}"
-                >
-                  <span class="sku-legend-dot" style="background:${escapeHtml(item.color)};"></span>
-                  <strong>${escapeHtml(item.sku)}</strong>
-                  <span>${escapeHtml(item.name)}</span>
-                  <span style="color:${item.growthPct >= 0 ? 'var(--emerald)' : 'var(--coral)'};font-weight:700;">${growthSign}</span>
-                  <span style="color:var(--muted);">· ${totalLabel}</span>
-                </button>`;
-            })
-            .join('')}
+        <div class="sku-legend-row" id="salesBySkuLegend" role="list" aria-label="Leyenda de SKUs líderes">
+          ${renderSkuLegendHtml(topSeries, isUnits)}
         </div>
 
         <div class="d3-sku-stage">
@@ -1124,35 +1357,87 @@
           <div id="d3SkuTooltip" class="d3-sku-tooltip" hidden></div>
         </div>
 
-        <div class="sku-ranking-list">
-          ${topSeries
-            .map((item, rank) => {
-              const totalVal = isUnits ? item.totalUnits : item.totalRevenue;
-              const pct = Math.max(8, Math.round((totalVal / maxSeriesTotal) * 100));
-              const lastPt = item.points[item.points.length - 1];
-              const lastVal = isUnits ? `${lastPt?.units || 0} u este mes` : `${formatCop(lastPt?.revenue || 0)} este mes`;
-              return `
-                <div class="sku-ranking-row">
-                  <span class="sku-code-badge">#${rank + 1} · ${escapeHtml(item.sku)}</span>
-                  <div style="min-width:0;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                      <strong style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.name)}</strong>
-                      <small style="font-size:10px;color:var(--muted);white-space:nowrap;">${lastVal}</small>
-                    </div>
-                    <div class="sku-bar-track">
-                      <div class="sku-bar-fill" style="width:${pct}%;background:${escapeHtml(item.color)};"></div>
-                    </div>
-                  </div>
-                  <strong style="font-size:12px;color:${escapeHtml(item.color)};white-space:nowrap;">${isUnits ? `${item.totalUnits} u` : formatCop(item.totalRevenue)}</strong>
-                </div>`;
-            })
-            .join('')}
+        <div class="sku-ranking-list" id="salesBySkuRanking">
+          ${renderSkuRankingHtml(topSeries, isUnits)}
         </div>
       </section>
     `;
   }
 
-  function renderAdminSkuD3Chart() {
+  function updateSalesBySkuInPlace() {
+    const card = document.getElementById('salesBySkuCard');
+    if (!card) {
+      render();
+      return;
+    }
+
+    const activeProfile = getEcosystemProfile();
+    const { topSeries, rangeMonths } = computeSalesBySkuMonthly();
+    const isUnits = state.adminSkuMetric === 'UNITS';
+
+    card.querySelectorAll('[data-action="sku-chart-range"]').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.range) === rangeMonths);
+    });
+    card.querySelectorAll('[data-action="sku-chart-metric"]').forEach((btn) => {
+      const m = btn.dataset.metric === 'UNITS' ? 'UNITS' : 'REVENUE';
+      btn.classList.toggle('active', m === state.adminSkuMetric);
+    });
+
+    const subtitleEl = document.getElementById('salesBySkuSubtitle');
+    if (subtitleEl) {
+      subtitleEl.textContent = `Rendimiento de los ${topSeries.length} SKUs con mayor rotación en ${activeProfile.publicName} (últimos ${rangeMonths} meses).`;
+    }
+
+    const legendEl = document.getElementById('salesBySkuLegend');
+    if (legendEl) {
+      legendEl.innerHTML = renderSkuLegendHtml(topSeries, isUnits);
+    }
+
+    const rankingEl = document.getElementById('salesBySkuRanking');
+    if (rankingEl) {
+      const existingRows = Array.from(rankingEl.querySelectorAll('.sku-ranking-row'));
+      const existingSkus = existingRows.map((el) => el.dataset.sku);
+      const nextSkus = topSeries.map((s) => s.sku);
+      const sameOrder =
+        existingSkus.length === nextSkus.length &&
+        existingSkus.every((s, idx) => s === nextSkus[idx]);
+
+      if (sameOrder) {
+        const maxSeriesTotal = Math.max(
+          1,
+          ...topSeries.map((s) => (isUnits ? s.totalUnits : s.totalRevenue))
+        );
+        topSeries.forEach((item, rank) => {
+          const row = existingRows[rank];
+          const totalVal = isUnits ? item.totalUnits : item.totalRevenue;
+          const pct = Math.max(8, Math.round((totalVal / maxSeriesTotal) * 100));
+          const lastPt = item.points[item.points.length - 1];
+          const lastVal = isUnits ? `${lastPt?.units || 0} u este mes` : `${formatCop(lastPt?.revenue || 0)} este mes`;
+
+          const badge = row.querySelector('[data-role="rank-badge"]');
+          if (badge) badge.textContent = `#${rank + 1} · ${item.sku}`;
+          const lastEl = row.querySelector('[data-role="last-month"]');
+          if (lastEl) lastEl.textContent = lastVal;
+          const totalEl = row.querySelector('[data-role="total-val"]');
+          if (totalEl) {
+            totalEl.textContent = isUnits ? `${item.totalUnits} u` : formatCop(item.totalRevenue);
+            totalEl.style.color = item.color;
+          }
+          const barFill = row.querySelector('.sku-bar-fill');
+          if (barFill) {
+            barFill.style.width = `${pct}%`;
+            barFill.style.background = item.color;
+          }
+        });
+      } else {
+        rankingEl.innerHTML = renderSkuRankingHtml(topSeries, isUnits);
+      }
+    }
+
+    renderAdminSkuD3Chart(false);
+  }
+
+  function renderAdminSkuD3Chart(forceRebuild = false) {
     if (state.route !== 'admin' || !state.isAdminUnlocked || state.adminTab !== 'FINANCE') return;
     const containerEl = document.getElementById('d3SalesBySkuChart');
     const tooltipEl = document.getElementById('d3SkuTooltip');
@@ -1164,34 +1449,178 @@
     }
 
     const d3 = window.d3;
+    const TRANSITION_MS = 500;
     const { months, topSeries } = computeSalesBySkuMonthly();
     if (!topSeries.length) return;
 
     const isUnits = state.adminSkuMetric === 'UNITS';
     const valOf = (pt) => (isUnits ? pt.units : pt.revenue);
 
-    const containerSel = d3.select(containerEl);
-    containerSel.selectAll('*').remove();
-
     const fullWidth = Math.max(320, Math.min(820, containerEl.clientWidth || 620));
-    const fullHeight = fullWidth < 460 ? 225 : 260;
-    const margin = { top: 18, right: 20, bottom: 28, left: isUnits ? 40 : 58 };
+    const fullHeight = fullWidth < 460 ? 235 : 272;
+    const margin = { top: 18, right: 18, bottom: 28, left: 54 };
     const width = fullWidth - margin.left - margin.right;
     const height = fullHeight - margin.top - margin.bottom;
 
-    const svg = containerSel
-      .append('svg')
-      .attr('viewBox', `0 0 ${fullWidth} ${fullHeight}`)
-      .attr('preserveAspectRatio', 'xMidYMid meet');
+    let ctx = containerEl.__skuChartCtx;
+    const needsCreate =
+      forceRebuild ||
+      !ctx ||
+      !containerEl.contains(ctx.svg.node()) ||
+      Math.abs(ctx.fullWidth - fullWidth) > 8 ||
+      ctx.marginLeft !== margin.left;
 
-    const defs = svg.append('defs');
-    const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+    if (needsCreate) {
+      const containerSel = d3.select(containerEl);
+      containerSel.selectAll('*').remove();
 
-    const x = d3
-      .scalePoint()
-      .domain(months.map((m) => m.label))
+      const svg = containerSel
+        .append('svg')
+        .attr('viewBox', `0 0 ${fullWidth} ${fullHeight}`)
+        .attr('preserveAspectRatio', 'xMidYMid meet');
+
+      const defs = svg.append('defs');
+      const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+      const gridG = g.append('g').attr('class', 'grid-lines');
+      const barsG = g.append('g').attr('class', 'bars-layer');
+      const areaG = g.append('g').attr('class', 'area-layer');
+      const xAxisG = g.append('g').attr('class', 'axis axis-x').attr('transform', `translate(0,${height})`);
+      const yAxisG = g.append('g').attr('class', 'axis axis-y');
+      const linesG = g.append('g').attr('class', 'lines-layer');
+      const dotsG = g.append('g').attr('class', 'dots-layer');
+      const crosshair = g
+        .append('line')
+        .attr('y1', 0)
+        .attr('y2', height)
+        .attr('stroke', 'rgba(201,169,97,0.6)')
+        .attr('stroke-width', 1.2)
+        .attr('stroke-dasharray', '3,3')
+        .style('opacity', 0);
+
+      const overlay = g
+        .append('rect')
+        .attr('width', width)
+        .attr('height', height)
+        .attr('fill', 'transparent')
+        .style('cursor', 'crosshair');
+
+      ctx = {
+        svg,
+        defs,
+        g,
+        gridG,
+        barsG,
+        areaG,
+        xAxisG,
+        yAxisG,
+        linesG,
+        dotsG,
+        crosshair,
+        overlay,
+        fullWidth,
+        fullHeight,
+        width,
+        height,
+        marginLeft: margin.left,
+        latest: null,
+      };
+      containerEl.__skuChartCtx = ctx;
+
+      const showMonthTooltip = (mIdx, clientOffsetX) => {
+        const latest = ctx.latest;
+        if (!latest) return;
+        const m = latest.months[mIdx];
+        if (!m || !tooltipEl) return;
+        const mx = latest.monthXs[mIdx];
+        ctx.crosshair.attr('x1', mx).attr('x2', mx).style('opacity', 1);
+
+        ctx.barsG.selectAll('rect.sku-d3-bar').attr('fill-opacity', (d) => {
+          const focusMatch = !state.adminSkuFocus || state.adminSkuFocus === d.sku;
+          if (d.monthIndex === mIdx) return focusMatch ? 0.92 : 0.34;
+          return focusMatch ? 0.38 : 0.1;
+        });
+
+        ctx.dotsG.selectAll('circle.sku-pt').attr('r', (d) => (d.monthIndex === mIdx ? 5.4 : 3.0));
+
+        const rankedRows = [...latest.topSeries]
+          .map((s) => ({
+            sku: s.sku,
+            name: s.name,
+            color: s.color,
+            pt: s.points[mIdx],
+          }))
+          .filter((r) => Boolean(r.pt))
+          .sort((a, b) => latest.valOf(b.pt) - latest.valOf(a.pt));
+
+        tooltipEl.innerHTML = `
+          <span class="d3-sku-tooltip-title">${escapeHtml(m.label)} ${m.year}</span>
+          ${rankedRows
+            .map(
+              (r) => `
+            <div class="d3-sku-tooltip-row">
+              <span style="display:flex;align-items:center;gap:5px;min-width:0;">
+                <span class="sku-legend-dot" style="background:${escapeHtml(r.color)};width:7px;height:7px;"></span>
+                <strong style="font-size:10px;">${escapeHtml(r.sku)}</strong>
+              </span>
+              <strong style="color:${escapeHtml(r.color)};">${latest.isUnits ? `${r.pt.units} u` : formatCop(r.pt.revenue)}</strong>
+            </div>`
+            )
+            .join('')}
+        `;
+        tooltipEl.hidden = false;
+        const stageWidth = containerEl.parentElement?.clientWidth || latest.fullWidth;
+        const leftPx = Math.min(Math.max(12, clientOffsetX + 14), Math.max(12, stageWidth - 210));
+        tooltipEl.style.left = `${leftPx}px`;
+        tooltipEl.style.top = '12px';
+      };
+
+      overlay
+        .on('mousemove touchstart', (event) => {
+          const latest = ctx.latest;
+          if (!latest || !latest.monthXs.length) return;
+          const [px] = d3.pointer(event);
+          let nearestIdx = 0;
+          let minDist = Infinity;
+          latest.monthXs.forEach((mx, idx) => {
+            const dist = Math.abs(px - mx);
+            if (dist < minDist) {
+              minDist = dist;
+              nearestIdx = idx;
+            }
+          });
+          showMonthTooltip(nearestIdx, latest.marginLeft + latest.monthXs[nearestIdx]);
+        })
+        .on('mouseleave', () => {
+          ctx.crosshair.style('opacity', 0);
+          ctx.barsG.selectAll('rect.sku-d3-bar').attr('fill-opacity', (d) =>
+            !state.adminSkuFocus || state.adminSkuFocus === d.sku ? 0.58 : 0.14
+          );
+          ctx.dotsG.selectAll('circle.sku-pt').attr('r', (d) =>
+            state.adminSkuFocus === d.sku ? 4.0 : 3.0
+          );
+          if (tooltipEl) tooltipEl.hidden = true;
+        });
+    }
+
+    const { svg, defs, gridG, barsG, areaG, xAxisG, yAxisG, linesG, dotsG } = ctx;
+    const t = d3.transition().duration(TRANSITION_MS).ease(d3.easeCubicOut);
+
+    const xBand = d3
+      .scaleBand()
+      .domain(months.map((m) => m.key))
       .range([0, width])
-      .padding(0.22);
+      .paddingInner(months.length >= 12 ? 0.18 : 0.24)
+      .paddingOuter(0.08);
+
+    const xSub = d3
+      .scaleBand()
+      .domain(topSeries.map((s) => s.sku))
+      .range([0, xBand.bandwidth()])
+      .padding(0.14);
+
+    const xCenter = (mKey) => (xBand(mKey) || 0) + xBand.bandwidth() / 2;
+    const monthLabelByKey = new Map(months.map((m) => [m.key, m.label]));
 
     const maxVal = d3.max(topSeries, (s) => d3.max(s.points, valOf)) || 10;
     const y = d3
@@ -1207,187 +1636,247 @@
       return `$${Math.round(v)}`;
     };
 
-    // Horizontal grid lines
-    g.append('g')
-      .attr('class', 'grid-lines')
-      .selectAll('line')
-      .data(y.ticks(5))
-      .join('line')
-      .attr('x1', 0)
-      .attr('x2', width)
-      .attr('y1', (d) => y(d))
-      .attr('y2', (d) => y(d))
-      .attr('stroke', 'rgba(255,255,255,0.08)')
-      .attr('stroke-dasharray', '3,4');
+    // Grid lines with 500ms transition
+    gridG
+      .selectAll('line.grid-line')
+      .data(y.ticks(5), (d) => String(d))
+      .join(
+        (enter) =>
+          enter
+            .append('line')
+            .attr('class', 'grid-line')
+            .attr('x1', 0)
+            .attr('x2', width)
+            .attr('y1', (d) => y(d))
+            .attr('y2', (d) => y(d))
+            .attr('stroke', 'rgba(255,255,255,0.08)')
+            .attr('stroke-dasharray', '3,4')
+            .attr('opacity', 0)
+            .call((s) => s.transition(t).attr('opacity', 1)),
+        (update) =>
+          update.call((s) =>
+            s
+              .transition(t)
+              .attr('x2', width)
+              .attr('y1', (d) => y(d))
+              .attr('y2', (d) => y(d))
+              .attr('opacity', 1)
+          ),
+        (exit) => exit.call((s) => s.transition(t).attr('opacity', 0).remove())
+      );
 
-    // Axes
-    g.append('g')
-      .attr('class', 'axis axis-x')
-      .attr('transform', `translate(0,${height})`)
-      .call(d3.axisBottom(x).tickSizeOuter(0));
+    // Axes with 500ms transition
+    xAxisG
+      .transition(t)
+      .call(
+        d3
+          .axisBottom(xBand)
+          .tickFormat((k) => monthLabelByKey.get(k) || k)
+          .tickSizeOuter(0)
+      );
 
-    g.append('g')
-      .attr('class', 'axis axis-y')
+    yAxisG
+      .transition(t)
       .call(d3.axisLeft(y).ticks(5).tickFormat(formatYTick).tickSizeOuter(0));
 
+    // Clustered D3 sales trend bars with 500ms enter / update / exit transitions
+    const barData = [];
+    months.forEach((m) => {
+      topSeries.forEach((series) => {
+        const pt = series.points[m.index];
+        barData.push({
+          id: `${series.sku}__${m.key}`,
+          sku: series.sku,
+          name: series.name,
+          color: series.color,
+          monthKey: m.key,
+          monthLabel: m.label,
+          monthIndex: m.index,
+          value: pt ? valOf(pt) : 0,
+        });
+      });
+    });
+
+    const barWidth = Math.max(2, xSub.bandwidth());
+    const barRadius = Math.min(4, Math.max(1.5, barWidth / 3));
+
+    barsG
+      .selectAll('rect.sku-d3-bar')
+      .data(barData, (d) => d.id)
+      .join(
+        (enter) =>
+          enter
+            .append('rect')
+            .attr('class', 'sku-d3-bar')
+            .attr('data-sku', (d) => d.sku)
+            .attr('data-month-key', (d) => d.monthKey)
+            .attr('x', (d) => (xBand(d.monthKey) || 0) + (xSub(d.sku) || 0))
+            .attr('width', barWidth)
+            .attr('y', height)
+            .attr('height', 0)
+            .attr('rx', barRadius)
+            .attr('fill', (d) => d.color)
+            .attr('fill-opacity', 0)
+            .call((enterSel) =>
+              enterSel
+                .transition(t)
+                .attr('x', (d) => (xBand(d.monthKey) || 0) + (xSub(d.sku) || 0))
+                .attr('width', barWidth)
+                .attr('y', (d) => y(d.value))
+                .attr('height', (d) => Math.max(0, height - y(d.value)))
+                .attr('rx', barRadius)
+                .attr('fill-opacity', (d) => (!state.adminSkuFocus || state.adminSkuFocus === d.sku ? 0.58 : 0.14))
+            ),
+        (update) =>
+          update
+            .attr('data-sku', (d) => d.sku)
+            .attr('data-month-key', (d) => d.monthKey)
+            .call((updateSel) =>
+              updateSel
+                .transition(t)
+                .attr('x', (d) => (xBand(d.monthKey) || 0) + (xSub(d.sku) || 0))
+                .attr('width', barWidth)
+                .attr('y', (d) => y(d.value))
+                .attr('height', (d) => Math.max(0, height - y(d.value)))
+                .attr('rx', barRadius)
+                .attr('fill', (d) => d.color)
+                .attr('fill-opacity', (d) => (!state.adminSkuFocus || state.adminSkuFocus === d.sku ? 0.58 : 0.14))
+            ),
+        (exit) =>
+          exit.call((exitSel) =>
+            exit
+              .transition(t)
+              .attr('y', height)
+              .attr('height', 0)
+              .attr('fill-opacity', 0)
+              .remove()
+          )
+      );
+
+    // Gradient area + smooth trend lines
     const lineGen = d3
       .line()
-      .x((d) => x(d.month))
+      .x((d) => xCenter(d.monthKey))
       .y((d) => y(valOf(d)))
       .curve(d3.curveMonotoneX);
 
     const areaGen = d3
       .area()
-      .x((d) => x(d.month))
+      .x((d) => xCenter(d.monthKey))
       .y0(height)
       .y1((d) => y(valOf(d)))
       .curve(d3.curveMonotoneX);
 
-    // Highlight area under focused or #1 top-selling SKU
-    const areaTarget =
-      topSeries.find((s) => s.sku === state.adminSkuFocus) || topSeries[0];
+    const areaTarget = topSeries.find((s) => s.sku === state.adminSkuFocus) || topSeries[0];
     if (areaTarget) {
       const gradId = `skuAreaGrad_${areaTarget.sku.replace(/[^a-zA-Z0-9]/g, '')}`;
-      const grad = defs
-        .append('linearGradient')
-        .attr('id', gradId)
-        .attr('x1', '0%')
-        .attr('y1', '0%')
-        .attr('x2', '0%')
-        .attr('y2', '100%');
-      grad.append('stop').attr('offset', '0%').attr('stop-color', areaTarget.color).attr('stop-opacity', 0.28);
-      grad.append('stop').attr('offset', '100%').attr('stop-color', areaTarget.color).attr('stop-opacity', 0.0);
+      let grad = defs.select(`#${gradId}`);
+      if (grad.empty()) {
+        grad = defs
+          .append('linearGradient')
+          .attr('id', gradId)
+          .attr('x1', '0%')
+          .attr('y1', '0%')
+          .attr('x2', '0%')
+          .attr('y2', '100%');
+        grad.append('stop').attr('offset', '0%').attr('stop-color', areaTarget.color).attr('stop-opacity', 0.2);
+        grad.append('stop').attr('offset', '100%').attr('stop-color', areaTarget.color).attr('stop-opacity', 0.0);
+      }
 
-      g.append('path')
-        .datum(areaTarget.points)
+      areaG
+        .selectAll('path.sku-area')
+        .data([areaTarget.points])
+        .join('path')
+        .attr('class', 'sku-area')
         .attr('fill', `url(#${gradId})`)
+        .transition(t)
         .attr('d', areaGen);
     }
 
-    // Draw SKU trend lines & data points
-    topSeries.forEach((series, sIdx) => {
-      const isFocused = !state.adminSkuFocus || state.adminSkuFocus === series.sku;
-      const strokeOpacity = isFocused ? 0.96 : 0.22;
-      const strokeWidth = state.adminSkuFocus === series.sku ? 3.2 : sIdx === 0 ? 2.8 : 2.1;
+    linesG
+      .selectAll('path.sku-trend-line')
+      .data(topSeries, (s) => s.sku)
+      .join(
+        (enter) =>
+          enter
+            .append('path')
+            .attr('class', 'sku-trend-line')
+            .attr('fill', 'none')
+            .attr('stroke', (s) => s.color)
+            .attr('stroke-linecap', 'round')
+            .attr('stroke-opacity', 0)
+            .attr('stroke-width', (s, idx) =>
+              state.adminSkuFocus === s.sku ? 3.0 : idx === 0 ? 2.6 : 1.9
+            )
+            .attr('d', (s) => lineGen(s.points))
+            .call((s) =>
+              s
+                .transition(t)
+                .attr('stroke-opacity', (series) =>
+                  !state.adminSkuFocus || state.adminSkuFocus === series.sku ? 0.94 : 0.2
+                )
+            ),
+        (update) =>
+          update.call((s) =>
+            s
+              .transition(t)
+              .attr('stroke', (series) => series.color)
+              .attr('stroke-width', (series, idx) =>
+                state.adminSkuFocus === series.sku ? 3.0 : idx === 0 ? 2.6 : 1.9
+              )
+              .attr('stroke-opacity', (series) =>
+                !state.adminSkuFocus || state.adminSkuFocus === series.sku ? 0.94 : 0.2
+              )
+              .attr('d', (series) => lineGen(series.points))
+          ),
+        (exit) => exit.call((s) => s.transition(t).attr('stroke-opacity', 0).remove())
+      );
 
-      const path = g
-        .append('path')
-        .datum(series.points)
-        .attr('fill', 'none')
-        .attr('stroke', series.color)
-        .attr('stroke-width', strokeWidth)
-        .attr('stroke-opacity', strokeOpacity)
-        .attr('stroke-linecap', 'round')
-        .attr('d', lineGen);
+    dotsG
+      .selectAll('circle.sku-pt')
+      .data(barData, (d) => d.id)
+      .join(
+        (enter) =>
+          enter
+            .append('circle')
+            .attr('class', 'sku-pt')
+            .attr('cx', (d) => xCenter(d.monthKey))
+            .attr('cy', height)
+            .attr('r', (d) => (state.adminSkuFocus === d.sku ? 4.0 : 3.0))
+            .attr('fill', '#0A0A0A')
+            .attr('stroke', (d) => d.color)
+            .attr('stroke-width', 1.8)
+            .attr('opacity', 0)
+            .call((s) =>
+              s
+                .transition(t)
+                .attr('cx', (d) => xCenter(d.monthKey))
+                .attr('cy', (d) => y(d.value))
+                .attr('opacity', (d) => (!state.adminSkuFocus || state.adminSkuFocus === d.sku ? 1 : 0.22))
+            ),
+        (update) =>
+          update.call((s) =>
+            s
+              .transition(t)
+              .attr('cx', (d) => xCenter(d.monthKey))
+              .attr('cy', (d) => y(d.value))
+              .attr('r', (d) => (state.adminSkuFocus === d.sku ? 4.0 : 3.0))
+              .attr('stroke', (d) => d.color)
+              .attr('opacity', (d) => (!state.adminSkuFocus || state.adminSkuFocus === d.sku ? 1 : 0.22))
+          ),
+        (exit) => exit.call((s) => s.transition(t).attr('cy', height).attr('opacity', 0).remove())
+      );
 
-      try {
-        const totalLen = path.node()?.getTotalLength() || 0;
-        if (totalLen > 0) {
-          path
-            .attr('stroke-dasharray', `${totalLen} ${totalLen}`)
-            .attr('stroke-dashoffset', totalLen)
-            .transition()
-            .duration(550)
-            .ease(d3.easeCubicOut)
-            .attr('stroke-dashoffset', 0);
-        }
-      } catch {
-        // Ignore getTotalLength in non-DOM test environments
-      }
-
-      g.selectAll(`.dot-${sIdx}`)
-        .data(series.points)
-        .join('circle')
-        .attr('class', `sku-pt sku-pt-m-${sIdx}`)
-        .attr('data-month-idx', (d) => d.monthIndex)
-        .attr('cx', (d) => x(d.month))
-        .attr('cy', (d) => y(valOf(d)))
-        .attr('r', state.adminSkuFocus === series.sku ? 4.2 : 3.2)
-        .attr('fill', '#0A0A0A')
-        .attr('stroke', series.color)
-        .attr('stroke-width', 2)
-        .attr('opacity', isFocused ? 1 : 0.25);
-    });
-
-    // Crosshair & interactive hover overlay
-    const crosshair = g
-      .append('line')
-      .attr('x1', 0)
-      .attr('x2', 0)
-      .attr('y1', 0)
-      .attr('y2', height)
-      .attr('stroke', 'rgba(201,169,97,0.55)')
-      .attr('stroke-width', 1.2)
-      .attr('stroke-dasharray', '3,3')
-      .style('opacity', 0);
-
-    const monthXs = months.map((m) => x(m.label));
-
-    const showMonthTooltip = (mIdx, clientOffsetX) => {
-      const m = months[mIdx];
-      if (!m || !tooltipEl) return;
-      const mx = monthXs[mIdx];
-      crosshair.attr('x1', mx).attr('x2', mx).style('opacity', 1);
-
-      g.selectAll('.sku-pt').attr('r', function () {
-        const ptMonth = Number(d3.select(this).attr('data-month-idx'));
-        return ptMonth === mIdx ? 5.6 : 3.2;
-      });
-
-      const rankedRows = [...topSeries]
-        .map((s) => ({
-          sku: s.sku,
-          name: s.name,
-          color: s.color,
-          pt: s.points[mIdx],
-        }))
-        .sort((a, b) => valOf(b.pt) - valOf(a.pt));
-
-      tooltipEl.innerHTML = `
-        <span class="d3-sku-tooltip-title">${escapeHtml(m.label)} ${m.year}</span>
-        ${rankedRows
-          .map(
-            (r) => `
-          <div class="d3-sku-tooltip-row">
-            <span style="display:flex;align-items:center;gap:5px;min-width:0;">
-              <span class="sku-legend-dot" style="background:${escapeHtml(r.color)};width:7px;height:7px;"></span>
-              <strong style="font-size:10px;">${escapeHtml(r.sku)}</strong>
-            </span>
-            <strong style="color:${escapeHtml(r.color)};">${isUnits ? `${r.pt.units} u` : formatCop(r.pt.revenue)}</strong>
-          </div>`
-          )
-          .join('')}
-      `;
-      tooltipEl.hidden = false;
-      const stageWidth = containerEl.parentElement?.clientWidth || fullWidth;
-      const leftPx = Math.min(Math.max(12, clientOffsetX + 14), Math.max(12, stageWidth - 210));
-      tooltipEl.style.left = `${leftPx}px`;
-      tooltipEl.style.top = '12px';
+    const monthXs = months.map((m) => xCenter(m.key));
+    ctx.latest = {
+      months,
+      topSeries,
+      monthXs,
+      isUnits,
+      valOf,
+      fullWidth,
+      marginLeft: margin.left,
     };
-
-    g.append('rect')
-      .attr('width', width)
-      .attr('height', height)
-      .attr('fill', 'transparent')
-      .style('cursor', 'crosshair')
-      .on('mousemove touchstart', (event) => {
-        const [px] = d3.pointer(event);
-        let nearestIdx = 0;
-        let minDist = Infinity;
-        monthXs.forEach((mx, idx) => {
-          const dist = Math.abs(px - mx);
-          if (dist < minDist) {
-            minDist = dist;
-            nearestIdx = idx;
-          }
-        });
-        showMonthTooltip(nearestIdx, margin.left + monthXs[nearestIdx]);
-      })
-      .on('mouseleave', () => {
-        crosshair.style('opacity', 0);
-        g.selectAll('.sku-pt').attr('r', 3.2);
-        if (tooltipEl) tooltipEl.hidden = true;
-      });
   }
 
   function getProductCompany(product) {
@@ -2262,6 +2751,116 @@
     `;
   }
 
+  function renderAdminFcmCenterHtml() {
+    const fcm = state.adminFcm || {};
+    const perm = typeof Notification !== 'undefined' ? Notification.permission : fcm.permission || 'default';
+    const isGranted = perm === 'granted';
+    const alerts = fcm.alerts || [];
+    const unread = alerts.filter((a) => !a.isRead).length;
+    const tokenDisplay = fcm.token
+      ? (fcm.token.length > 36 ? `${fcm.token.slice(0, 18)}…${fcm.token.slice(-10)}` : fcm.token)
+      : 'Pendiente de configurar Web App ID / VAPID';
+
+    return `
+      <section class="fcm-center-card" id="adminFcmCenterCard">
+        <div class="fcm-head-row">
+          <div>
+            <span class="eyebrow-mini" style="margin-bottom:4px;">FIREBASE CLOUD MESSAGING · ADMIN PUSH</span>
+            <h3 style="font-size:18px;">Notificaciones de Ventas e Inventario</h3>
+            <small style="color:var(--muted);font-size:11px;">Proyecto Firebase: gen-lang-client-0228797117 · Tópicos admin_sales &amp; admin_inventory</small>
+          </div>
+          <span class="fcm-status-pill ${isGranted ? 'granted' : 'pending'}">
+            ${isGranted ? 'Push Activo' : perm === 'denied' ? 'Bloqueado' : 'Sin Permiso'}
+          </span>
+        </div>
+
+        ${!isGranted
+          ? `<button type="button" class="gold-btn compact" data-action="fcm-request-permission">🔔 Activar notificaciones push en navegador</button>`
+          : ''}
+
+        <div class="fcm-token-box">
+          <div style="min-width:0;">
+            <span class="form-label" style="margin-bottom:2px;display:block;">Token FCM Web</span>
+            <code>${escapeHtml(tokenDisplay)}</code>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            ${fcm.token ? `<button type="button" class="outline-btn" style="min-height:36px;padding:4px 10px;font-size:11px;" data-action="fcm-copy-token">Copiar</button>` : ''}
+            <button type="button" class="outline-btn" style="min-height:36px;padding:4px 10px;font-size:11px;" data-action="fcm-refresh-token">↻ Token</button>
+          </div>
+        </div>
+
+        <label class="fcm-switch-row">
+          <div>
+            <strong>Alertas de nuevas ventas</strong>
+            <small>Notifica pedidos confirmados en tópico <code>admin_sales</code></small>
+          </div>
+          <input type="checkbox" id="fcmSwitchSales" ${fcm.salesEnabled !== false ? 'checked' : ''} />
+        </label>
+
+        <label class="fcm-switch-row">
+          <div>
+            <strong>Alertas de inventario y SKU</strong>
+            <small>Notifica cambios de stock, precios o eliminaciones (<code>admin_inventory</code>)</small>
+          </div>
+          <input type="checkbox" id="fcmSwitchInventory" ${fcm.inventoryEnabled !== false ? 'checked' : ''} />
+        </label>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="outline-btn" style="min-height:42px;font-size:12px;" data-action="fcm-test-sale">Probar push venta</button>
+          <button type="button" class="outline-btn" style="min-height:42px;font-size:12px;" data-action="fcm-test-inventory">Probar push stock</button>
+        </div>
+
+        <details class="fcm-config-details">
+          <summary>Configuración Web Push FCM (Firebase Console · Proyecto 795899178884)</summary>
+          <form class="form-stack" id="adminFcmConfigForm" style="margin-top:8px;">
+            <div><label class="form-label" for="fcmWebApiKey">Firebase Web API Key</label><input class="field-input" id="fcmWebApiKey" placeholder="AIzaSy..." value="${escapeHtml(fcm.apiKey || '')}" /></div>
+            <div><label class="form-label" for="fcmWebAppId">Firebase Web App ID</label><input class="field-input" id="fcmWebAppId" placeholder="1:795899178884:web:..." value="${escapeHtml(fcm.appId || '')}" /></div>
+            <div><label class="form-label" for="fcmWebVapidKey">Web Push VAPID Key (Cloud Messaging)</label><input class="field-input" id="fcmWebVapidKey" placeholder="Clave pública VAPID..." value="${escapeHtml(fcm.vapidKey || '')}" /></div>
+            <button type="submit" class="outline-btn" style="width:100%;">Conectar FCM Web Service Worker</button>
+          </form>
+        </details>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;">
+          <span class="eyebrow-mini">Eventos recientes (${alerts.length})</span>
+          ${alerts.length
+            ? `<div style="display:flex;gap:8px;">
+                ${unread > 0 ? `<button type="button" class="filter-pill" style="padding:4px 10px;font-size:11px;" data-action="fcm-mark-read">Marcar leídas</button>` : ''}
+                <button type="button" class="filter-pill danger-btn" style="padding:4px 10px;font-size:11px;" data-action="fcm-clear-alerts">Limpiar</button>
+              </div>`
+            : ''}
+        </div>
+
+        <div class="fcm-alerts-feed">
+          ${alerts.length === 0
+            ? `<p style="font-size:12px;color:var(--muted);">Aún no hay alertas registradas. Se generan automáticamente al confirmar ventas o editar inventario.</p>`
+            : alerts
+                .slice(0, 6)
+                .map((alert) => {
+                  const isSale = alert.category === 'SALE';
+                  const color = isSale ? '#4CA67A' : 'var(--accent)';
+                  const timeStr = new Date(alert.timestampMillis || Date.now()).toLocaleTimeString('es-CO', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  });
+                  return `
+                    <div class="fcm-alert-item ${alert.isRead ? '' : 'unread'}">
+                      <span class="fcm-alert-dot" style="background:${alert.isRead ? 'rgba(255,255,255,0.2)' : color};"></span>
+                      <div style="flex:1;min-width:0;">
+                        <div class="fcm-alert-meta" style="color:${color};">
+                          <span>${isSale ? 'Nueva Venta' : 'Inventario'} · ${escapeHtml(alert.companyLabel || 'WIDAX GROUP')}${alert.sku ? ` · ${escapeHtml(alert.sku)}` : ''}</span>
+                          <span style="color:var(--muted);">${escapeHtml(timeStr)}</span>
+                        </div>
+                        <strong style="display:block;font-size:13px;color:var(--off-white);">${escapeHtml(alert.title)}</strong>
+                        <p style="font-size:11px;color:var(--muted);margin-top:2px;">${escapeHtml(alert.body)}</p>
+                      </div>
+                    </div>`;
+                })
+                .join('')}
+        </div>
+      </section>
+    `;
+  }
+
   function renderAdminView() {
     if (!state.isAdminUnlocked) {
       return `
@@ -2416,6 +3015,12 @@
               </div>
             </div>
             <div class="admin-persisting-actions">
+              ${unreadAdminAlertsCount() > 0
+                ? `<button type="button" class="admin-unread-pill" data-action="open-fcm-center" title="Ver alertas FCM sin leer">
+                    <span>🔔</span>
+                    <span>${unreadAdminAlertsCount()} alertas</span>
+                  </button>`
+                : ''}
               <span class="admin-accent-chip" style="border-color:${escapeHtml(activeProfile.accentHex)}77;color:${escapeHtml(activeProfile.accentHex)};">
                 <span class="eco-dot" style="background:${escapeHtml(activeProfile.accentHex)};"></span>
                 ${escapeHtml(activeEco.id === 'WIDAX_PERFORMANCE' ? 'WIDAX' : activeEco.shortLabel)}
@@ -2492,6 +3097,7 @@
                 <button type="submit" class="gold-btn" style="width:100%;">Guardar configuración de tienda</button>
               </form>
             </div>`
+            + renderAdminFcmCenterHtml()
           : `<div class="surface-card">
               <span class="eyebrow-mini" style="color:${escapeHtml(activeProfile.accentHex)};margin-bottom:6px;">PERFIL DE EMPRESA · ${escapeHtml(activeEco.shortLabel)}</span>
               <h3 style="margin-bottom:6px;">${escapeHtml(activeProfile.publicName)}</h3>
@@ -2524,6 +3130,7 @@
                 </div>
               </form>
             </div>`
+            + renderAdminFcmCenterHtml()
         : state.adminTab === 'CATALOG'
           ? (() => {
               const esenzaFragrances = state.products.filter((p) => p.universe === 'FRAGRANCE' && p.sizes && p.sizes.length);
@@ -3921,6 +4528,58 @@
         state.adminSidebarOpen = false;
         showToast('Panel bloqueado');
         render();
+      } else if (action === 'open-fcm-center') {
+        state.adminTab = 'STORE';
+        state.adminFcm.alerts = (state.adminFcm.alerts || []).map((a) => ({ ...a, isRead: true }));
+        saveAdminFcmState();
+        persistAdminNavState();
+        render();
+        document.getElementById('adminFcmCenterCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (action === 'fcm-request-permission') {
+        requestWebPushPermission();
+      } else if (action === 'fcm-copy-token') {
+        if (state.adminFcm.token && navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(state.adminFcm.token);
+          showToast('✓ Token FCM Web copiado');
+        }
+      } else if (action === 'fcm-refresh-token') {
+        initWebFcm(true).then(() => {
+          showToast(state.adminFcm.token ? '✓ Token FCM Web actualizado' : 'Completa Web API Key, App ID y VAPID Key de Firebase Console');
+          render();
+        });
+      } else if (action === 'fcm-test-sale') {
+        const prof = getEcosystemProfile();
+        const sampleProd = getEcosystemScopedProducts()[0] || state.products[0];
+        dispatchAdminAlert('SALE', {
+          title: `Prueba FCM Venta · ${sampleProd?.sku || 'ESZ-FRG-001'}`,
+          body: `Pedido simulado en ${prof.publicName} (${formatCop(sampleProd?.basePriceCop || 120000)})`,
+          companyLabel: prof.publicName,
+          sku: sampleProd?.sku || '',
+          source: 'FCM · TEST',
+        });
+        showToast('✓ Notificación push de venta enviada');
+        render();
+      } else if (action === 'fcm-test-inventory') {
+        const prof = getEcosystemProfile();
+        const sampleProd = getEcosystemScopedProducts()[0] || state.products[0];
+        dispatchAdminAlert('INVENTORY', {
+          title: `Prueba FCM Inventario · ${sampleProd?.sku || 'DRK-SUP-001'}`,
+          body: `${sampleProd?.name || 'Producto'} actualizado en catálogo.`,
+          companyLabel: prof.publicName,
+          sku: sampleProd?.sku || '',
+          source: 'FCM · TEST',
+        });
+        showToast('✓ Notificación push de inventario enviada');
+        render();
+      } else if (action === 'fcm-mark-read') {
+        state.adminFcm.alerts = (state.adminFcm.alerts || []).map((a) => ({ ...a, isRead: true }));
+        saveAdminFcmState();
+        render();
+      } else if (action === 'fcm-clear-alerts') {
+        state.adminFcm.alerts = [];
+        saveAdminFcmState();
+        showToast('Alertas limpiadas');
+        render();
       } else if (action === 'preset-color') {
         state.config.accentHex = target.dataset.hex;
         saveJson(STORAGE_KEYS.CONFIG, state.config);
@@ -3930,10 +4589,17 @@
         if (p) {
           p.isAvailable = !p.isAvailable;
           saveJson(STORAGE_KEYS.PRODUCTS, state.products);
+          dispatchAdminAlert('INVENTORY', {
+            title: `${p.isAvailable ? 'Stock disponible' : 'Producto agotado'} · ${p.sku || p.id.toUpperCase()}`,
+            body: `${p.name} marcado como ${p.isAvailable ? 'Disponible' : 'Agotado'}.`,
+            companyLabel: getProductCompany(p),
+            sku: p.sku || '',
+          });
           render();
         }
       } else if (action === 'delete-product') {
         const id = target.dataset.id;
+        const removed = state.products.find((p) => p.id === id);
         state.products = state.products.filter((p) => p.id !== id);
         state.wishlist = state.wishlist.filter((w) => w.productId !== id);
         state.cart = state.cart.filter((c) => c.productId !== id);
@@ -3943,6 +4609,12 @@
         saveJson(STORAGE_KEYS.PRODUCTS, state.products);
         saveJson(STORAGE_KEYS.WISHLIST, state.wishlist);
         saveJson(STORAGE_KEYS.CART, state.cart);
+        dispatchAdminAlert('INVENTORY', {
+          title: `Producto eliminado · ${removed?.sku || id.toUpperCase()}`,
+          body: `${removed?.name || id} retirado del catálogo activo.`,
+          companyLabel: removed ? getProductCompany(removed) : 'WIDAX GROUP',
+          sku: removed?.sku || '',
+        });
         showToast('Producto eliminado del catálogo');
         render();
       } else if (action === 'edit-product') {
@@ -3963,13 +4635,16 @@
           showToast(`Imagen quitada de ${prod.sizes[idx].label}`);
           render();
         }
+      } else if (action === 'sku-chart-range') {
+        state.adminSkuRange = normalizeSkuRangeMonths(target.dataset.range);
+        updateSalesBySkuInPlace();
       } else if (action === 'sku-chart-metric') {
         state.adminSkuMetric = target.dataset.metric === 'UNITS' ? 'UNITS' : 'REVENUE';
-        render();
+        updateSalesBySkuInPlace();
       } else if (action === 'sku-chart-focus') {
         const clickedSku = target.dataset.sku || null;
         state.adminSkuFocus = state.adminSkuFocus === clickedSku ? null : clickedSku;
-        render();
+        updateSalesBySkuInPlace();
       } else if (action === 'delete-expense') {
         const id = Number(target.dataset.id);
         state.expenses = state.expenses.filter((ex) => ex.id !== id);
@@ -4058,6 +4733,16 @@
             render();
           }
         });
+      } else if (e.target.id === 'fcmSwitchSales') {
+        state.adminFcm.salesEnabled = Boolean(e.target.checked);
+        saveAdminFcmState();
+        showToast(`✓ Alertas FCM de ventas ${state.adminFcm.salesEnabled ? 'activadas' : 'pausadas'}`);
+        render();
+      } else if (e.target.id === 'fcmSwitchInventory') {
+        state.adminFcm.inventoryEnabled = Boolean(e.target.checked);
+        saveAdminFcmState();
+        showToast(`✓ Alertas FCM de inventario ${state.adminFcm.inventoryEnabled ? 'activadas' : 'pausadas'}`);
+        render();
       } else if (e.target.dataset.uploadSizeProduct && e.target.files?.[0]) {
         const pid = e.target.dataset.uploadSizeProduct;
         const idx = Number(e.target.dataset.uploadSizeIdx);
@@ -4166,6 +4851,14 @@
           saveJson(STORAGE_KEYS.ORDERS, state.orders);
           saveJson(STORAGE_KEYS.ACCOUNT, state.accountDetails);
           saveJson(STORAGE_KEYS.CART, state.cart);
+          const firstRaw = order.rawItems?.[0];
+          const matchedProd = firstRaw ? state.products.find((p) => p.id === firstRaw.productId) : null;
+          dispatchAdminAlert('SALE', {
+            title: `Nueva venta #${order.id} · ${formatCop(order.totalCop)}`,
+            body: `${name} (${city}) · ${order.itemsSummary}`,
+            companyLabel: matchedProd ? getProductCompany(matchedProd) : 'WIDAX GROUP',
+            sku: matchedProd?.sku || '',
+          });
           showToast(isCard ? '✓ Pago aprobado en pasarela Stripe' : `✓ Pedido #${order.id} confirmado`);
           openCheckoutModal();
           render();
@@ -4298,6 +4991,13 @@
         });
         state.newProductDraftImage = '';
         const ok = saveJson(STORAGE_KEYS.PRODUCTS, state.products);
+        const createdProd = state.products[0];
+        dispatchAdminAlert('INVENTORY', {
+          title: `Nuevo producto · ${createdProd?.sku || newId.toUpperCase()}`,
+          body: `${name} (${formatCop(price)}) publicado en catálogo.`,
+          companyLabel: createdProd ? getProductCompany(createdProd) : 'WIDAX GROUP',
+          sku: createdProd?.sku || '',
+        });
         showToast(ok ? '✓ Producto añadido al catálogo' : 'Añadido (foto muy pesada para guardar en disco)');
         render();
       } else if (e.target.id === 'adminEditProductForm') {
@@ -4338,9 +5038,24 @@
         prod.sizes = updatedSizes;
         prod.basePriceCop = updatedSizes.length ? minSizePrice : nextPrice;
         const ok = saveJson(STORAGE_KEYS.PRODUCTS, state.products);
+        dispatchAdminAlert('INVENTORY', {
+          title: `Inventario actualizado · ${prod.sku}`,
+          body: `${prod.name} · Precio ${formatCop(prod.basePriceCop)}`,
+          companyLabel: getProductCompany(prod),
+          sku: prod.sku,
+        });
         closeEditProductModal();
         showToast(ok ? `✓ ${prod.name} actualizado` : 'Cambios guardados en sesión (espacio lleno)');
         render();
+      } else if (e.target.id === 'adminFcmConfigForm') {
+        state.adminFcm.apiKey = document.getElementById('fcmWebApiKey')?.value.trim() || '';
+        state.adminFcm.appId = document.getElementById('fcmWebAppId')?.value.trim() || '';
+        state.adminFcm.vapidKey = document.getElementById('fcmWebVapidKey')?.value.trim() || '';
+        saveAdminFcmState();
+        initWebFcm(true).then(() => {
+          showToast('✓ Credenciales Firebase Web Push guardadas');
+          render();
+        });
       } else if (e.target.id === 'adminExpenseForm') {
         const concept = document.getElementById('expConcept').value.trim();
         const category = document.getElementById('expCat').value;
@@ -4415,6 +5130,27 @@
     }, 180);
   });
 
+  if (fcmAlertChannel) {
+    fcmAlertChannel.onmessage = (evt) => {
+      if (evt?.data?.type === 'NEW_ALERT') {
+        const saved = loadJson(STORAGE_KEYS.ADMIN_FCM_STATE, {});
+        if (Array.isArray(saved.alerts)) {
+          state.adminFcm.alerts = saved.alerts;
+          if (state.route === 'admin' && state.isAdminUnlocked) render();
+        }
+      }
+    };
+  }
+
+  navigator.serviceWorker?.addEventListener('message', (event) => {
+    if (event?.data?.type === 'WIDAX_OPEN_ADMIN_ALERTS') {
+      state.route = 'admin';
+      state.adminTab = 'STORE';
+      render();
+    }
+  });
+
   bindGlobalEvents();
+  initWebFcm(false);
   render();
 })();

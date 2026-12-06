@@ -19,6 +19,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.EsenzaDataStore
 import com.example.data.local.EsenzaDatabase
+import com.example.data.model.AdminAlertCategory
 import com.example.data.model.EcosystemCompany
 import com.example.data.model.ProductUniverse
 import com.example.data.repository.EsenzaRepository
@@ -509,6 +510,110 @@ class AdminEcosystemRobolectricTest {
             runBlocking(Dispatchers.IO) {
                 repository.setAdminSelectedCompanyName(EcosystemCompany.ALL.name)
                 repository.setAdminSelectedTabName("STORE")
+            }
+            store.clear()
+            db.close()
+        }
+    }
+
+    @Test
+    fun `fcm admin notifications record sales and inventory alerts and respect topic preferences`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, EsenzaDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val store = ViewModelStore()
+        val repository = EsenzaRepository(db, EsenzaDataStore(context))
+        runBlocking(Dispatchers.IO) {
+            repository.setAdminSelectedCompanyName(EcosystemCompany.ALL.name)
+            repository.setAdminSelectedTabName("STORE")
+            repository.clearAdminAlerts()
+            repository.setAdminPushPreference(AdminAlertCategory.SALE, true)
+            repository.setAdminPushPreference(AdminAlertCategory.INVENTORY, true)
+            repository.initializeDefaults()
+        }
+        val viewModel = createTestViewModel(repository, store)
+
+        try {
+            composeRule.setContent {
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                EsenzaTheme(accentHex = state.storeConfig.accentHex) {
+                    AdminScreen(
+                        state = state,
+                        viewModel = viewModel,
+                        onGoToFragranceCatalog = {},
+                        onOpenEcosystemPublicView = {},
+                        onLockAndExit = {},
+                    )
+                }
+            }
+
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                viewModel.uiState.value.products.size == 15
+            }
+
+            // Submit a simulated order -> must log SALE alert
+            val noir = viewModel.uiState.value.products.first { it.id == "frag_noir_absolu" }
+            viewModel.addToCart(noir, "50 ml", 110_000L, 1)
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                viewModel.uiState.value.cartCount == 1
+            }
+            viewModel.submitOrder("Laura Gómez", "3001234567", "Medellín", "Cra 43A #10", "Tarjeta crédito/débito")
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                viewModel.uiState.value.adminAlerts.any { it.category == AdminAlertCategory.SALE }
+            }
+
+            // Toggle availability -> must log INVENTORY alert
+            viewModel.toggleProductAvailability(noir)
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                viewModel.uiState.value.adminAlerts.any {
+                    it.category == AdminAlertCategory.INVENTORY && it.sku == "ESZ-FRG-001"
+                }
+            }
+            assertTrue(viewModel.uiState.value.unreadAdminAlertsCount >= 2)
+
+            // Unlock admin and inspect FCM center card + unread badge
+            composeRule.onNodeWithTag("admin_pin_input").performScrollTo().performTextReplacement("2398")
+            composeRule.onNodeWithTag("admin_pin_submit").performScrollTo().performClick()
+
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                composeRule.onAllNodesWithTag("admin_unread_alerts_badge").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("admin_fcm_center_card").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("admin_fcm_switch_sales").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("admin_fcm_switch_inventory").performScrollTo().assertIsDisplayed()
+
+            // Disable inventory push topic -> next inventory mutation should not append alert
+            viewModel.toggleAdminPushPreference(AdminAlertCategory.INVENTORY, false, context = null)
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                !viewModel.uiState.value.adminPushConfig.inventoryAlertsEnabled
+            }
+            val countBeforeMutedUpdate = viewModel.uiState.value.adminAlerts.size
+            val drako = viewModel.uiState.value.products.first { it.id == "sup_creatina" }
+            viewModel.updateProduct(drako.copy(name = "Creatina Pro Test"))
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                viewModel.uiState.value.products.first { it.id == "sup_creatina" }.name == "Creatina Pro Test"
+            }
+            assertEquals(countBeforeMutedUpdate, viewModel.uiState.value.adminAlerts.size)
+
+            // Mark alerts read clears unread count badge
+            composeRule.onNodeWithTag("admin_unread_alerts_badge").performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                viewModel.uiState.value.unreadAdminAlertsCount == 0
+            }
+        } finally {
+            runBlocking(Dispatchers.IO) {
+                repository.clearAdminAlerts()
+                repository.setAdminPushPreference(AdminAlertCategory.SALE, true)
+                repository.setAdminPushPreference(AdminAlertCategory.INVENTORY, true)
             }
             store.clear()
             db.close()

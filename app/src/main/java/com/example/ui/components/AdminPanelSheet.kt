@@ -68,9 +68,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -79,13 +84,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.HideImage
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.QueryStats
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.TextButton
@@ -99,6 +108,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.data.local.ProductPhotoStorage
+import com.example.data.model.AdminAlertCategory
 import com.example.data.model.CompanyAdminProfile
 import com.example.data.model.CurrencyFormatter
 import com.example.data.model.EcosystemCompany
@@ -106,7 +116,11 @@ import com.example.data.model.EcosystemCompanyMetrics
 import com.example.data.model.Product
 import com.example.data.model.ProductSizeOption
 import com.example.data.model.ProductUniverse
+import com.example.notifications.AdminNotificationHelper
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.launch
 import com.example.ui.state.AdminTab
 import com.example.ui.state.EsenzaUiState
@@ -213,6 +227,10 @@ fun AdminScreen(
                     onToggleSidebar = { isCompactSidebarOpen = !isCompactSidebarOpen },
                     onGoToFragranceCatalog = onGoToFragranceCatalog,
                     onLockAndExit = onLockAndExit,
+                    onOpenPushCenter = {
+                        viewModel.selectAdminTab(AdminTab.STORE)
+                        viewModel.markAllAdminAlertsRead()
+                    },
                 )
 
                 if (!isWide) {
@@ -327,6 +345,7 @@ private fun AdminPersistingBrandHeader(
     onToggleSidebar: () -> Unit,
     onGoToFragranceCatalog: () -> Unit,
     onLockAndExit: () -> Unit,
+    onOpenPushCenter: () -> Unit = {},
 ) {
     val activeCompany = state.adminSelectedCompany
     val activeProfile = state.activeAdminCompanyProfile
@@ -409,6 +428,36 @@ private fun AdminPersistingBrandHeader(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (state.isAdminUnlocked && state.unreadAdminAlertsCount > 0) {
+                    Surface(
+                        onClick = onOpenPushCenter,
+                        shape = RoundedCornerShape(99.dp),
+                        color = accent.copy(alpha = 0.22f),
+                        border = BorderStroke(1.dp, accent),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("admin_unread_alerts_badge"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.NotificationsActive,
+                                contentDescription = "Alertas push sin leer",
+                                tint = accent,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = "${state.unreadAdminAlertsCount}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = OffWhite,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
                 Surface(
                     onClick = onGoToFragranceCatalog,
                     shape = RoundedCornerShape(99.dp),
@@ -1141,6 +1190,12 @@ private fun AdminStoreTab(
                     )
                 }
             }
+
+            AdminFcmNotificationCenterCard(
+                state = state,
+                viewModel = viewModel,
+                accent = companyAccent,
+            )
         }
         return
     }
@@ -1365,6 +1420,369 @@ private fun AdminStoreTab(
             colors = esenzaFieldColors(accent),
             modifier = Modifier.fillMaxWidth(),
         )
+
+        AdminFcmNotificationCenterCard(
+            state = state,
+            viewModel = viewModel,
+            accent = accent,
+        )
+    }
+}
+
+@Composable
+private fun AdminFcmNotificationCenterCard(
+    state: EsenzaUiState,
+    viewModel: EsenzaViewModel,
+    accent: Color,
+) {
+    val context = LocalContext.current
+    val pushCfg = state.adminPushConfig
+    var hasPermission by remember {
+        mutableStateOf(AdminNotificationHelper.hasNotificationPermission(context))
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasPermission = granted || AdminNotificationHelper.hasNotificationPermission(context)
+        if (granted) {
+            viewModel.syncFcmTokenAndTopics(context)
+            viewModel.showToast("✓ Notificaciones push activadas")
+        } else {
+            viewModel.showToast("Activa el permiso de notificaciones en Ajustes")
+        }
+    }
+
+    val tokenPreview = remember(pushCfg.fcmToken) {
+        if (pushCfg.fcmToken.isBlank()) {
+            "Token FCM pendiente (Play Services)"
+        } else if (pushCfg.fcmToken.length > 26) {
+            "${pushCfg.fcmToken.take(14)}…${pushCfg.fcmToken.takeLast(8)}"
+        } else {
+            pushCfg.fcmToken
+        }
+    }
+    val timeFormatter = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+
+    AdminSectionTitle("Centro Push FCM · Ventas & Inventario", accent)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(CardSurface)
+            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+            .padding(14.dp)
+            .testTag("admin_fcm_center_card"),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Notifications,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(18.dp),
+                )
+                Column {
+                    Text(
+                        text = "Firebase Cloud Messaging",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = OffWhite,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "Tópicos: ${pushCfg.topicSales} · ${pushCfg.topicInventory}",
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
+                        color = MutedGray,
+                    )
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(99.dp),
+                color = if (hasPermission) SuccessEmerald.copy(alpha = 0.16f) else DangerCoral.copy(alpha = 0.16f),
+                border = BorderStroke(
+                    1.dp,
+                    if (hasPermission) SuccessEmerald.copy(alpha = 0.55f) else DangerCoral.copy(alpha = 0.55f),
+                ),
+            ) {
+                Text(
+                    text = if (hasPermission) "PUSH ACTIVO" else "SIN PERMISO",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    color = if (hasPermission) SuccessEmerald else DangerCoral,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+        }
+
+        if (!hasPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            GoldGradientButton(
+                text = "Activar permisos push en dispositivo",
+                onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("admin_fcm_permission_btn"),
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(ElevatedSurface)
+                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(10.dp))
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "TOKEN FCM DEL DISPOSITIVO",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                    color = MutedGray,
+                )
+                Text(
+                    text = tokenPreview,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SoftWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (pushCfg.fcmToken.isNotBlank()) {
+                    IconButton(
+                        onClick = {
+                            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            cb?.setPrimaryClip(ClipData.newPlainText("WIDAX FCM Token", pushCfg.fcmToken))
+                            viewModel.showToast("✓ Token FCM copiado")
+                        },
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ContentCopy,
+                            contentDescription = "Copiar token FCM",
+                            tint = accent,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = { viewModel.refreshFcmToken(context) },
+                    modifier = Modifier
+                        .size(40.dp)
+                        .testTag("admin_fcm_refresh_token_btn"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "Actualizar token FCM",
+                        tint = accent,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(ElevatedSurface)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Alertas de nuevas ventas", style = MaterialTheme.typography.bodyMedium, color = OffWhite)
+                Text(
+                    "Suscripción FCM '${pushCfg.topicSales}' al confirmar pedidos",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
+                    color = MutedGray,
+                )
+            }
+            Switch(
+                checked = pushCfg.salesAlertsEnabled,
+                onCheckedChange = { checked ->
+                    viewModel.toggleAdminPushPreference(AdminAlertCategory.SALE, checked, context)
+                },
+                colors = SwitchDefaults.colors(checkedThumbColor = ObsidianBg, checkedTrackColor = accent),
+                modifier = Modifier.testTag("admin_fcm_switch_sales"),
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(ElevatedSurface)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Alertas de inventario y SKU", style = MaterialTheme.typography.bodyMedium, color = OffWhite)
+                Text(
+                    "Suscripción FCM '${pushCfg.topicInventory}' ante edición, stock o bajas",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
+                    color = MutedGray,
+                )
+            }
+            Switch(
+                checked = pushCfg.inventoryAlertsEnabled,
+                onCheckedChange = { checked ->
+                    viewModel.toggleAdminPushPreference(AdminAlertCategory.INVENTORY, checked, context)
+                },
+                colors = SwitchDefaults.colors(checkedThumbColor = ObsidianBg, checkedTrackColor = accent),
+                modifier = Modifier.testTag("admin_fcm_switch_inventory"),
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Surface(
+                onClick = { viewModel.sendTestAdminPush(AdminAlertCategory.SALE, context) },
+                shape = RoundedCornerShape(10.dp),
+                color = accent.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .testTag("admin_fcm_test_sale_btn"),
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
+                    Text(
+                        text = "Probar push venta",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = accent,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            Surface(
+                onClick = { viewModel.sendTestAdminPush(AdminAlertCategory.INVENTORY, context) },
+                shape = RoundedCornerShape(10.dp),
+                color = ElevatedSurface,
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .testTag("admin_fcm_test_inventory_btn"),
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
+                    Text(
+                        text = "Probar push stock",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = OffWhite,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "EVENTOS RECIENTES (${state.adminAlerts.size})",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = accent,
+            )
+            if (state.adminAlerts.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (state.unreadAdminAlertsCount > 0) {
+                        TextButton(
+                            onClick = { viewModel.markAllAdminAlertsRead() },
+                            modifier = Modifier.testTag("admin_fcm_mark_read_btn"),
+                        ) {
+                            Text("Marcar leídas", style = MaterialTheme.typography.labelSmall, color = accent)
+                        }
+                    }
+                    TextButton(
+                        onClick = { viewModel.clearAdminAlerts() },
+                        modifier = Modifier.testTag("admin_fcm_clear_alerts_btn"),
+                    ) {
+                        Text("Limpiar", style = MaterialTheme.typography.labelSmall, color = DangerCoral)
+                    }
+                }
+            }
+        }
+
+        if (state.adminAlerts.isEmpty()) {
+            Text(
+                text = "Sin alertas registradas aún. Al confirmarse una compra o editar inventario aparecerán aquí.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MutedGray,
+            )
+        } else {
+            state.adminAlerts.take(5).forEach { alert ->
+                val catColor = if (alert.category == AdminAlertCategory.SALE) SuccessEmerald else accent
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(ElevatedSurface)
+                        .border(
+                            1.dp,
+                            if (!alert.isRead) catColor.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.06f),
+                            RoundedCornerShape(10.dp),
+                        )
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(if (!alert.isRead) catColor else MutedGray.copy(alpha = 0.4f)),
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "${alert.category.labelEs.uppercase()} · ${alert.companyLabel}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                color = catColor,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = timeFormatter.format(Date(alert.timestampMillis)),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                color = MutedGray,
+                            )
+                        }
+                        Text(
+                            text = alert.title,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = OffWhite,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = alert.body,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                            color = MutedGray,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

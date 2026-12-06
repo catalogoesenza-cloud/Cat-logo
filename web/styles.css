@@ -2762,8 +2762,29 @@ a {
 .sku-trend-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+.sku-range-pills,
+.sku-metric-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sku-range-pills .filter-pill,
+.sku-metric-pills .filter-pill {
+  padding: 6px 11px;
+  font-size: 11px;
+}
+
+.d3-sku-chart-wrap .sku-d3-bar {
+  transition: filter 0.18s ease;
 }
 
 .sku-legend-row {
@@ -2912,9 +2933,141 @@ a {
 .sku-bar-fill {
   height: 100%;
   border-radius: 99px;
-  transition: width 0.35s ease;
+  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Admin FCM Push Center */
+.admin-unread-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: rgba(var(--accent-rgb), 0.22);
+  border: 1px solid var(--accent);
+  color: var(--off-white);
+  font-size: 11px;
+  font-weight: 700;
+}
 
+.fcm-center-card {
+  margin-top: 16px;
+  background: radial-gradient(circle at top right, rgba(var(--accent-rgb), 0.12), transparent 55%), var(--surface);
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 
+.fcm-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
 
+.fcm-status-pill {
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.fcm-status-pill.granted {
+  background: rgba(76, 166, 122, 0.18);
+  border: 1px solid rgba(76, 166, 122, 0.5);
+  color: #7ee3b0;
+}
+
+.fcm-status-pill.pending {
+  background: rgba(235, 87, 87, 0.15);
+  border: 1px solid rgba(235, 87, 87, 0.45);
+  color: #ff9c9c;
+}
+
+.fcm-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-elev);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+}
+
+.fcm-switch-row small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.fcm-token-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--surface-elev);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.fcm-token-box code {
+  font-size: 11px;
+  color: var(--soft-white);
+  word-break: break-all;
+}
+
+.fcm-alerts-feed {
+  display: grid;
+  gap: 8px;
+}
+
+.fcm-alert-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-elev);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.fcm-alert-item.unread {
+  border-color: rgba(var(--accent-rgb), 0.45);
+}
+
+.fcm-alert-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.fcm-alert-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.fcm-config-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-light);
+  padding: 4px 0;
+}
