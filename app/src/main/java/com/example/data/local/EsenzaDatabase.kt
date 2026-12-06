@@ -23,6 +23,7 @@ import org.json.JSONObject
 @Entity(tableName = "products")
 data class ProductEntity(
     @PrimaryKey val id: String,
+    val sku: String = "",
     val name: String,
     val universeName: String,
     val categoryLabel: String,
@@ -281,7 +282,7 @@ interface WishlistDao {
         OrderEntity::class,
         WishlistEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 @TypeConverters(EsenzaConverters::class)
@@ -336,6 +337,14 @@ abstract class EsenzaDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `products` ADD COLUMN `sku` TEXT NOT NULL DEFAULT ''"
+                )
+            }
+        }
+
         fun getInstance(context: Context): EsenzaDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -343,7 +352,7 @@ abstract class EsenzaDatabase : RoomDatabase() {
                     EsenzaDatabase::class.java,
                     "esenza_luxury.db",
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }

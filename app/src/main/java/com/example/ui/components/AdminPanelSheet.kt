@@ -1378,6 +1378,7 @@ private fun AdminCatalogTab(
     val scope = rememberCoroutineScope()
 
     var name by remember { mutableStateOf("") }
+    var sku by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("") }
     var inspiredBy by remember { mutableStateOf("") }
@@ -1454,6 +1455,7 @@ private fun AdminCatalogTab(
         if (q.isEmpty()) scopedProducts
         else scopedProducts.filter {
             it.name.contains(q, ignoreCase = true) ||
+                it.sku.contains(q, ignoreCase = true) ||
                 it.universe.labelEs.contains(q, ignoreCase = true) ||
                 it.exactMeasures.contains(q, ignoreCase = true)
         }
@@ -1588,14 +1590,27 @@ private fun AdminCatalogTab(
             }
         }
 
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it },
-            label = { Text("Nombre del producto") },
-            singleLine = true,
-            colors = esenzaFieldColors(accent),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Nombre del producto") },
+                singleLine = true,
+                colors = esenzaFieldColors(accent),
+                modifier = Modifier.weight(1.4f),
+            )
+            OutlinedTextField(
+                value = sku,
+                onValueChange = { sku = it.uppercase() },
+                label = { Text("SKU (opcional)") },
+                placeholder = { Text("ESZ-FRG-007") },
+                singleLine = true,
+                colors = esenzaFieldColors(accent),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("admin_add_sku_input"),
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = price,
@@ -1651,8 +1666,10 @@ private fun AdminCatalogTab(
                     imageUri = newProductPhotoUri,
                     exactMeasures = exactMeasures,
                     inspiredBy = inspiredBy,
+                    sku = sku,
                 )
                 name = ""
+                sku = ""
                 price = ""
                 category = ""
                 inspiredBy = ""
@@ -1774,11 +1791,13 @@ private fun AdminCatalogTab(
         OutlinedTextField(
             value = adminSearch,
             onValueChange = { adminSearch = it },
-            placeholder = { Text("Filtrar inventario o medidas...") },
+            placeholder = { Text("Filtrar por nombre, SKU o medidas...") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = accent) },
             singleLine = true,
             colors = esenzaFieldColors(accent),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("admin_inventory_search_input"),
         )
         filteredAdminProducts.forEach { prod ->
             Row(
@@ -1810,11 +1829,12 @@ private fun AdminCatalogTab(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "${prod.universe.labelEs} · ${CurrencyFormatter.formatCop(prod.minPriceCop)}",
+                        text = "${prod.sku.ifBlank { prod.id.uppercase() }} · ${prod.universe.labelEs} · ${CurrencyFormatter.formatCop(prod.minPriceCop)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MutedGray,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("admin_item_meta_${prod.id}"),
                     )
                     if (prod.exactMeasures.isNotBlank()) {
                         Text(
@@ -1907,6 +1927,7 @@ private fun AdminEditProductDialog(
     onSave: (Product) -> Unit,
 ) {
     var name by remember(product.id) { mutableStateOf(product.name) }
+    var sku by remember(product.id) { mutableStateOf(product.sku) }
     var universe by remember(product.id) { mutableStateOf(product.universe) }
     var categoryLabel by remember(product.id) { mutableStateOf(product.categoryLabel) }
     var inspiredBy by remember(product.id) { mutableStateOf(product.inspiredBy) }
@@ -2017,16 +2038,28 @@ private fun AdminEditProductDialog(
                     }
                 }
 
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Nombre") },
-                    singleLine = true,
-                    colors = esenzaFieldColors(accent),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("admin_edit_name_input"),
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("Nombre") },
+                        singleLine = true,
+                        colors = esenzaFieldColors(accent),
+                        modifier = Modifier
+                            .weight(1.35f)
+                            .testTag("admin_edit_name_input"),
+                    )
+                    OutlinedTextField(
+                        value = sku,
+                        onValueChange = { sku = it.uppercase() },
+                        label = { Text("Código SKU") },
+                        singleLine = true,
+                        colors = esenzaFieldColors(accent),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("admin_edit_sku_input"),
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = basePrice,
@@ -2175,6 +2208,7 @@ private fun AdminEditProductDialog(
                             onSave(
                                 product.copy(
                                     name = name.trim().ifBlank { product.name },
+                                    sku = sku.trim().uppercase(),
                                     universe = universe,
                                     categoryLabel = categoryLabel.trim().ifBlank { universe.labelEs.uppercase() },
                                     inspiredBy = inspiredBy.trim(),
@@ -2283,6 +2317,8 @@ private fun AdminFinanceTab(
         }
 
         FinanceDualBarChart(points = fin.chartPoints)
+
+        SalesBySkuMonthlyChart(trends = fin.skuMonthlyTrends)
 
         AdminSectionTitle("Egresos registrados (${state.adminScopedExpenses.size})", accent)
         if (state.adminScopedExpenses.isEmpty()) {

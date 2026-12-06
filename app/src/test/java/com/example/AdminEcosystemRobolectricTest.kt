@@ -100,6 +100,7 @@ class AdminEcosystemRobolectricTest {
             val allState = awaitUiState(provider = { latestState }) { it.products.isNotEmpty() }
             assertEquals(EcosystemCompany.ALL, allState.adminSelectedCompany)
             assertEquals(15, allState.adminScopedProducts.size)
+            assertEquals(5, allState.financeSummary.skuMonthlyTrends.size)
 
             viewModel.selectAdminCompany(EcosystemCompany.DRAKO)
             val drakoState = awaitUiState(provider = { latestState }) {
@@ -108,6 +109,7 @@ class AdminEcosystemRobolectricTest {
             assertEquals(6, drakoState.adminScopedProducts.size)
             assertTrue(drakoState.adminScopedProducts.all { it.universe == ProductUniverse.SUPPLEMENT })
             assertTrue(drakoState.financeSummary.totalIncomeCop < allState.financeSummary.totalIncomeCop)
+            assertTrue(drakoState.financeSummary.skuMonthlyTrends.all { it.sku.startsWith("DRK-") && it.points.size == 6 })
 
             // Scoped expense added while DRAKO is selected must appear under DRAKO only
             viewModel.addExpense("Lote Creatina", "Otros", 45_000L)
@@ -123,6 +125,7 @@ class AdminEcosystemRobolectricTest {
             assertEquals(6, esenzaState.adminScopedProducts.size)
             assertTrue(esenzaState.adminScopedProducts.all { it.universe == ProductUniverse.FRAGRANCE })
             assertTrue(esenzaState.adminScopedExpenses.none { it.concept == "Lote Creatina" })
+            assertTrue(esenzaState.financeSummary.skuMonthlyTrends.all { it.sku.startsWith("ESZ-") && it.points.size == 6 })
 
             viewModel.selectAdminCompany(EcosystemCompany.WIDAX_PERFORMANCE)
             val perfState = awaitUiState(provider = { latestState }) {
@@ -230,6 +233,10 @@ class AdminEcosystemRobolectricTest {
             }
             composeRule.onNodeWithTag("admin_finance_scope_label")
                 .assertTextContains("WIDAX Performance · Últimos 14 días")
+            val widaxTrends = viewModel.uiState.value.financeSummary.skuMonthlyTrends
+            assertTrue(widaxTrends.isNotEmpty())
+            assertTrue(widaxTrends.all { it.sku.startsWith("WDX-") && it.points.size == 6 })
+            composeRule.onNodeWithTag("admin_sales_by_sku_chart").performScrollTo().assertIsDisplayed()
 
             // Verify "Vista pública" button passes active ecosystem company
             composeRule.onNodeWithTag("admin_eco_open_public").performScrollTo().performClick()
@@ -417,6 +424,92 @@ class AdminEcosystemRobolectricTest {
             )
         } finally {
             testScope.cancel()
+            store.clear()
+            db.close()
+        }
+    }
+
+    @Test
+    fun `sku field seeds persists filters and updates cleanly from admin edit modal`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, EsenzaDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val store = ViewModelStore()
+        val repository = EsenzaRepository(db, EsenzaDataStore(context))
+        runBlocking(Dispatchers.IO) {
+            repository.setAdminSelectedCompanyName(EcosystemCompany.ESENZA.name)
+            repository.setAdminSelectedTabName("CATALOG")
+            repository.initializeDefaults()
+        }
+        val viewModel = createTestViewModel(repository, store)
+
+        try {
+            composeRule.setContent {
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                EsenzaTheme(accentHex = state.storeConfig.accentHex) {
+                    AdminScreen(
+                        state = state,
+                        viewModel = viewModel,
+                        onGoToFragranceCatalog = {},
+                        onOpenEcosystemPublicView = {},
+                        onLockAndExit = {},
+                    )
+                }
+            }
+
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                viewModel.uiState.value.products.size == 15
+            }
+
+            val seededProducts = viewModel.uiState.value.products
+            assertEquals("ESZ-FRG-001", seededProducts.first { it.id == "frag_noir_absolu" }.sku)
+            assertEquals("DRK-SUP-001", seededProducts.first { it.id == "sup_whey_gold" }.sku)
+            assertEquals("WDX-TRN-001", seededProducts.first { it.id == "trn_esencia_4s" }.sku)
+
+            // Verify catalog search matches by SKU
+            viewModel.updateSearchQuery("ESZ-FRG-002")
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                viewModel.uiState.value.filteredProducts.map { it.id } == listOf("frag_oud_royale")
+            }
+            viewModel.updateSearchQuery("")
+
+            // Unlock admin panel
+            composeRule.onNodeWithTag("admin_pin_input").performScrollTo().performTextReplacement("2398")
+            composeRule.onNodeWithTag("admin_pin_submit").performScrollTo().performClick()
+
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                composeRule.onAllNodesWithTag("admin_edit_frag_noir_absolu").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("admin_item_meta_frag_noir_absolu").assertTextContains("ESZ-FRG-001", substring = true)
+
+            // Open edit modal and verify SKU is displayed and editable
+            composeRule.onNodeWithTag("admin_edit_frag_noir_absolu").performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                composeRule.onAllNodesWithTag("admin_edit_sku_input").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("admin_edit_sku_input").assertTextContains("ESZ-FRG-001")
+            composeRule.onNodeWithTag("admin_edit_sku_input").performScrollTo().performTextReplacement("ESZ-LUX-999")
+            composeRule.onNodeWithTag("admin_edit_save_button").performScrollTo().performClick()
+
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                viewModel.uiState.value.products.firstOrNull { it.id == "frag_noir_absolu" }?.sku == "ESZ-LUX-999"
+            }
+
+            // Filter admin inventory by updated SKU
+            composeRule.onNodeWithTag("admin_inventory_search_input").performScrollTo().performTextReplacement("ESZ-LUX-999")
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("admin_item_meta_frag_noir_absolu").assertTextContains("ESZ-LUX-999", substring = true)
+        } finally {
+            runBlocking(Dispatchers.IO) {
+                repository.setAdminSelectedCompanyName(EcosystemCompany.ALL.name)
+                repository.setAdminSelectedTabName("STORE")
+            }
             store.clear()
             db.close()
         }

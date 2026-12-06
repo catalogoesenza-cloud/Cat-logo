@@ -50,6 +50,7 @@ class EsenzaRepository(
                 .getOrDefault(GenderCategory.UNISEX)
             Product(
                 id = entity.id,
+                sku = entity.sku,
                 name = entity.name,
                 universe = universe,
                 categoryLabel = entity.categoryLabel,
@@ -138,16 +139,21 @@ class EsenzaRepository(
             if (legacyProtein != null && (legacyProtein.sizes.isEmpty() || legacyProtein.imageUri.isBlank())) {
                 productDao.upsert(drakoMassEvolutionEntity())
             }
-            // Populate exactMeasures for existing seeded products if still empty
+            // Populate exactMeasures and sku for existing seeded products if still empty
             initialBoutiqueEntities().forEach { seed ->
                 val existing = productDao.findById(seed.id)
-                if (existing != null && existing.exactMeasures.isBlank() && seed.exactMeasures.isNotBlank()) {
-                    productDao.upsert(
-                        existing.copy(
-                            exactMeasures = seed.exactMeasures,
-                            description = seed.description,
+                if (existing != null) {
+                    val needsMeasures = existing.exactMeasures.isBlank() && seed.exactMeasures.isNotBlank()
+                    val needsSku = existing.sku.isBlank() && seed.sku.isNotBlank()
+                    if (needsMeasures || needsSku) {
+                        productDao.upsert(
+                            existing.copy(
+                                sku = if (needsSku) seed.sku else existing.sku,
+                                exactMeasures = if (needsMeasures) seed.exactMeasures else existing.exactMeasures,
+                                description = if (needsMeasures) seed.description else existing.description,
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -328,9 +334,12 @@ class EsenzaRepository(
             existing?.sizes.orEmpty()
         }
         val minSizePrice = if (normalizedSizes.isNotEmpty()) normalizedSizes.minOf { it.priceCop } else product.basePriceCop
+        val normalizedSku = product.sku.trim().uppercase()
+            .ifBlank { existing?.sku.orEmpty().ifBlank { generateFallbackSku(product.id, product.universe) } }
         productDao.upsert(
             ProductEntity(
                 id = product.id,
+                sku = normalizedSku,
                 name = product.name.trim(),
                 universeName = product.universe.name,
                 categoryLabel = product.categoryLabel.trim(),
@@ -375,9 +384,11 @@ class EsenzaRepository(
         exactMeasures: String = "",
         inspiredBy: String = "",
         sizes: List<ProductSizeOption> = emptyList(),
+        sku: String = "",
     ) {
         val id = "custom_${System.currentTimeMillis()}"
         val currentCount = productDao.count()
+        val resolvedSku = sku.trim().uppercase().ifBlank { generateFallbackSku(id, universe) }
         val effectiveSizes = if (sizes.isNotEmpty()) {
             sizes
         } else if (universe == ProductUniverse.FRAGRANCE) {
@@ -400,6 +411,7 @@ class EsenzaRepository(
         productDao.upsert(
             ProductEntity(
                 id = id,
+                sku = resolvedSku,
                 name = name,
                 universeName = universe.name,
                 categoryLabel = categoryLabel,
@@ -427,9 +439,20 @@ class EsenzaRepository(
         )
     }
 
+    private fun generateFallbackSku(productId: String, universe: ProductUniverse): String {
+        val prefix = when (universe) {
+            ProductUniverse.FRAGRANCE -> "ESZ-FRG"
+            ProductUniverse.SUPPLEMENT -> "DRK-SUP"
+            ProductUniverse.TRAINING -> "WDX-TRN"
+        }
+        val tail = productId.filter { it.isLetterOrDigit() }.takeLast(4).uppercase().padStart(4, '0')
+        return "$prefix-$tail"
+    }
+
     private fun initialBoutiqueEntities(): List<ProductEntity> = listOf(
         ProductEntity(
             id = "frag_noir_absolu",
+            sku = "ESZ-FRG-001",
             name = "Noir Absolu",
             universeName = ProductUniverse.FRAGRANCE.name,
             categoryLabel = "HOMBRE · EXTRAIT DE PARFUM",
@@ -459,6 +482,7 @@ class EsenzaRepository(
         ),
         ProductEntity(
             id = "frag_oud_royale",
+            sku = "ESZ-FRG-002",
             name = "Oud Royale",
             universeName = ProductUniverse.FRAGRANCE.name,
             categoryLabel = "UNISEX · OUD DE AUTOR",
@@ -488,6 +512,7 @@ class EsenzaRepository(
         ),
         ProductEntity(
             id = "frag_rose_eternelle",
+            sku = "ESZ-FRG-003",
             name = "Rose Éternelle",
             universeName = ProductUniverse.FRAGRANCE.name,
             categoryLabel = "MUJER · FLORAL CHYPRE",
@@ -517,6 +542,7 @@ class EsenzaRepository(
         ),
         ProductEntity(
             id = "frag_vanille_noir",
+            sku = "ESZ-FRG-004",
             name = "Vanille Noir",
             universeName = ProductUniverse.FRAGRANCE.name,
             categoryLabel = "MUJER · ORIENTAL GOURMAND",
@@ -546,6 +572,7 @@ class EsenzaRepository(
         ),
         ProductEntity(
             id = "frag_ambre_imperial",
+            sku = "ESZ-FRG-005",
             name = "Ambre Impérial",
             universeName = ProductUniverse.FRAGRANCE.name,
             categoryLabel = "HOMBRE · AMADERADO AROMÁTICO",
@@ -575,6 +602,7 @@ class EsenzaRepository(
         ),
         ProductEntity(
             id = "frag_bois_cedre",
+            sku = "ESZ-FRG-006",
             name = "Bois de Cèdre",
             universeName = ProductUniverse.FRAGRANCE.name,
             categoryLabel = "UNISEX · CUERO & SÁNDALO",
@@ -606,6 +634,7 @@ class EsenzaRepository(
         drakoCreatinaEntity(),
         ProductEntity(
             id = "sup_ignite",
+            sku = "DRK-SUP-003",
             name = "Pre-Entreno Ignite",
             universeName = ProductUniverse.SUPPLEMENT.name,
             categoryLabel = "360 G NETOS · 30 SERVICIOS",
@@ -630,6 +659,7 @@ class EsenzaRepository(
         ),
         ProductEntity(
             id = "sup_shaker",
+            sku = "DRK-SUP-004",
             name = "Shaker Premium",
             universeName = ProductUniverse.SUPPLEMENT.name,
             categoryLabel = "700 ML · 22.5 × 9.5 CM",
@@ -654,6 +684,7 @@ class EsenzaRepository(
         ),
         ProductEntity(
             id = "sup_bcaa_elite",
+            sku = "DRK-SUP-005",
             name = "BCAA Recovery Elite",
             universeName = ProductUniverse.SUPPLEMENT.name,
             categoryLabel = "390 G NETOS · 30 SERVICIOS",
@@ -678,6 +709,7 @@ class EsenzaRepository(
         ),
         ProductEntity(
             id = "sup_omega3",
+            sku = "DRK-SUP-006",
             name = "Omega-3 Ultra Pure",
             universeName = ProductUniverse.SUPPLEMENT.name,
             categoryLabel = "90 CÁPSULAS · 1.200 MG C/U",
@@ -702,6 +734,7 @@ class EsenzaRepository(
         ),
         ProductEntity(
             id = "trn_esencia_4s",
+            sku = "WDX-TRN-001",
             name = "Plan Esencia 4 Semanas",
             universeName = ProductUniverse.TRAINING.name,
             categoryLabel = "28 DÍAS · 4–5 SESIONES/SEM",
@@ -726,6 +759,7 @@ class EsenzaRepository(
         ),
         ProductEntity(
             id = "trn_transformacion_12s",
+            sku = "WDX-TRN-002",
             name = "Transformación 12 Semanas",
             universeName = ProductUniverse.TRAINING.name,
             categoryLabel = "84 DÍAS · 6 AJUSTES QUINCENALES",
@@ -750,6 +784,7 @@ class EsenzaRepository(
         ),
         ProductEntity(
             id = "trn_elite_stack",
+            sku = "WDX-TRN-003",
             name = "Coaching Élite + Stack",
             universeName = ProductUniverse.TRAINING.name,
             categoryLabel = "30 DÍAS VIP + CREATINA 300 G",
@@ -776,6 +811,7 @@ class EsenzaRepository(
 
     private fun drakoMassEvolutionEntity() = ProductEntity(
         id = "sup_whey_gold",
+        sku = "DRK-SUP-001",
         name = "Mass Evolution",
         universeName = ProductUniverse.SUPPLEMENT.name,
         categoryLabel = "2, 4 Y 10 LB · GANADOR DE PESO",
@@ -806,6 +842,7 @@ class EsenzaRepository(
 
     private fun drakoCreatinaEntity() = ProductEntity(
         id = "sup_creatina",
+        sku = "DRK-SUP-002",
         name = "Creatina Healthy Sports",
         universeName = ProductUniverse.SUPPLEMENT.name,
         categoryLabel = "50 Y 100 SERVICIOS · MICRONIZADA",

@@ -164,6 +164,7 @@
   const INITIAL_PRODUCTS = [
     {
       id: 'frag_noir_absolu',
+      sku: 'ESZ-FRG-001',
       name: 'Noir Absolu',
       universe: 'FRAGRANCE',
       categoryLabel: 'HOMBRE · EXTRAIT DE PARFUM',
@@ -194,6 +195,7 @@
     },
     {
       id: 'frag_oud_royale',
+      sku: 'ESZ-FRG-002',
       name: 'Oud Royale',
       universe: 'FRAGRANCE',
       categoryLabel: 'UNISEX · OUD DE AUTOR',
@@ -224,6 +226,7 @@
     },
     {
       id: 'frag_rose_eternelle',
+      sku: 'ESZ-FRG-003',
       name: 'Rose Éternelle',
       universe: 'FRAGRANCE',
       categoryLabel: 'MUJER · FLORAL CHYPRE',
@@ -254,6 +257,7 @@
     },
     {
       id: 'frag_vanille_noir',
+      sku: 'ESZ-FRG-004',
       name: 'Vanille Noir',
       universe: 'FRAGRANCE',
       categoryLabel: 'MUJER · ORIENTAL GOURMAND',
@@ -284,6 +288,7 @@
     },
     {
       id: 'frag_ambre_imperial',
+      sku: 'ESZ-FRG-005',
       name: 'Ambre Impérial',
       universe: 'FRAGRANCE',
       categoryLabel: 'HOMBRE · AMADERADO AROMÁTICO',
@@ -314,6 +319,7 @@
     },
     {
       id: 'frag_bois_cedre',
+      sku: 'ESZ-FRG-006',
       name: 'Bois de Cèdre',
       universe: 'FRAGRANCE',
       categoryLabel: 'UNISEX · CUERO & SÁNDALO',
@@ -344,6 +350,7 @@
     },
     {
       id: 'sup_whey_gold',
+      sku: 'DRK-SUP-001',
       name: 'Mass Evolution',
       universe: 'SUPPLEMENT',
       categoryLabel: '2, 4 Y 10 LB · GANADOR DE PESO',
@@ -371,6 +378,7 @@
     },
     {
       id: 'sup_creatina',
+      sku: 'DRK-SUP-002',
       name: 'Creatina Healthy Sports',
       universe: 'SUPPLEMENT',
       categoryLabel: '50 Y 100 SERVICIOS · MICRONIZADA',
@@ -397,6 +405,7 @@
     },
     {
       id: 'sup_ignite',
+      sku: 'DRK-SUP-003',
       name: 'Pre-Entreno Ignite',
       universe: 'SUPPLEMENT',
       categoryLabel: '360 G NETOS · 30 SERVICIOS',
@@ -420,6 +429,7 @@
     },
     {
       id: 'sup_shaker',
+      sku: 'DRK-SUP-004',
       name: 'Shaker Premium',
       universe: 'SUPPLEMENT',
       categoryLabel: '700 ML · 22.5 × 9.5 CM',
@@ -443,6 +453,7 @@
     },
     {
       id: 'sup_bcaa_elite',
+      sku: 'DRK-SUP-005',
       name: 'BCAA Recovery Elite',
       universe: 'SUPPLEMENT',
       categoryLabel: '390 G NETOS · 30 SERVICIOS',
@@ -466,6 +477,7 @@
     },
     {
       id: 'sup_omega3',
+      sku: 'DRK-SUP-006',
       name: 'Omega-3 Ultra Pure',
       universe: 'SUPPLEMENT',
       categoryLabel: '90 CÁPSULAS · 1.200 MG C/U',
@@ -489,6 +501,7 @@
     },
     {
       id: 'trn_esencia_4s',
+      sku: 'WDX-TRN-001',
       name: 'Plan Esencia 4 Semanas',
       universe: 'TRAINING',
       categoryLabel: '28 DÍAS · 4–5 SESIONES/SEM',
@@ -512,6 +525,7 @@
     },
     {
       id: 'trn_transformacion_12s',
+      sku: 'WDX-TRN-002',
       name: 'Transformación 12 Semanas',
       universe: 'TRAINING',
       categoryLabel: '84 DÍAS · 6 AJUSTES QUINCENALES',
@@ -535,6 +549,7 @@
     },
     {
       id: 'trn_elite_stack',
+      sku: 'WDX-TRN-003',
       name: 'Coaching Élite + Stack',
       universe: 'TRAINING',
       categoryLabel: '30 DÍAS VIP + CREATINA 300 G',
@@ -583,11 +598,28 @@
     }
   }
 
+  function defaultSkuFor(productId, universe) {
+    const prefix =
+      universe === 'SUPPLEMENT'
+        ? 'DRK-SUP'
+        : universe === 'TRAINING'
+          ? 'WDX-TRN'
+          : 'ESZ-FRG';
+    const tail = String(productId || '')
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .slice(-4)
+      .toUpperCase()
+      .padStart(4, '0');
+    return `${prefix}-${tail}`;
+  }
+
   function syncCoreCatalogFields(savedProducts) {
     const defaultsMap = new Map(INITIAL_PRODUCTS.map((p) => [p.id, p]));
     return savedProducts.map((item) => {
       const target = defaultsMap.get(item.id);
-      if (!target) return item;
+      if (!target) {
+        return item.sku ? item : { ...item, sku: defaultSkuFor(item.id, item.universe) };
+      }
       const needsSupplementRepair =
         (item.id === 'sup_whey_gold' || item.id === 'sup_creatina') &&
         (!item.sizes || !item.sizes.length || !item.imageUri);
@@ -595,6 +627,9 @@
         return { ...target, isAvailable: item.isAvailable !== false };
       }
       const next = { ...item };
+      if (!next.sku) {
+        next.sku = target.sku || defaultSkuFor(next.id, next.universe);
+      }
       if (!next.exactMeasures && target.exactMeasures) {
         next.exactMeasures = target.exactMeasures;
         next.description = target.description;
@@ -674,6 +709,8 @@
       return merged;
     })(),
     adminSearchQuery: '',
+    adminSkuMetric: 'REVENUE',
+    adminSkuFocus: null,
     newProductDraftImage: '',
     editingProductId: null,
     editProductDraftImage: '',
@@ -900,6 +937,459 @@
     };
   }
 
+  function computeSalesBySkuMonthly(compId = state.adminEcosystem) {
+    const now = new Date();
+    const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const months = [];
+    for (let offset = 5; offset >= 0; offset--) {
+      const dt = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+      months.push({
+        index: 5 - offset,
+        key: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`,
+        label: monthNames[dt.getMonth()],
+        year: dt.getFullYear(),
+        month: dt.getMonth(),
+      });
+    }
+
+    const palette = ['#C9A961', '#4CA67A', '#E07A5F', '#8FA7C4', '#D4958A'];
+    const scoped = getEcosystemScopedProducts(compId);
+    const liveBySkuMonth = new Map();
+
+    state.orders.forEach((order) => {
+      const dt = new Date(Number(order.createdAtMillis || Date.now()));
+      const mKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      if (Array.isArray(order.rawItems) && order.rawItems.length > 0) {
+        order.rawItems.forEach((ri) => {
+          const prod = state.products.find((p) => p.id === ri.productId);
+          if (!prod) return;
+          const sku = prod.sku || defaultSkuFor(prod.id, prod.universe);
+          const mapKey = `${sku}::${mKey}`;
+          const prev = liveBySkuMonth.get(mapKey) || { units: 0, revenue: 0 };
+          const qty = Math.max(1, Number(ri.quantity || 1));
+          const rev = Number(ri.unitPriceCop || prod.basePriceCop || 0) * qty;
+          liveBySkuMonth.set(mapKey, { units: prev.units + qty, revenue: prev.revenue + rev });
+        });
+      } else {
+        const summary = String(order.itemsSummary || '').toLowerCase();
+        scoped.forEach((prod) => {
+          const sku = prod.sku || defaultSkuFor(prod.id, prod.universe);
+          if (summary.includes(prod.name.toLowerCase()) || summary.includes(sku.toLowerCase())) {
+            const mapKey = `${sku}::${mKey}`;
+            const prev = liveBySkuMonth.get(mapKey) || { units: 0, revenue: 0 };
+            liveBySkuMonth.set(mapKey, {
+              units: prev.units + 1,
+              revenue: prev.revenue + Number(prod.basePriceCop || 0),
+            });
+          }
+        });
+      }
+    });
+
+    const baseCurve = [0.72, 0.78, 0.84, 0.91, 0.97, 1.06];
+    const allSeries = scoped.map((prod) => {
+      const sku = prod.sku || defaultSkuFor(prod.id, prod.universe);
+      let hash = 0;
+      for (let i = 0; i < sku.length; i++) {
+        hash = (hash * 31 + sku.charCodeAt(i)) % 997;
+      }
+      const reviewAnchor = Math.max(8, Math.round((Number(prod.reviewCount || 20) + 12) * 0.38));
+      const badgeBoost = prod.badgeTag ? 1.15 : 1.0;
+      const unitAvgPrice =
+        prod.sizes && prod.sizes.length
+          ? Math.round(prod.sizes.reduce((s, o) => s + Number(o.priceCop || 0), 0) / prod.sizes.length)
+          : Number(prod.basePriceCop || 50000);
+
+      const points = months.map((m, idx) => {
+        const wave = 0.88 + 0.24 * Math.sin(idx * 1.15 + (hash % 17));
+        const baseUnits = Math.max(2, Math.round(reviewAnchor * badgeBoost * baseCurve[idx] * wave * 0.55));
+        const live = liveBySkuMonth.get(`${sku}::${m.key}`) || { units: 0, revenue: 0 };
+        const units = baseUnits + live.units;
+        const revenue = baseUnits * unitAvgPrice + live.revenue;
+        return {
+          month: m.label,
+          monthIndex: idx,
+          units,
+          revenue,
+        };
+      });
+
+      const totalRevenue = points.reduce((s, pt) => s + pt.revenue, 0);
+      const totalUnits = points.reduce((s, pt) => s + pt.units, 0);
+      const firstVal = points[0]?.revenue || 1;
+      const lastVal = points[points.length - 1]?.revenue || firstVal;
+      const growthPct = Math.round(((lastVal - firstVal) / Math.max(1, firstVal)) * 100);
+
+      return {
+        id: prod.id,
+        sku,
+        name: prod.name,
+        universe: prod.universe,
+        points,
+        totalRevenue,
+        totalUnits,
+        growthPct,
+      };
+    });
+
+    const sortKey = state.adminSkuMetric === 'UNITS' ? 'totalUnits' : 'totalRevenue';
+    const topSeries = [...allSeries]
+      .sort((a, b) => b[sortKey] - a[sortKey])
+      .slice(0, 5)
+      .map((item, idx) => ({
+        ...item,
+        color: palette[idx % palette.length],
+      }));
+
+    const grandTotalRevenue = topSeries.reduce((s, item) => s + item.totalRevenue, 0);
+    const grandTotalUnits = topSeries.reduce((s, item) => s + item.totalUnits, 0);
+    return {
+      months,
+      topSeries,
+      grandTotalRevenue,
+      grandTotalUnits,
+    };
+  }
+
+  function renderSalesBySkuCardHtml(activeProfile) {
+    const skuAnalytics = computeSalesBySkuMonthly();
+    const { topSeries } = skuAnalytics;
+    const isUnits = state.adminSkuMetric === 'UNITS';
+    const maxSeriesTotal = Math.max(
+      1,
+      ...topSeries.map((s) => (isUnits ? s.totalUnits : s.totalRevenue))
+    );
+
+    if (!topSeries.length) {
+      return `
+        <section class="sku-trend-card" id="salesBySkuCard">
+          <span class="eyebrow-mini">D3 ANALYTICS · SALES BY SKU</span>
+          <h3 style="margin:4px 0;">Sales by SKU · Tendencia Mensual</h3>
+          <p style="font-size:12px;color:var(--muted);">No hay SKUs disponibles en esta división para graficar.</p>
+        </section>`;
+    }
+
+    return `
+      <section class="sku-trend-card" id="salesBySkuCard">
+        <div class="sku-trend-header">
+          <div>
+            <span class="eyebrow-mini">D3 ANALYTICS · TOP SELLING ITEMS</span>
+            <h3 style="margin:2px 0 4px;">Sales by SKU · Tendencia Mensual</h3>
+            <p style="font-size:12px;color:var(--muted);">Rendimiento de los ${topSeries.length} SKUs con mayor rotación en ${escapeHtml(activeProfile.publicName)} (últimos 6 meses).</p>
+          </div>
+          <div class="sku-trend-controls">
+            <button
+              type="button"
+              class="filter-pill ${!isUnits ? 'active' : ''}"
+              data-action="sku-chart-metric"
+              data-metric="REVENUE"
+            >Ingresos (COP)</button>
+            <button
+              type="button"
+              class="filter-pill ${isUnits ? 'active' : ''}"
+              data-action="sku-chart-metric"
+              data-metric="UNITS"
+            >Unidades</button>
+          </div>
+        </div>
+
+        <div class="sku-legend-row" role="list" aria-label="Leyenda de SKUs líderes">
+          ${topSeries
+            .map((item) => {
+              const isFocused = state.adminSkuFocus === item.sku;
+              const isDimmed = Boolean(state.adminSkuFocus && !isFocused);
+              const totalLabel = isUnits ? `${item.totalUnits} u` : formatCop(item.totalRevenue);
+              const growthSign = item.growthPct >= 0 ? `+${item.growthPct}%` : `${item.growthPct}%`;
+              return `
+                <button
+                  type="button"
+                  class="sku-legend-pill ${isFocused ? 'active' : ''} ${isDimmed ? 'dimmed' : ''}"
+                  style="--sku-color:${escapeHtml(item.color)};"
+                  data-action="sku-chart-focus"
+                  data-sku="${escapeHtml(item.sku)}"
+                  title="Toca para resaltar ${escapeHtml(item.sku)}"
+                >
+                  <span class="sku-legend-dot" style="background:${escapeHtml(item.color)};"></span>
+                  <strong>${escapeHtml(item.sku)}</strong>
+                  <span>${escapeHtml(item.name)}</span>
+                  <span style="color:${item.growthPct >= 0 ? 'var(--emerald)' : 'var(--coral)'};font-weight:700;">${growthSign}</span>
+                  <span style="color:var(--muted);">· ${totalLabel}</span>
+                </button>`;
+            })
+            .join('')}
+        </div>
+
+        <div class="d3-sku-stage">
+          <div id="d3SalesBySkuChart" class="d3-sku-chart-wrap" aria-label="Gráfica mensual de ventas por SKU con D3"></div>
+          <div id="d3SkuTooltip" class="d3-sku-tooltip" hidden></div>
+        </div>
+
+        <div class="sku-ranking-list">
+          ${topSeries
+            .map((item, rank) => {
+              const totalVal = isUnits ? item.totalUnits : item.totalRevenue;
+              const pct = Math.max(8, Math.round((totalVal / maxSeriesTotal) * 100));
+              const lastPt = item.points[item.points.length - 1];
+              const lastVal = isUnits ? `${lastPt?.units || 0} u este mes` : `${formatCop(lastPt?.revenue || 0)} este mes`;
+              return `
+                <div class="sku-ranking-row">
+                  <span class="sku-code-badge">#${rank + 1} · ${escapeHtml(item.sku)}</span>
+                  <div style="min-width:0;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                      <strong style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.name)}</strong>
+                      <small style="font-size:10px;color:var(--muted);white-space:nowrap;">${lastVal}</small>
+                    </div>
+                    <div class="sku-bar-track">
+                      <div class="sku-bar-fill" style="width:${pct}%;background:${escapeHtml(item.color)};"></div>
+                    </div>
+                  </div>
+                  <strong style="font-size:12px;color:${escapeHtml(item.color)};white-space:nowrap;">${isUnits ? `${item.totalUnits} u` : formatCop(item.totalRevenue)}</strong>
+                </div>`;
+            })
+            .join('')}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderAdminSkuD3Chart() {
+    if (state.route !== 'admin' || !state.isAdminUnlocked || state.adminTab !== 'FINANCE') return;
+    const containerEl = document.getElementById('d3SalesBySkuChart');
+    const tooltipEl = document.getElementById('d3SkuTooltip');
+    if (!containerEl) return;
+
+    if (typeof window.d3 === 'undefined') {
+      containerEl.innerHTML = `<p style="font-size:12px;color:var(--muted);padding:24px;text-align:center;">Cargando librería D3.js para visualizar Sales by SKU...</p>`;
+      return;
+    }
+
+    const d3 = window.d3;
+    const { months, topSeries } = computeSalesBySkuMonthly();
+    if (!topSeries.length) return;
+
+    const isUnits = state.adminSkuMetric === 'UNITS';
+    const valOf = (pt) => (isUnits ? pt.units : pt.revenue);
+
+    const containerSel = d3.select(containerEl);
+    containerSel.selectAll('*').remove();
+
+    const fullWidth = Math.max(320, Math.min(820, containerEl.clientWidth || 620));
+    const fullHeight = fullWidth < 460 ? 225 : 260;
+    const margin = { top: 18, right: 20, bottom: 28, left: isUnits ? 40 : 58 };
+    const width = fullWidth - margin.left - margin.right;
+    const height = fullHeight - margin.top - margin.bottom;
+
+    const svg = containerSel
+      .append('svg')
+      .attr('viewBox', `0 0 ${fullWidth} ${fullHeight}`)
+      .attr('preserveAspectRatio', 'xMidYMid meet');
+
+    const defs = svg.append('defs');
+    const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+    const x = d3
+      .scalePoint()
+      .domain(months.map((m) => m.label))
+      .range([0, width])
+      .padding(0.22);
+
+    const maxVal = d3.max(topSeries, (s) => d3.max(s.points, valOf)) || 10;
+    const y = d3
+      .scaleLinear()
+      .domain([0, maxVal * 1.16])
+      .nice()
+      .range([height, 0]);
+
+    const formatYTick = (v) => {
+      if (isUnits) return `${Math.round(v)}u`;
+      if (v >= 1000000) return `$${(v / 1000000).toFixed(1)}M`;
+      if (v >= 1000) return `$${Math.round(v / 1000)}k`;
+      return `$${Math.round(v)}`;
+    };
+
+    // Horizontal grid lines
+    g.append('g')
+      .attr('class', 'grid-lines')
+      .selectAll('line')
+      .data(y.ticks(5))
+      .join('line')
+      .attr('x1', 0)
+      .attr('x2', width)
+      .attr('y1', (d) => y(d))
+      .attr('y2', (d) => y(d))
+      .attr('stroke', 'rgba(255,255,255,0.08)')
+      .attr('stroke-dasharray', '3,4');
+
+    // Axes
+    g.append('g')
+      .attr('class', 'axis axis-x')
+      .attr('transform', `translate(0,${height})`)
+      .call(d3.axisBottom(x).tickSizeOuter(0));
+
+    g.append('g')
+      .attr('class', 'axis axis-y')
+      .call(d3.axisLeft(y).ticks(5).tickFormat(formatYTick).tickSizeOuter(0));
+
+    const lineGen = d3
+      .line()
+      .x((d) => x(d.month))
+      .y((d) => y(valOf(d)))
+      .curve(d3.curveMonotoneX);
+
+    const areaGen = d3
+      .area()
+      .x((d) => x(d.month))
+      .y0(height)
+      .y1((d) => y(valOf(d)))
+      .curve(d3.curveMonotoneX);
+
+    // Highlight area under focused or #1 top-selling SKU
+    const areaTarget =
+      topSeries.find((s) => s.sku === state.adminSkuFocus) || topSeries[0];
+    if (areaTarget) {
+      const gradId = `skuAreaGrad_${areaTarget.sku.replace(/[^a-zA-Z0-9]/g, '')}`;
+      const grad = defs
+        .append('linearGradient')
+        .attr('id', gradId)
+        .attr('x1', '0%')
+        .attr('y1', '0%')
+        .attr('x2', '0%')
+        .attr('y2', '100%');
+      grad.append('stop').attr('offset', '0%').attr('stop-color', areaTarget.color).attr('stop-opacity', 0.28);
+      grad.append('stop').attr('offset', '100%').attr('stop-color', areaTarget.color).attr('stop-opacity', 0.0);
+
+      g.append('path')
+        .datum(areaTarget.points)
+        .attr('fill', `url(#${gradId})`)
+        .attr('d', areaGen);
+    }
+
+    // Draw SKU trend lines & data points
+    topSeries.forEach((series, sIdx) => {
+      const isFocused = !state.adminSkuFocus || state.adminSkuFocus === series.sku;
+      const strokeOpacity = isFocused ? 0.96 : 0.22;
+      const strokeWidth = state.adminSkuFocus === series.sku ? 3.2 : sIdx === 0 ? 2.8 : 2.1;
+
+      const path = g
+        .append('path')
+        .datum(series.points)
+        .attr('fill', 'none')
+        .attr('stroke', series.color)
+        .attr('stroke-width', strokeWidth)
+        .attr('stroke-opacity', strokeOpacity)
+        .attr('stroke-linecap', 'round')
+        .attr('d', lineGen);
+
+      try {
+        const totalLen = path.node()?.getTotalLength() || 0;
+        if (totalLen > 0) {
+          path
+            .attr('stroke-dasharray', `${totalLen} ${totalLen}`)
+            .attr('stroke-dashoffset', totalLen)
+            .transition()
+            .duration(550)
+            .ease(d3.easeCubicOut)
+            .attr('stroke-dashoffset', 0);
+        }
+      } catch {
+        // Ignore getTotalLength in non-DOM test environments
+      }
+
+      g.selectAll(`.dot-${sIdx}`)
+        .data(series.points)
+        .join('circle')
+        .attr('class', `sku-pt sku-pt-m-${sIdx}`)
+        .attr('data-month-idx', (d) => d.monthIndex)
+        .attr('cx', (d) => x(d.month))
+        .attr('cy', (d) => y(valOf(d)))
+        .attr('r', state.adminSkuFocus === series.sku ? 4.2 : 3.2)
+        .attr('fill', '#0A0A0A')
+        .attr('stroke', series.color)
+        .attr('stroke-width', 2)
+        .attr('opacity', isFocused ? 1 : 0.25);
+    });
+
+    // Crosshair & interactive hover overlay
+    const crosshair = g
+      .append('line')
+      .attr('x1', 0)
+      .attr('x2', 0)
+      .attr('y1', 0)
+      .attr('y2', height)
+      .attr('stroke', 'rgba(201,169,97,0.55)')
+      .attr('stroke-width', 1.2)
+      .attr('stroke-dasharray', '3,3')
+      .style('opacity', 0);
+
+    const monthXs = months.map((m) => x(m.label));
+
+    const showMonthTooltip = (mIdx, clientOffsetX) => {
+      const m = months[mIdx];
+      if (!m || !tooltipEl) return;
+      const mx = monthXs[mIdx];
+      crosshair.attr('x1', mx).attr('x2', mx).style('opacity', 1);
+
+      g.selectAll('.sku-pt').attr('r', function () {
+        const ptMonth = Number(d3.select(this).attr('data-month-idx'));
+        return ptMonth === mIdx ? 5.6 : 3.2;
+      });
+
+      const rankedRows = [...topSeries]
+        .map((s) => ({
+          sku: s.sku,
+          name: s.name,
+          color: s.color,
+          pt: s.points[mIdx],
+        }))
+        .sort((a, b) => valOf(b.pt) - valOf(a.pt));
+
+      tooltipEl.innerHTML = `
+        <span class="d3-sku-tooltip-title">${escapeHtml(m.label)} ${m.year}</span>
+        ${rankedRows
+          .map(
+            (r) => `
+          <div class="d3-sku-tooltip-row">
+            <span style="display:flex;align-items:center;gap:5px;min-width:0;">
+              <span class="sku-legend-dot" style="background:${escapeHtml(r.color)};width:7px;height:7px;"></span>
+              <strong style="font-size:10px;">${escapeHtml(r.sku)}</strong>
+            </span>
+            <strong style="color:${escapeHtml(r.color)};">${isUnits ? `${r.pt.units} u` : formatCop(r.pt.revenue)}</strong>
+          </div>`
+          )
+          .join('')}
+      `;
+      tooltipEl.hidden = false;
+      const stageWidth = containerEl.parentElement?.clientWidth || fullWidth;
+      const leftPx = Math.min(Math.max(12, clientOffsetX + 14), Math.max(12, stageWidth - 210));
+      tooltipEl.style.left = `${leftPx}px`;
+      tooltipEl.style.top = '12px';
+    };
+
+    g.append('rect')
+      .attr('width', width)
+      .attr('height', height)
+      .attr('fill', 'transparent')
+      .style('cursor', 'crosshair')
+      .on('mousemove touchstart', (event) => {
+        const [px] = d3.pointer(event);
+        let nearestIdx = 0;
+        let minDist = Infinity;
+        monthXs.forEach((mx, idx) => {
+          const dist = Math.abs(px - mx);
+          if (dist < minDist) {
+            minDist = dist;
+            nearestIdx = idx;
+          }
+        });
+        showMonthTooltip(nearestIdx, margin.left + monthXs[nearestIdx]);
+      })
+      .on('mouseleave', () => {
+        crosshair.style('opacity', 0);
+        g.selectAll('.sku-pt').attr('r', 3.2);
+        if (tooltipEl) tooltipEl.hidden = true;
+      });
+  }
+
   function getProductCompany(product) {
     if (product?.companyName && product.companyName.trim()) {
       return product.companyName.trim();
@@ -1093,7 +1583,7 @@
         return false;
       }
       if (q) {
-        const hay = `${p.name} ${p.inspiredBy} ${p.exactMeasures || ''} ${p.categoryLabel} ${p.description} ${getProductCompany(p)}`.toLowerCase();
+        const hay = `${p.name} ${p.sku || ''} ${p.inspiredBy} ${p.exactMeasures || ''} ${p.categoryLabel} ${p.description} ${getProductCompany(p)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1807,7 +2297,13 @@
 
     const adminFilteredProducts = scopedProducts.filter((p) => {
       const q = state.adminSearchQuery.trim().toLowerCase();
-      return !q || p.name.toLowerCase().includes(q) || p.categoryLabel.toLowerCase().includes(q);
+      return (
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        (p.sku || '').toLowerCase().includes(q) ||
+        p.categoryLabel.toLowerCase().includes(q) ||
+        (p.exactMeasures || '').toLowerCase().includes(q)
+      );
     });
 
     const defaultNewUniverse = activeEco.targetUniverse || 'FRAGRANCE';
@@ -2038,7 +2534,10 @@
                 <div class="surface-card">
                   <h3 style="margin-bottom:12px;">Añadir producto</h3>
                   <form class="form-stack" id="adminAddProductForm">
-                    <div><label class="form-label" for="newProdName">Nombre</label><input class="field-input" id="newProdName" required placeholder="Ej: Elixir Dorado" /></div>
+                    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px;">
+                      <div><label class="form-label" for="newProdName">Nombre</label><input class="field-input" id="newProdName" required placeholder="Ej: Elixir Dorado" /></div>
+                      <div><label class="form-label" for="newProdSku">SKU (opcional)</label><input class="field-input" id="newProdSku" placeholder="ESZ-FRG-007" style="text-transform:uppercase;" /></div>
+                    </div>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                       <div>
                         <label class="form-label" for="newProdUniverse">Universo</label>
@@ -2074,7 +2573,7 @@
                 <div>
                   <div class="search-box">
                     <span class="search-icon">🔍</span>
-                    <input type="search" class="search-input" id="adminSearchInput" placeholder="Filtrar productos de ${escapeHtml(activeEco.shortLabel)}..." value="${escapeHtml(state.adminSearchQuery)}" />
+                    <input type="search" class="search-input" id="adminSearchInput" placeholder="Filtrar por nombre, SKU o medidas..." value="${escapeHtml(state.adminSearchQuery)}" />
                   </div>
                   <div class="form-stack">
                     ${adminFilteredProducts
@@ -2087,7 +2586,7 @@
                           </div>
                           <div style="min-width:0;">
                             <strong style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name)}</strong>
-                            <small style="color:var(--muted);display:block;">${escapeHtml(getProductCompany(p))} · ${formatCop(p.basePriceCop)} · ${p.isAvailable ? 'Disponible' : 'Agotado'}</small>
+                            <small style="color:var(--muted);display:block;"><strong style="color:var(--accent);">${escapeHtml(p.sku || defaultSkuFor(p.id, p.universe))}</strong> · ${escapeHtml(getProductCompany(p))} · ${formatCop(p.basePriceCop)} · ${p.isAvailable ? 'Disponible' : 'Agotado'}</small>
                             ${p.exactMeasures ? `<small style="color:var(--accent-light);display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📏 ${escapeHtml(p.exactMeasures)}</small>` : ''}
                           </div>
                         </div>
@@ -2214,6 +2713,7 @@
                   </div>
                 </div>
               </div>
+              ${renderSalesBySkuCardHtml(activeProfile)}
             </div>`}
           </div>
         </div>
@@ -2971,9 +3471,15 @@
         <button type="button" class="icon-btn small" id="closeEditModalBtn" aria-label="Cerrar editor">✕</button>
       </div>
       <form class="form-stack" id="adminEditProductForm">
-        <div>
-          <label class="form-label" for="editProdName">Nombre</label>
-          <input class="field-input" id="editProdName" required value="${escapeHtml(product.name)}" />
+        <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:10px;">
+          <div>
+            <label class="form-label" for="editProdName">Nombre</label>
+            <input class="field-input" id="editProdName" required value="${escapeHtml(product.name)}" />
+          </div>
+          <div>
+            <label class="form-label" for="editProdSku">Código SKU</label>
+            <input class="field-input" id="editProdSku" value="${escapeHtml(product.sku || defaultSkuFor(product.id, product.universe))}" placeholder="ESZ-FRG-001" style="text-transform:uppercase;" />
+          </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div>
@@ -3077,6 +3583,7 @@
     renderCompareModal();
     renderEditProductModal();
     renderCartDrawer();
+    renderAdminSkuD3Chart();
     observeRevealCards();
   }
 
@@ -3456,6 +3963,13 @@
           showToast(`Imagen quitada de ${prod.sizes[idx].label}`);
           render();
         }
+      } else if (action === 'sku-chart-metric') {
+        state.adminSkuMetric = target.dataset.metric === 'UNITS' ? 'UNITS' : 'REVENUE';
+        render();
+      } else if (action === 'sku-chart-focus') {
+        const clickedSku = target.dataset.sku || null;
+        state.adminSkuFocus = state.adminSkuFocus === clickedSku ? null : clickedSku;
+        render();
       } else if (action === 'delete-expense') {
         const id = Number(target.dataset.id);
         state.expenses = state.expenses.filter((ex) => ex.id !== id);
@@ -3732,6 +4246,7 @@
         render();
       } else if (e.target.id === 'adminAddProductForm') {
         const name = document.getElementById('newProdName').value.trim();
+        const rawSku = document.getElementById('newProdSku')?.value.trim().toUpperCase() || '';
         const universe = document.getElementById('newProdUniverse').value;
         const companyName = document.getElementById('newProdCompany')?.value.trim() || '';
         const cat = document.getElementById('newProdCat').value.trim() || 'EDICIÓN BOUTIQUE';
@@ -3740,6 +4255,7 @@
         const measuresInput = document.getElementById('newProdMeasures')?.value.trim() || '';
         const desc = document.getElementById('newProdDesc').value.trim() || 'Edición exclusiva WIDAX GROUP.';
         if (!name || price <= 0) return;
+        const newId = `custom_${Date.now()}`;
         const defaultMeasures =
           universe === 'FRAGRANCE'
             ? 'Extrait 25% · 10 ml (0.34 fl oz), 30 ml (1.0 fl oz), 50 ml (1.7 fl oz), 100 ml (3.4 fl oz)'
@@ -3756,7 +4272,8 @@
               ]
             : [];
         state.products.unshift({
-          id: `custom_${Date.now()}`,
+          id: newId,
+          sku: rawSku || defaultSkuFor(newId, universe),
           name,
           universe,
           companyName,
@@ -3801,8 +4318,11 @@
           };
         });
         const minSizePrice = updatedSizes.length ? Math.min(...updatedSizes.map((s) => s.priceCop)) : nextPrice;
+        const nextUniverse = document.getElementById('editProdUniverse').value;
+        const rawEditSku = document.getElementById('editProdSku')?.value.trim().toUpperCase() || '';
         prod.name = nextName;
-        prod.universe = document.getElementById('editProdUniverse').value;
+        prod.sku = rawEditSku || defaultSkuFor(prod.id, nextUniverse);
+        prod.universe = nextUniverse;
         prod.companyName = document.getElementById('editProdCompany').value.trim();
         prod.categoryLabel = (document.getElementById('editProdCat').value.trim() || prod.categoryLabel).toUpperCase();
         prod.inspiredBy = document.getElementById('editProdInspired').value.trim();
@@ -3886,6 +4406,14 @@
       if (el) el.textContent = v;
     });
   }, 1000);
+
+  let resizeChartTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeChartTimer);
+    resizeChartTimer = setTimeout(() => {
+      renderAdminSkuD3Chart();
+    }, 180);
+  });
 
   bindGlobalEvents();
   render();

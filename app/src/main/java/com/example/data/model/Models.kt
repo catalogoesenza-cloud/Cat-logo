@@ -66,6 +66,7 @@ data class ProductSizeOption(
 
 data class Product(
     val id: String,
+    val sku: String = "",
     val name: String,
     val universe: ProductUniverse,
     val categoryLabel: String,
@@ -269,6 +270,24 @@ data class DailyFinancePoint(
     val label: String,
     val incomeCop: Long,
     val expenseCop: Long,
+)
+
+data class SkuMonthlyPoint(
+    val monthIndex: Int,
+    val monthLabel: String,
+    val units: Int,
+    val revenueCop: Long,
+)
+
+data class SkuMonthlyTrendSeries(
+    val productId: String,
+    val sku: String,
+    val productName: String,
+    val colorHex: Long,
+    val points: List<SkuMonthlyPoint>,
+    val totalRevenueCop: Long,
+    val totalUnits: Int,
+    val growthPercent: Int,
 )
 
 data class UserAccountDetails(
