@@ -5150,6 +5150,47 @@
     }
   });
 
+  function initLaunchSplash() {
+    const overlay = document.getElementById('launchSplashOverlay');
+    if (!overlay) return;
+    document.body.classList.add('splash-active');
+    let closed = false;
+    let timerId = null;
+
+    const dismiss = () => {
+      if (closed) return;
+      closed = true;
+      if (timerId) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+      overlay.classList.add('is-exiting');
+      setTimeout(() => {
+        overlay.hidden = true;
+        document.body.classList.remove('splash-active');
+      }, 420);
+    };
+
+    overlay.addEventListener('click', dismiss);
+    document.getElementById('launchSplashSkipBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dismiss();
+    });
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (!closed && e.key === 'Escape') {
+          dismiss();
+        }
+      },
+      { once: true },
+    );
+
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    timerId = setTimeout(dismiss, prefersReduced ? 600 : 2750);
+  }
+
+  initLaunchSplash();
   bindGlobalEvents();
   initWebFcm(false);
   render();

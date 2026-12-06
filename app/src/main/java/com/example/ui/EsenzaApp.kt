@@ -59,8 +59,11 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,6 +91,7 @@ import com.example.ui.components.CheckoutBottomSheet
 import com.example.ui.components.CompareProductsModal
 import com.example.ui.components.EsenzaBrandLogo
 import com.example.ui.components.FloatingCompareDock
+import com.example.ui.components.LaunchSplashIntro
 import com.example.ui.components.ProductDetailView
 import com.example.ui.navigation.EsenzaNavHost
 import com.example.ui.navigation.EsenzaRoutes
@@ -118,6 +122,7 @@ import kotlinx.coroutines.delay
 fun EsenzaApp(
     repository: EsenzaRepository,
     initialAdminTabExtra: String? = null,
+    showIntroOnStart: Boolean = true,
 ) {
     val auth = Firebase.auth
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
@@ -131,6 +136,7 @@ fun EsenzaApp(
         user = currentUser,
         viewModel = viewModel,
         initialAdminTabExtra = initialAdminTabExtra,
+        showIntroOnStart = showIntroOnStart,
     )
 }
 
@@ -139,8 +145,12 @@ private fun EsenzaStorefrontContent(
     user: FirebaseUser?,
     viewModel: EsenzaViewModel,
     initialAdminTabExtra: String? = null,
+    showIntroOnStart: Boolean = true,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var showLaunchIntro by rememberSaveable(initialAdminTabExtra) {
+        mutableStateOf(showIntroOnStart && initialAdminTabExtra == null)
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -190,15 +200,17 @@ private fun EsenzaStorefrontContent(
         }
     }
 
-    // Intercept system Back button for modal sheets; NavHost handles screen backstack
+    // Intercept system Back button for intro/modal sheets; NavHost handles screen backstack
     BackHandler(
-        enabled = state.isAuthPromptOpen ||
+        enabled = showLaunchIntro ||
+            state.isAuthPromptOpen ||
             state.isCheckoutOpen ||
             state.isCartOpen ||
             state.isCompareOpen ||
             state.selectedProduct != null,
     ) {
         when {
+            showLaunchIntro -> showLaunchIntro = false
             state.isAuthPromptOpen -> viewModel.dismissAuthPrompt()
             state.isCheckoutOpen -> viewModel.setCheckoutOpen(false)
             state.isCartOpen -> viewModel.setCartOpen(false)
@@ -709,6 +721,12 @@ private fun EsenzaStorefrontContent(
                     cartTotalCop = state.cartFinalTotalCop,
                     onDismiss = { viewModel.dismissAuthPrompt() },
                     onAuthSuccess = { viewModel.onAuthSuccessCompleted() },
+                )
+            }
+
+            if (showLaunchIntro) {
+                LaunchSplashIntro(
+                    onFinished = { showLaunchIntro = false },
                 )
             }
         }

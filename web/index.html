@@ -13,6 +13,46 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <!-- Cinematic Logo Entrance Overlay -->
+  <div class="launch-splash-overlay" id="launchSplashOverlay" role="dialog" aria-modal="true" aria-label="Bienvenida WIDAX GROUP">
+    <div class="splash-aura" aria-hidden="true"></div>
+    <div class="splash-pulse-wave wave-1" aria-hidden="true"></div>
+    <div class="splash-pulse-wave wave-2" aria-hidden="true"></div>
+    <div class="splash-orbital ring-outer" aria-hidden="true"></div>
+    <div class="splash-orbital ring-inner" aria-hidden="true"></div>
+    <div class="splash-dust" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <div class="splash-stage">
+      <div class="splash-top-pill">✦ WIDAX GROUP · EXPERIENCIA EXCLUSIVA</div>
+
+      <div class="splash-crest-wrap">
+        <img
+          src="/assets/aistudio/IMG-20261204-WA0027_c5ec329a.jpg"
+          onerror="this.onerror=null;this.src='./assets/widax-intro-logo.jpg';"
+          alt="Logotipo WIDAX GROUP: Innovación, Rendimiento, Estilo"
+          class="splash-crest-img"
+        />
+        <div class="splash-crest-vignette" aria-hidden="true"></div>
+        <div class="splash-crest-glint" aria-hidden="true"></div>
+      </div>
+
+      <div class="splash-divider" aria-hidden="true"></div>
+
+      <div class="splash-tagline">
+        <strong>ESENZA · DRAKO · WIDAX</strong>
+        <span>ALTA PERFUMERÍA · NUTRICIÓN · ALTO RENDIMIENTO</span>
+      </div>
+
+      <button type="button" class="splash-enter-btn" id="launchSplashSkipBtn">
+        <span>Explorar boutique</span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </div>
+  </div>
+
   <div class="app-shell">
     <!-- Top Sticky Luxury Header -->
     <header class="topbar" id="topbar">

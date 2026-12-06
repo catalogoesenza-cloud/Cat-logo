@@ -24,6 +24,7 @@ import com.example.data.model.EcosystemCompany
 import com.example.data.model.ProductUniverse
 import com.example.data.repository.EsenzaRepository
 import com.example.ui.components.AdminScreen
+import com.example.ui.components.LaunchSplashIntro
 import com.example.ui.screens.HomeScreen
 import com.example.ui.state.EsenzaUiState
 import com.example.ui.state.EsenzaViewModel
@@ -618,5 +619,27 @@ class AdminEcosystemRobolectricTest {
             store.clear()
             db.close()
         }
+    }
+
+    @Test
+    fun `launch splash intro renders logo stage and dismisses on skip tap`() {
+        var finished = false
+        composeRule.setContent {
+            EsenzaTheme {
+                LaunchSplashIntro(
+                    autoDismissMillis = 0L,
+                    onFinished = { finished = true },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("launch_splash_container").assertIsDisplayed()
+        composeRule.onNodeWithTag("launch_splash_skip").assertIsDisplayed().performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            finished
+        }
+        assertTrue(finished)
     }
 }

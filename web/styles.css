@@ -3071,3 +3071,370 @@ a {
   color: var(--accent-light);
   padding: 4px 0;
 }
+
+/* Cinematic Luxury Launch Entrance Overlay */
+body.splash-active {
+  overflow: hidden;
+}
+
+.launch-splash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(circle at 50% 45%, #120e07 0%, #050505 58%, #020202 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.launch-splash-overlay.is-exiting {
+  opacity: 0;
+  transform: scale(1.07);
+  pointer-events: none;
+}
+
+.splash-aura {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(560px, 95vw);
+  height: min(560px, 95vw);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(201, 169, 97, 0.28) 0%,
+    rgba(201, 169, 97, 0.08) 44%,
+    transparent 72%
+  );
+  animation: splashAuraBreath 2.6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.splash-pulse-wave {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(230, 207, 149, 0.52);
+  transform: translate(-50%, -50%) scale(0.4);
+  opacity: 0;
+  pointer-events: none;
+  animation: splashPulseWave 1.65s cubic-bezier(0.16, 1, 0.3, 1) 180ms forwards;
+}
+
+.splash-pulse-wave.wave-2 {
+  border-color: rgba(201, 169, 97, 0.35);
+  animation-delay: 420ms;
+}
+
+.splash-orbital {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.splash-orbital.ring-outer {
+  width: min(470px, 86vw);
+  height: min(470px, 86vw);
+  margin-left: calc(min(470px, 86vw) / -2);
+  margin-top: calc(min(470px, 86vw) / -2);
+  border: 1px solid transparent;
+  border-top-color: rgba(230, 207, 149, 0.55);
+  border-right-color: rgba(201, 169, 97, 0.22);
+  animation: splashOrbitalSpin 10s linear infinite;
+}
+
+.splash-orbital.ring-inner {
+  width: min(390px, 72vw);
+  height: min(390px, 72vw);
+  margin-left: calc(min(390px, 72vw) / -2);
+  margin-top: calc(min(390px, 72vw) / -2);
+  border: 1px solid transparent;
+  border-bottom-color: rgba(201, 169, 97, 0.35);
+  border-left-color: rgba(230, 207, 149, 0.2);
+  animation: splashOrbitalSpinReverse 8s linear infinite;
+}
+
+.splash-dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.splash-dust span {
+  position: absolute;
+  bottom: -10px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3cf 0%, var(--accent) 65%, transparent 100%);
+  opacity: 0;
+  animation: splashDustFloat 4.2s linear infinite;
+}
+
+.splash-dust span:nth-child(1) { left: 12%; animation-delay: 0s; width: 3px; height: 3px; }
+.splash-dust span:nth-child(2) { left: 20%; animation-delay: 0.7s; animation-duration: 3.6s; }
+.splash-dust span:nth-child(3) { left: 29%; animation-delay: 1.4s; width: 5px; height: 5px; }
+.splash-dust span:nth-child(4) { left: 38%; animation-delay: 0.3s; }
+.splash-dust span:nth-child(5) { left: 46%; animation-delay: 1.9s; width: 3px; height: 3px; }
+.splash-dust span:nth-child(6) { left: 54%; animation-delay: 0.9s; animation-duration: 3.8s; }
+.splash-dust span:nth-child(7) { left: 63%; animation-delay: 1.5s; width: 5px; height: 5px; }
+.splash-dust span:nth-child(8) { left: 72%; animation-delay: 0.2s; }
+.splash-dust span:nth-child(9) { left: 81%; animation-delay: 1.1s; width: 3px; height: 3px; }
+.splash-dust span:nth-child(10) { left: 89%; animation-delay: 2.1s; }
+.splash-dust span:nth-child(11) { left: 16%; animation-delay: 2.4s; animation-duration: 4.5s; }
+.splash-dust span:nth-child(12) { left: 76%; animation-delay: 2.7s; width: 4px; height: 4px; }
+
+.splash-stage {
+  position: relative;
+  z-index: 2;
+  width: min(440px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+}
+
+.splash-top-pill {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent-light);
+  opacity: 0;
+  transform: translateY(10px);
+  animation: splashTextRise 520ms cubic-bezier(0.22, 1, 0.36, 1) 420ms forwards;
+}
+
+.splash-crest-wrap {
+  position: relative;
+  width: min(390px, 92vw);
+  aspect-ratio: 1.48;
+  border-radius: 24px;
+  background: #000;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.68);
+  animation: splashCrestReveal 820ms cubic-bezier(0.22, 1.28, 0.36, 1) 80ms forwards;
+}
+
+.splash-crest-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 6px;
+  display: block;
+}
+
+.splash-crest-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, transparent 54%, rgba(3, 3, 3, 0.72) 84%, #030303 100%);
+  pointer-events: none;
+}
+
+.splash-crest-glint {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -45%;
+  width: 34%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(230, 207, 149, 0.14) 35%,
+    rgba(255, 255, 255, 0.26) 50%,
+    rgba(201, 169, 97, 0.14) 65%,
+    transparent 100%
+  );
+  transform: skewX(-22deg);
+  pointer-events: none;
+  animation: splashGlintSweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) 500ms 2;
+}
+
+.splash-divider {
+  width: min(260px, 68%);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--accent-light), var(--accent), transparent);
+  transform: scaleX(0);
+  animation: splashLineExpand 600ms cubic-bezier(0.22, 1, 0.36, 1) 520ms forwards;
+}
+
+.splash-tagline {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  opacity: 0;
+  transform: translateY(18px);
+  animation: splashTextRise 520ms cubic-bezier(0.22, 1, 0.36, 1) 640ms forwards;
+}
+
+.splash-tagline strong {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1rem, 3.6vw, 1.22rem);
+  letter-spacing: 0.24em;
+  color: var(--off-white);
+}
+
+.splash-tagline span {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--soft-white);
+  opacity: 0.85;
+}
+
+.splash-enter-btn {
+  margin-top: 8px;
+  min-height: 48px;
+  padding: 11px 24px;
+  border-radius: 99px;
+  border: 1px solid rgba(201, 169, 97, 0.58);
+  background: rgba(20, 17, 11, 0.88);
+  color: var(--accent-light);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(14px);
+  animation: splashTextRise 480ms cubic-bezier(0.22, 1, 0.36, 1) 760ms forwards;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.splash-enter-btn:hover {
+  border-color: var(--accent-light);
+  background: rgba(201, 169, 97, 0.18);
+  transform: translateY(-1px);
+}
+
+@keyframes splashAuraBreath {
+  from {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+}
+
+@keyframes splashPulseWave {
+  0% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.45);
+  }
+}
+
+@keyframes splashOrbitalSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes splashOrbitalSpinReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes splashDustFloat {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(-92vh) translateX(14px);
+    opacity: 0;
+  }
+}
+
+@keyframes splashCrestReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.68);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes splashGlintSweep {
+  0% {
+    left: -45%;
+  }
+  100% {
+    left: 145%;
+  }
+}
+
+@keyframes splashLineExpand {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes splashTextRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch-splash-overlay,
+  .splash-crest-wrap,
+  .splash-top-pill,
+  .splash-tagline,
+  .splash-enter-btn,
+  .splash-divider {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .splash-pulse-wave,
+  .splash-orbital,
+  .splash-crest-glint,
+  .splash-dust {
+    display: none;
+  }
+}
+

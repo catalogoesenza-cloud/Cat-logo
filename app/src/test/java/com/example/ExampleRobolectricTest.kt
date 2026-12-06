@@ -33,6 +33,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -70,6 +71,18 @@ class ExampleRobolectricTest {
 
     @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun dismissLaunchIntroIfPresent() {
+        composeRule.waitForIdle()
+        if (composeRule.onAllNodesWithTag("launch_splash_skip").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("launch_splash_skip").performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                composeRule.onAllNodesWithTag("launch_splash_container").fetchSemanticsNodes().isEmpty()
+            }
+        }
+    }
 
     @Test
     fun `read string from context`() {
