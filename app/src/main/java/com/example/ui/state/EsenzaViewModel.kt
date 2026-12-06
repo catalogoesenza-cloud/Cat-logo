@@ -13,6 +13,7 @@ import com.example.data.model.ExpenseRecord
 import com.example.data.model.GenderCategory
 import com.example.data.model.OrderRecord
 import com.example.data.model.Product
+import com.example.data.model.ProductSizeOption
 import com.example.data.model.ProductUniverse
 import com.example.data.model.StoreConfig
 import com.example.data.model.TrainingGoal
@@ -108,6 +109,26 @@ data class EsenzaUiState(
     val activeAdminCompanyProfile: CompanyAdminProfile
         get() = ecosystemProfiles[adminSelectedCompany] ?: CompanyAdminProfile(adminSelectedCompany)
 
+    val effectiveHeaderBrandName: String
+        get() = when (adminSelectedCompany) {
+            EcosystemCompany.ALL -> storeConfig.brandName
+            EcosystemCompany.DRAKO -> "DRAKO"
+            EcosystemCompany.ESENZA -> "ESENZA"
+            EcosystemCompany.WIDAX_PERFORMANCE -> "WIDAX"
+        }
+
+    val effectiveHeaderDivision: String
+        get() = when (adminSelectedCompany) {
+            EcosystemCompany.ALL -> "ALTA PERFUMERÍA & RENDIMIENTO"
+            else -> activeAdminCompanyProfile.division.uppercase()
+        }
+
+    val effectiveHeaderAccentHex: String
+        get() = when (adminSelectedCompany) {
+            EcosystemCompany.ALL -> storeConfig.accentHex
+            else -> activeAdminCompanyProfile.accentHex
+        }
+
     val adminScopedProducts: List<Product>
         get() {
             val target = adminSelectedCompany.targetUniverse ?: return products
@@ -171,6 +192,7 @@ data class EsenzaUiState(
                     product.name.lowercase().contains(q) ||
                     product.inspiredBy.lowercase().contains(q) ||
                     product.categoryLabel.lowercase().contains(q) ||
+                    product.exactMeasures.lowercase().contains(q) ||
                     product.description.lowercase().contains(q)
                 matchesUniverse && matchesFav && matchesAvail && matchesGender && matchesSearch
             }
@@ -207,8 +229,10 @@ private data class LocalTransientState(
     val isAdminOpen: Boolean = false,
     val isAdminUnlocked: Boolean = false,
     val adminTab: AdminTab = AdminTab.STORE,
+    val hasExplicitAdminTabSelection: Boolean = false,
     val adminPinError: String? = null,
     val adminSelectedCompany: EcosystemCompany = EcosystemCompany.ALL,
+    val hasExplicitAdminCompanySelection: Boolean = false,
     val ecosystemProfiles: Map<EcosystemCompany, CompanyAdminProfile> = EcosystemCompany.entries.associateWith {
         CompanyAdminProfile(company = it)
     },
@@ -235,6 +259,26 @@ class EsenzaViewModel(
     init {
         viewModelScope.launch {
             repository.initializeDefaults()
+        }
+        viewModelScope.launch {
+            repository.adminSelectedCompanyName.collect { savedName ->
+                val resolved = runCatching { EcosystemCompany.valueOf(savedName) }
+                    .getOrDefault(EcosystemCompany.ALL)
+                localState.update { current ->
+                    if (current.hasExplicitAdminCompanySelection) current
+                    else current.copy(adminSelectedCompany = resolved)
+                }
+            }
+        }
+        viewModelScope.launch {
+            repository.adminSelectedTabName.collect { savedTab ->
+                val resolved = runCatching { AdminTab.valueOf(savedTab) }
+                    .getOrDefault(AdminTab.STORE)
+                localState.update { current ->
+                    if (current.hasExplicitAdminTabSelection) current
+                    else current.copy(adminTab = resolved)
+                }
+            }
         }
     }
 
@@ -827,11 +871,42 @@ class EsenzaViewModel(
     }
 
     fun selectAdminTab(tab: AdminTab) {
-        localState.update { it.copy(adminTab = tab) }
+        localState.update {
+            it.copy(
+                adminTab = tab,
+                hasExplicitAdminTabSelection = true,
+            )
+        }
+        viewModelScope.launch {
+            repository.setAdminSelectedTabName(tab.name)
+        }
     }
 
     fun selectAdminCompany(company: EcosystemCompany) {
-        localState.update { it.copy(adminSelectedCompany = company) }
+        localState.update {
+            it.copy(
+                adminSelectedCompany = company,
+                hasExplicitAdminCompanySelection = true,
+            )
+        }
+        viewModelScope.launch {
+            repository.setAdminSelectedCompanyName(company.name)
+        }
+    }
+
+    fun selectAdminCompanyCatalog(company: EcosystemCompany) {
+        localState.update {
+            it.copy(
+                adminSelectedCompany = company,
+                adminTab = AdminTab.CATALOG,
+                hasExplicitAdminCompanySelection = true,
+                hasExplicitAdminTabSelection = true,
+            )
+        }
+        viewModelScope.launch {
+            repository.setAdminSelectedCompanyName(company.name)
+            repository.setAdminSelectedTabName(AdminTab.CATALOG.name)
+        }
     }
 
     fun updateCompanyProfile(
@@ -893,12 +968,40 @@ class EsenzaViewModel(
         }
     }
 
-    fun deleteCustomProduct(productId: String) {
+    fun updateProductPresentationPhoto(productId: String, sizeIndex: Int, imageUri: String) {
         viewModelScope.launch {
-            repository.deleteProduct(productId)
-            showToast("Producto eliminado del catálogo")
+            repository.updateProductPresentationPhoto(productId, sizeIndex, imageUri)
+            showToast(if (imageUri.isNotBlank()) "✓ Imagen de presentación guardada" else "Imagen de presentación eliminada")
         }
     }
+
+    fun updateProduct(updated: Product) {
+        if (updated.name.isBlank() || updated.basePriceCop <= 0L) {
+            showToast("Completa nombre y precio válido")
+            return
+        }
+        viewModelScope.launch {
+            repository.upsertProduct(updated)
+            showToast("✓ Producto actualizado")
+        }
+    }
+
+    fun deleteProduct(productId: String) {
+        localState.update { state ->
+            val remaining = state.compareProductIds.filterNot { it == productId }
+            state.copy(
+                compareProductIds = remaining,
+                isCompareOpen = if (remaining.size < 2) false else state.isCompareOpen,
+                selectedProductId = if (state.selectedProductId == productId) null else state.selectedProductId,
+            )
+        }
+        viewModelScope.launch {
+            repository.deleteProduct(productId)
+            showToast("✓ Producto eliminado del catálogo")
+        }
+    }
+
+    fun deleteCustomProduct(productId: String) = deleteProduct(productId)
 
     fun addCustomProduct(
         name: String,
@@ -908,6 +1011,9 @@ class EsenzaViewModel(
         priceCop: Long,
         badgeTag: String,
         imageUri: String = "",
+        exactMeasures: String = "",
+        inspiredBy: String = "",
+        sizes: List<ProductSizeOption> = emptyList(),
     ) {
         if (name.isBlank() || priceCop <= 0L) {
             showToast("Completa nombre y precio válido")
@@ -922,6 +1028,9 @@ class EsenzaViewModel(
                 priceCop = priceCop,
                 badgeTag = badgeTag.ifBlank { "Nuevo" },
                 imageUri = imageUri,
+                exactMeasures = exactMeasures.trim(),
+                inspiredBy = inspiredBy.trim(),
+                sizes = sizes,
             )
             showToast("✓ Producto agregado al catálogo")
         }

@@ -411,7 +411,13 @@ private fun CompareProductHeaderColumn(
                     .fillMaxWidth()
                     .aspectRatio(1.22f),
             ) {
-                ProductArtwork(product = product, modifier = Modifier.matchParentSize())
+                ProductArtwork(
+                    product = product,
+                    overrideImageUri = product.imageUri.ifBlank {
+                        product.sizes.firstOrNull { it.imageUri.isNotBlank() }?.imageUri.orEmpty()
+                    },
+                    modifier = Modifier.matchParentSize(),
+                )
                 IconButton(
                     onClick = onRemove,
                     modifier = Modifier
@@ -526,6 +532,13 @@ private fun TechnicalSpecsColumn(
             value = product.categoryLabel,
             valueColor = SoftWhite,
         )
+        if (product.exactMeasures.isNotBlank()) {
+            SpecLine(
+                label = "Medidas exactas",
+                value = product.exactMeasures,
+                valueColor = accent,
+            )
+        }
         SpecLine(
             label = "Calificación",
             value = "★ ${product.rating} (${product.reviewCount})",

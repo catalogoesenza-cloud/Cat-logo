@@ -28,6 +28,7 @@ data class ProductEntity(
     val categoryLabel: String,
     val genderName: String,
     val inspiredBy: String,
+    val exactMeasures: String = "",
     val description: String,
     val highlights: List<String>,
     val olfactoryTop: String,
@@ -121,6 +122,9 @@ class EsenzaConverters {
             obj.put("value", opt.value)
             obj.put("label", opt.label)
             obj.put("priceCop", opt.priceCop)
+            if (opt.imageUri.isNotBlank()) {
+                obj.put("imageUri", opt.imageUri)
+            }
             array.put(obj)
         }
         return array.toString()
@@ -137,6 +141,7 @@ class EsenzaConverters {
                     value = obj.optInt("value", 0),
                     label = obj.optString("label", ""),
                     priceCop = obj.optLong("priceCop", 0L),
+                    imageUri = obj.optString("imageUri", ""),
                 )
             }
         } catch (_: Exception) {
@@ -188,6 +193,9 @@ interface CartDao {
 
     @Query("DELETE FROM cart_items WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM cart_items WHERE productId = :productId")
+    suspend fun deleteByProductId(productId: String)
 
     @Query("DELETE FROM cart_items")
     suspend fun clearAll()
@@ -273,7 +281,7 @@ interface WishlistDao {
         OrderEntity::class,
         WishlistEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 @TypeConverters(EsenzaConverters::class)
@@ -320,6 +328,14 @@ abstract class EsenzaDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `products` ADD COLUMN `exactMeasures` TEXT NOT NULL DEFAULT ''"
+                )
+            }
+        }
+
         fun getInstance(context: Context): EsenzaDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -327,7 +343,7 @@ abstract class EsenzaDatabase : RoomDatabase() {
                     EsenzaDatabase::class.java,
                     "esenza_luxury.db",
                 )
-                    .addMigrations(MIGRATION_3_4)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }

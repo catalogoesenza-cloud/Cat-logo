@@ -14,6 +14,8 @@
     USER: 'esenza_web_user_v1',
     ACCOUNT: 'esenza_web_account_v1',
     ECOSYSTEM_PROFILES: 'esenza_web_ecosystem_profiles_v1',
+    ADMIN_ECOSYSTEM: 'esenza_web_admin_ecosystem_v1',
+    ADMIN_TAB: 'esenza_web_admin_tab_v1',
   };
 
   const ECOSYSTEM_COMPANIES = [
@@ -167,8 +169,9 @@
       categoryLabel: 'HOMBRE · EXTRAIT DE PARFUM',
       gender: 'HOMBRE',
       inspiredBy: 'Inspirado en Sauvage',
-      description: 'Estela magnética de bergamota calabresa, pimienta de Sichuan y ambroxan amaderado de alta fijación.',
-      highlights: ['Fijación +10h', 'Alta proyección', 'Maceración artesanal'],
+      exactMeasures: 'Concentración 28% Extrait · 10 ml (0.34 fl oz · 140 sprays), 30 ml (1.0 fl oz · 420 sprays), 50 ml (1.7 fl oz · 700 sprays), 100 ml (3.4 fl oz · 1.400 sprays)',
+      description: 'Extrait de Parfum al 28% de concentración oleosa. Estela magnética de bergamota calabresa, pimienta de Sichuan y ambroxan amaderado. Presentaciones exactas de 10 ml (~140 atomizaciones), 30 ml (~420), 50 ml (~700) y 100 ml (~1.400).',
+      highlights: ['Fijación +10h', '28% Extrait', '10–100 ml exactos'],
       olfactoryTop: 'Bergamota de Calabria, Pimienta Rosa',
       olfactoryHeart: 'Lavanda Silvestre, Geranio, Vetiver',
       olfactoryBase: 'Ambroxan, Cedro Negro, Ládano',
@@ -179,10 +182,10 @@
       badgeTag: 'Destacado',
       isDiscounted: false,
       sizes: [
-        { value: 10, label: '10 ml', priceCop: 35000 },
-        { value: 30, label: '30 ml', priceCop: 75000 },
-        { value: 50, label: '50 ml', priceCop: 110000 },
-        { value: 100, label: '100 ml', priceCop: 180000 },
+        { value: 10, label: '10 ml', priceCop: 35000, imageUri: '' },
+        { value: 30, label: '30 ml', priceCop: 75000, imageUri: '' },
+        { value: 50, label: '50 ml', priceCop: 110000, imageUri: '' },
+        { value: 100, label: '100 ml', priceCop: 180000, imageUri: '' },
       ],
       basePriceCop: 35000,
       accentTintHex: '#C9A961',
@@ -196,8 +199,9 @@
       categoryLabel: 'UNISEX · OUD DE AUTOR',
       gender: 'UNISEX',
       inspiredBy: 'Inspirado en Oud Wood',
-      description: 'Madera de agar ahumada envuelta en cardamomo especiado, sándalo cremoso y vainilla oscura.',
-      highlights: ['Edición Oro', 'Oud Ahumado', 'Larga duración'],
+      exactMeasures: 'Concentración 30% Oud Extrait · 10 ml (0.34 fl oz), 30 ml (1.0 fl oz), 50 ml (1.7 fl oz), 100 ml (3.4 fl oz) · Atomizador 0.07 ml/spray',
+      description: 'Concentración pura del 30% en madera de agar ahumada, cardamomo especiado, sándalo cremoso y vainilla oscura. Formatos sellados de 10 ml (9.2 cm bolso), 30 ml, 50 ml y 100 ml.',
+      highlights: ['30% Concentración', 'Oud Ahumado', '12+ horas en piel'],
       olfactoryTop: 'Cardamomo Negro, Palo de Rosa',
       olfactoryHeart: 'Madera de Oud, Sándalo Australiano',
       olfactoryBase: 'Haba Tonka, Ámbar Seco, Vetiver',
@@ -208,10 +212,10 @@
       badgeTag: '-20%',
       isDiscounted: true,
       sizes: [
-        { value: 10, label: '10 ml', priceCop: 40000 },
-        { value: 30, label: '30 ml', priceCop: 85000 },
-        { value: 50, label: '50 ml', priceCop: 130000 },
-        { value: 100, label: '100 ml', priceCop: 210000 },
+        { value: 10, label: '10 ml', priceCop: 40000, imageUri: '' },
+        { value: 30, label: '30 ml', priceCop: 85000, imageUri: '' },
+        { value: 50, label: '50 ml', priceCop: 130000, imageUri: '' },
+        { value: 100, label: '100 ml', priceCop: 210000, imageUri: '' },
       ],
       basePriceCop: 40000,
       accentTintHex: '#D99B52',
@@ -225,8 +229,9 @@
       categoryLabel: 'MUJER · FLORAL CHYPRE',
       gender: 'MUJER',
       inspiredBy: 'Inspirado en Miss Dior',
-      description: 'Bouquet aterciopelado de rosa de Grasse, peonía luminosa y almizcle blanco sedoso.',
-      highlights: ['Elegancia diaria', 'Floral aterciopelado', 'Fijación 9h'],
+      exactMeasures: 'Concentración 24% EDP Intense · 10 ml (0.34 fl oz), 30 ml (1.0 fl oz), 50 ml (1.7 fl oz), 100 ml (3.4 fl oz)',
+      description: 'Bouquet aterciopelado al 24% de concentración con rosa de Grasse, peonía luminosa y almizcle blanco sedoso en frascos UV de 10 ml (140 sprays), 30 ml (420), 50 ml (700) y 100 ml (1.400).',
+      highlights: ['24% EDP Intense', 'Vidrio UV sellado', 'Fijación 9h+'],
       olfactoryTop: 'Mandarina Sanguina, Pera Fresca',
       olfactoryHeart: 'Rosa Centifolia, Peonía, Lirio',
       olfactoryBase: 'Almizcle Blanco, Pachulí Suave',
@@ -237,10 +242,10 @@
       badgeTag: 'Destacado',
       isDiscounted: false,
       sizes: [
-        { value: 10, label: '10 ml', priceCop: 35000 },
-        { value: 30, label: '30 ml', priceCop: 75000 },
-        { value: 50, label: '50 ml', priceCop: 110000 },
-        { value: 100, label: '100 ml', priceCop: 180000 },
+        { value: 10, label: '10 ml', priceCop: 35000, imageUri: '' },
+        { value: 30, label: '30 ml', priceCop: 75000, imageUri: '' },
+        { value: 50, label: '50 ml', priceCop: 110000, imageUri: '' },
+        { value: 100, label: '100 ml', priceCop: 180000, imageUri: '' },
       ],
       basePriceCop: 35000,
       accentTintHex: '#D4958A',
@@ -254,8 +259,9 @@
       categoryLabel: 'MUJER · ORIENTAL GOURMAND',
       gender: 'MUJER',
       inspiredBy: 'Inspirado en Black Opium',
-      description: 'Café espresso recién molido fundido con vainilla de Madagascar, flor de azahar y cedro.',
-      highlights: ['Noche & Gala', 'Vainilla Bourbon', 'Adicción intensa'],
+      exactMeasures: 'Concentración 27% Extrait Gourmand · 10 ml (0.34 fl oz), 30 ml (1.0 fl oz), 50 ml (1.7 fl oz), 100 ml (3.4 fl oz)',
+      description: 'Fórmula de alta densidad (27% esencia pura): café espresso recién molido fundido con vainilla de Madagascar, flor de azahar y cedro en formatos exactos de 10 a 100 ml.',
+      highlights: ['27% Extrait', 'Vainilla Bourbon', 'Proyección 1.5 m'],
       olfactoryTop: 'Pimienta Rosa, Flor de Naranjo',
       olfactoryHeart: 'Café Negro, Jazmín Sambac',
       olfactoryBase: 'Vainilla Negra, Pachulí, Cedro',
@@ -266,10 +272,10 @@
       badgeTag: '-20%',
       isDiscounted: true,
       sizes: [
-        { value: 10, label: '10 ml', priceCop: 40000 },
-        { value: 30, label: '30 ml', priceCop: 80000 },
-        { value: 50, label: '50 ml', priceCop: 120000 },
-        { value: 100, label: '100 ml', priceCop: 200000 },
+        { value: 10, label: '10 ml', priceCop: 40000, imageUri: '' },
+        { value: 30, label: '30 ml', priceCop: 80000, imageUri: '' },
+        { value: 50, label: '50 ml', priceCop: 120000, imageUri: '' },
+        { value: 100, label: '100 ml', priceCop: 200000, imageUri: '' },
       ],
       basePriceCop: 40000,
       accentTintHex: '#C77D63',
@@ -283,8 +289,9 @@
       categoryLabel: 'HOMBRE · AMADERADO AROMÁTICO',
       gender: 'HOMBRE',
       inspiredBy: 'Inspirado en Bleu de Chanel',
-      description: 'Frescura cítrica cristalina sobre incienso noble, jengibre y sándalo de Nueva Caledonia.',
-      highlights: ['Versátil 24/7', 'Firma ejecutiva', 'Estela limpia'],
+      exactMeasures: 'Concentración 25% Parfum · 10 ml (0.34 fl oz), 30 ml (1.0 fl oz), 50 ml (1.7 fl oz), 100 ml (3.4 fl oz)',
+      description: 'Parfum equilibrado al 25% con frescura cítrica cristalina sobre incienso noble, jengibre y sándalo de Nueva Caledonia. Presentaciones de 10 ml (viaje), 30 ml, 50 ml y 100 ml.',
+      highlights: ['25% Parfum', 'Maceración 30 días', 'Estela limpia 10h'],
       olfactoryTop: 'Pomelo, Limón Siciliano, Menta',
       olfactoryHeart: 'Jengibre, Nuez Moscada, Jazmín',
       olfactoryBase: 'Incienso, Sándalo, Cedro',
@@ -295,10 +302,10 @@
       badgeTag: 'Nuevo',
       isDiscounted: false,
       sizes: [
-        { value: 10, label: '10 ml', priceCop: 38000 },
-        { value: 30, label: '30 ml', priceCop: 82000 },
-        { value: 50, label: '50 ml', priceCop: 125000 },
-        { value: 100, label: '100 ml', priceCop: 195000 },
+        { value: 10, label: '10 ml', priceCop: 38000, imageUri: '' },
+        { value: 30, label: '30 ml', priceCop: 82000, imageUri: '' },
+        { value: 50, label: '50 ml', priceCop: 125000, imageUri: '' },
+        { value: 100, label: '100 ml', priceCop: 195000, imageUri: '' },
       ],
       basePriceCop: 38000,
       accentTintHex: '#8FA7C4',
@@ -312,8 +319,9 @@
       categoryLabel: 'UNISEX · CUERO & SÁNDALO',
       gender: 'UNISEX',
       inspiredBy: 'Inspirado en Santal 33',
-      description: 'Acorde icónico de sándalo cremoso, cuero suave, iris empolvado y papiro especiado.',
-      highlights: ['Nicho Unisex', 'Pureza botánica', 'Alta concentración'],
+      exactMeasures: 'Concentración 28% Niche Extrait · 10 ml (0.34 fl oz), 30 ml (1.0 fl oz), 50 ml (1.7 fl oz), 100 ml (3.4 fl oz)',
+      description: 'Acorde icónico al 28% de sándalo cremoso, cuero suave, iris empolvado y papiro especiado. Calibrado en formatos de 10 ml (140 aplicaciones), 30 ml, 50 ml y 100 ml.',
+      highlights: ['28% Niche Extrait', 'Pureza botánica', '4 tamaños reales'],
       olfactoryTop: 'Cardamomo, Violeta, Iris',
       olfactoryHeart: 'Sándalo, Cedro de Virginia',
       olfactoryBase: 'Cuero Blanco, Papiro, Ámbar',
@@ -324,10 +332,10 @@
       badgeTag: 'Exclusivo',
       isDiscounted: false,
       sizes: [
-        { value: 10, label: '10 ml', priceCop: 42000 },
-        { value: 30, label: '30 ml', priceCop: 88000 },
-        { value: 50, label: '50 ml', priceCop: 135000 },
-        { value: 100, label: '100 ml', priceCop: 215000 },
+        { value: 10, label: '10 ml', priceCop: 42000, imageUri: '' },
+        { value: 30, label: '30 ml', priceCop: 88000, imageUri: '' },
+        { value: 50, label: '50 ml', priceCop: 135000, imageUri: '' },
+        { value: 100, label: '100 ml', priceCop: 215000, imageUri: '' },
       ],
       basePriceCop: 42000,
       accentTintHex: '#A5B58C',
@@ -341,8 +349,9 @@
       categoryLabel: '2, 4 Y 10 LB · GANADOR DE PESO',
       gender: 'UNISEX',
       inspiredBy: 'Smart Nutrition · Vainilla',
-      description: 'Proteína hipercalórica ganadora de peso Smart Nutrition (150 g por servicio). Disponible en presentaciones de 2 lb, 4 lb y 10 lb para volumen muscular real.',
-      highlights: ['150 g por servicio', 'Smart Nutrition', '2 lb · 4 lb · 10 lb'],
+      exactMeasures: 'Servicio 150 g (3 scoops · 600 kcal · 40 g proteína) · Formatos: 2 lb (908 g · 6 serv), 4 lb (1.816 g · 12 serv), 10 lb (4.540 g · 30 serv)',
+      description: 'Proteína hipercalórica Smart Nutrition de 150 g por servicio (3 scoops = 600 kcal y 40 g de proteína). Pesos netos exactos: 2 lb (908 g / 6 serv), 4 lb (1.816 g / 12 serv) y 10 lb (4.540 g / 30 serv).',
+      highlights: ['150 g (3 scoops)', '908 g / 1.816 g / 4.540 g', '40 g proteína/serv'],
       olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
       intensityLevel: 5,
       longevityText: '',
@@ -351,9 +360,9 @@
       badgeTag: 'Top Ventas',
       isDiscounted: false,
       sizes: [
-        { value: 2, label: '2 lb', priceCop: 89000 },
-        { value: 4, label: '4 lb', priceCop: 159000 },
-        { value: 10, label: '10 lb', priceCop: 329000 },
+        { value: 2, label: '2 lb (908 g)', priceCop: 89000 },
+        { value: 4, label: '4 lb (1.81 kg)', priceCop: 159000 },
+        { value: 10, label: '10 lb (4.54 kg)', priceCop: 329000 },
       ],
       basePriceCop: 89000,
       accentTintHex: '#D94A38',
@@ -367,8 +376,9 @@
       categoryLabel: '50 Y 100 SERVICIOS · MICRONIZADA',
       gender: 'UNISEX',
       inspiredBy: 'Creatine Monohydrate 3000',
-      description: 'Creatina Monohidratada micronizada de 3000 mg por porción (Healthy Sports). Máxima fuerza explosiva, rendimiento y recuperación muscular.',
-      highlights: ['3000 mg por porción', '50 y 100 servicios', 'Micronizada pura'],
+      exactMeasures: 'Dosis 3.000 mg (3 g · 1 scoop raso) · 50 servicios (150 g netos) y 100 servicios (300 g netos) · Pureza 99.9% malla 200',
+      description: 'Creatina Monohidratada micronizada malla 200 de 3.000 mg (3 g exactos por scoop). Disponible en tarro de 50 servicios (150 g peso neto) y 100 servicios (300 g peso neto) con cuchara dosificadora interna.',
+      highlights: ['3.000 mg (3 g) scoop', '150 g (50) / 300 g (100)', 'Micronizada 99.9%'],
       olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
       intensityLevel: 5,
       longevityText: '',
@@ -377,8 +387,8 @@
       badgeTag: 'Más Vendida',
       isDiscounted: false,
       sizes: [
-        { value: 50, label: '50 servicios', priceCop: 85000 },
-        { value: 100, label: '100 servicios', priceCop: 145000 },
+        { value: 50, label: '50 serv (150 g)', priceCop: 85000 },
+        { value: 100, label: '100 serv (300 g)', priceCop: 145000 },
       ],
       basePriceCop: 85000,
       accentTintHex: '#E68A2E',
@@ -389,11 +399,12 @@
       id: 'sup_ignite',
       name: 'Pre-Entreno Ignite',
       universe: 'SUPPLEMENT',
-      categoryLabel: '30 SERVICIOS · FOCO EXTREMO',
+      categoryLabel: '360 G NETOS · 30 SERVICIOS',
       gender: 'UNISEX',
-      inspiredBy: '',
-      description: 'Matriz de L-Citrulina, Beta-Alanina y cafeína anhidra para congestión muscular y enfoque láser.',
-      highlights: ['6g Citrulina', 'Energía sostenida', 'Sin crash'],
+      inspiredBy: 'DRAKO Nitro Formula',
+      exactMeasures: 'Peso neto 360 g · 30 servicios de 12 g (1 scoop) · 6.000 mg L-Citrulina, 3.200 mg Beta-Alanina, 200 mg Cafeína',
+      description: 'Envase de 360 g netos con 30 servicios exactos de 12 g (1 scoop raso). Cada dosis aporta 6.000 mg de L-Citrulina Malato, 3.200 mg de Beta-Alanina y 200 mg de cafeína anhidra para congestión muscular sin bajón.',
+      highlights: ['360 g · 30 serv', '6.000 mg Citrulina', '12 g por scoop'],
       olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
       intensityLevel: 5,
       longevityText: '',
@@ -411,11 +422,12 @@
       id: 'sup_shaker',
       name: 'Shaker Premium',
       universe: 'SUPPLEMENT',
-      categoryLabel: '700 ML · ACERO & ORO',
+      categoryLabel: '700 ML · 22.5 × 9.5 CM',
       gender: 'UNISEX',
-      inspiredBy: '',
-      description: 'Mezclador hermético libre de BPA con rejilla silenciosa y compartimento inferior para dosis.',
-      highlights: ['Antifugas 100%', 'Acabado mate', '700 ml'],
+      inspiredBy: 'DRAKO Gear',
+      exactMeasures: 'Capacidad 700 ml (24 oz) + compartimento polvo 120 ml · Altura 22.5 cm × Diámetro 9.5 cm · Peso 210 g',
+      description: 'Vaso mezclador hermético libre de BPA de 700 ml (24 oz) con medidas de 22.5 cm de alto × 9.5 cm de diámetro, rejilla de 65 mm y compartimento inferior enroscable de 120 ml (~60 g de polvo).',
+      highlights: ['700 ml (24 oz)', '22.5 × 9.5 cm', 'Extra 120 ml base'],
       olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
       intensityLevel: 4,
       longevityText: '',
@@ -433,11 +445,12 @@
       id: 'sup_bcaa_elite',
       name: 'BCAA Recovery Elite',
       universe: 'SUPPLEMENT',
-      categoryLabel: '30 SERVICIOS · 2:1:1 + ELECTRO',
+      categoryLabel: '390 G NETOS · 30 SERVICIOS',
       gender: 'UNISEX',
-      inspiredBy: '',
-      description: 'Aminoácidos esenciales ramificados con electrolitos marinos para entrenar sin fatiga ni calambres.',
-      highlights: ['Ratio 2:1:1', 'Hidratación celular', 'Cero calorías'],
+      inspiredBy: 'DRAKO Amino 2:1:1',
+      exactMeasures: 'Peso neto 390 g · 30 servicios de 13 g · 7.000 mg BCAA (3.5 g Leucina, 1.75 g Isoleucina, 1.75 g Valina) + 1.000 mg Electrolitos',
+      description: 'Tarro de 390 g netos con 30 porciones de 13 g. Entrega 7.000 mg de aminoácidos ramificados ratio exacto 2:1:1 (3.500 mg L-Leucina) más 1.000 mg de electrolitos (Sodio 300 mg, Potasio 400 mg, Magnesio 300 mg).',
+      highlights: ['390 g · 30 serv', '7.000 mg BCAA 2:1:1', '1.000 mg Electro'],
       olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
       intensityLevel: 4,
       longevityText: '',
@@ -455,11 +468,12 @@
       id: 'sup_omega3',
       name: 'Omega-3 Ultra Pure',
       universe: 'SUPPLEMENT',
-      categoryLabel: '90 CÁPSULAS · EPA/DHA',
+      categoryLabel: '90 CÁPSULAS · 1.200 MG C/U',
       gender: 'UNISEX',
-      inspiredBy: '',
-      description: 'Aceite marino destilado molecularmente para salud cardiovascular, articular y cognitiva.',
-      highlights: ['1000mg EPA/DHA', 'Sin retrogusto', '90 días'],
+      inspiredBy: 'DRAKO Essentials',
+      exactMeasures: 'Frasco 90 cápsulas blandas (108 g netos) · 1.200 mg aceite/cápsula · 600 mg EPA + 400 mg DHA por servicio (2 cáps.)',
+      description: 'Frasco sellado con 90 cápsulas blandas de 1.200 mg c/u (108 g netos · 45–90 días). Destilado molecularmente con aporte certificado de 1.000 mg EPA/DHA totales cada 2 cápsulas (600 mg EPA + 400 mg DHA).',
+      highlights: ['90 cáps × 1.200 mg', '600 EPA / 400 DHA', 'Sin retrogusto'],
       olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
       intensityLevel: 4,
       longevityText: '',
@@ -477,11 +491,12 @@
       id: 'trn_esencia_4s',
       name: 'Plan Esencia 4 Semanas',
       universe: 'TRAINING',
-      categoryLabel: 'COACHING · ONLINE 1:1',
+      categoryLabel: '28 DÍAS · 4–5 SESIONES/SEM',
       gender: 'UNISEX',
-      inspiredBy: '',
-      description: 'Rutina periodizada a tu biotipo, guía nutricional flexible por macros y check-in semanal por WhatsApp.',
-      highlights: ['Plan a medida', 'Guía de macros', 'Check-in semanal'],
+      inspiredBy: 'WIDAX Coaching 1:1',
+      exactMeasures: 'Duración 4 semanas (28 días) · 4 a 5 sesiones/sem (45–60 min) · 4 check-ins semanales + cálculo exacto kcal/macros',
+      description: 'Protocolo de 28 días exactos con 4–5 entrenamientos semanales (45–60 min por sesión), distribución exacta de calorías y macronutrientes (g/kg de peso corporal) y 4 evaluaciones semanales 1:1 por WhatsApp.',
+      highlights: ['28 días · 4 check-ins', '45–60 min/sesión', 'Macros g/kg'],
       olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
       intensityLevel: 4,
       longevityText: '',
@@ -499,11 +514,12 @@
       id: 'trn_transformacion_12s',
       name: 'Transformación 12 Semanas',
       universe: 'TRAINING',
-      categoryLabel: 'COACHING · CAMBIO TOTAL',
+      categoryLabel: '84 DÍAS · 6 AJUSTES QUINCENALES',
       gender: 'UNISEX',
-      inspiredBy: '',
-      description: 'Programa integral de recomposición corporal con ajustes quincenales, videos de técnica y soporte diario.',
-      highlights: ['3 meses completos', 'Soporte WhatsApp', 'Corrección técnica'],
+      inspiredBy: 'WIDAX Recomposición Pro',
+      exactMeasures: 'Duración 12 semanas (84 días) · 3 bloques de 4 semanas · 6 ajustes quincenales de cargas/macros + revisión técnica 48h',
+      description: 'Programa integral de 84 días dividido en 3 mesociclos de 4 semanas. Incluye 6 reajustes quincenales de volumen, intensidad (RIR/RPE) y macros, más análisis de videos técnicos con respuesta menor a 48 horas.',
+      highlights: ['84 días (3 bloques)', '6 ajustes quincenales', 'Control RIR/RPE'],
       olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
       intensityLevel: 5,
       longevityText: '',
@@ -521,11 +537,12 @@
       id: 'trn_elite_stack',
       name: 'Coaching Élite + Stack',
       universe: 'TRAINING',
-      categoryLabel: 'VIP · ENTRENO + SUPLEMENTOS',
+      categoryLabel: '30 DÍAS VIP + CREATINA 300 G',
       gender: 'UNISEX',
-      inspiredBy: '',
-      description: 'Asesoría mensual VIP más Creatina Monohidratada y asesoría de suplementación según tus metas.',
-      highlights: ['Incluye Creatina', 'Acceso prioritario', 'Protocolo completo'],
+      inspiredBy: 'WIDAX × DRAKO Bundle',
+      exactMeasures: '30 días coaching prioritario + Creatina 300 g (100 servicios de 3.000 mg) · Respuesta < 12h + protocolo timing',
+      description: 'Membresía mensual VIP de 30 días junto a 1 tarro físico de Creatina Monohidratada de 300 g (100 servicios exactos de 3.000 mg), guía de timing peri-entreno y soporte prioritario diario.',
+      highlights: ['Incluye 300 g Creatina', '30 días soporte VIP', 'Timing exacto'],
       olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
       intensityLevel: 5,
       longevityText: '',
@@ -560,29 +577,39 @@
   function saveJson(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
+      return true;
     } catch {
-      // Ignore quota errors cleanly
+      return false;
     }
   }
 
-  function syncCoreSupplements(savedProducts) {
-    const coreDefaults = {
-      sup_whey_gold: INITIAL_PRODUCTS.find((p) => p.id === 'sup_whey_gold'),
-      sup_creatina: INITIAL_PRODUCTS.find((p) => p.id === 'sup_creatina'),
-    };
+  function syncCoreCatalogFields(savedProducts) {
+    const defaultsMap = new Map(INITIAL_PRODUCTS.map((p) => [p.id, p]));
     return savedProducts.map((item) => {
-      const target = coreDefaults[item.id];
-      if (target && (!item.sizes || !item.sizes.length || !item.imageUri)) {
+      const target = defaultsMap.get(item.id);
+      if (!target) return item;
+      const needsSupplementRepair =
+        (item.id === 'sup_whey_gold' || item.id === 'sup_creatina') &&
+        (!item.sizes || !item.sizes.length || !item.imageUri);
+      if (needsSupplementRepair) {
         return { ...target, isAvailable: item.isAvailable !== false };
       }
-      return item;
+      const next = { ...item };
+      if (!next.exactMeasures && target.exactMeasures) {
+        next.exactMeasures = target.exactMeasures;
+        next.description = target.description;
+      }
+      if (Array.isArray(next.sizes) && next.sizes.length > 0) {
+        next.sizes = next.sizes.map((s) => ({ ...s, imageUri: s.imageUri || '' }));
+      }
+      return next;
     });
   }
 
   const state = {
     route: 'home',
     config: { ...DEFAULT_CONFIG, ...loadJson(STORAGE_KEYS.CONFIG, {}) },
-    products: syncCoreSupplements(loadJson(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS)),
+    products: syncCoreCatalogFields(loadJson(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS)),
     wishlist: loadJson(STORAGE_KEYS.WISHLIST, []), // [{ productId, productName, basePriceCop, createdAtMillis }]
     cart: loadJson(STORAGE_KEYS.CART, []), // [{ uid, productId, productName, variantLabel, unitPriceCop, quantity, universe }]
     orders: loadJson(STORAGE_KEYS.ORDERS, []),
@@ -628,8 +655,15 @@
       error: '',
     },
     isAdminUnlocked: false,
-    adminTab: 'STORE',
-    adminEcosystem: 'ALL',
+    adminTab: (() => {
+      const saved = localStorage.getItem(STORAGE_KEYS.ADMIN_TAB);
+      return ['STORE', 'CATALOG', 'FINANCE'].includes(saved) ? saved : 'CATALOG';
+    })(),
+    adminEcosystem: (() => {
+      const saved = localStorage.getItem(STORAGE_KEYS.ADMIN_ECOSYSTEM);
+      return ECOSYSTEM_COMPANIES.some((c) => c.id === saved) ? saved : 'ALL';
+    })(),
+    adminSidebarOpen: false,
     adminTransitionDir: null,
     ecosystemProfiles: (() => {
       const saved = loadJson(STORAGE_KEYS.ECOSYSTEM_PROFILES, {});
@@ -641,6 +675,9 @@
     })(),
     adminSearchQuery: '',
     newProductDraftImage: '',
+    editingProductId: null,
+    editProductDraftImage: '',
+    editProductSizesDraft: [],
     compareIds: [],
     isCompareOpen: false,
   };
@@ -669,19 +706,100 @@
     return `${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}`;
   }
 
+  function persistAdminNavState() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.ADMIN_ECOSYSTEM, state.adminEcosystem);
+      localStorage.setItem(STORAGE_KEYS.ADMIN_TAB, state.adminTab);
+    } catch {
+      // Ignore storage quota issues
+    }
+  }
+
+  function switchAdminCompany(nextEco, targetTab = null) {
+    const prevIdx = ECOSYSTEM_COMPANIES.findIndex((c) => c.id === state.adminEcosystem);
+    const nextIdx = ECOSYSTEM_COMPANIES.findIndex((c) => c.id === nextEco);
+    state.adminTransitionDir = nextIdx >= prevIdx ? 'next' : 'prev';
+    state.adminEcosystem = nextEco;
+    if (targetTab && ['STORE', 'CATALOG', 'FINANCE'].includes(targetTab)) {
+      state.adminTab = targetTab;
+    }
+    state.adminSidebarOpen = false;
+    persistAdminNavState();
+    render();
+  }
+
   function applyTheme() {
+    const activeMeta = getEcosystemMeta(state.adminEcosystem);
+    const activeProfile = getEcosystemProfile(state.adminEcosystem);
+    const effectiveAccent =
+      state.adminEcosystem !== 'ALL'
+        ? activeProfile.accentHex || activeMeta.accentHex
+        : state.config.accentHex || '#C9A961';
+    const rgb = hexToRgbTuple(effectiveAccent);
+
     const root = document.documentElement;
-    root.style.setProperty('--accent', state.config.accentHex || '#C9A961');
-    root.style.setProperty('--accent-rgb', hexToRgbTuple(state.config.accentHex));
-    root.style.setProperty('--border-subtle', `rgba(${hexToRgbTuple(state.config.accentHex)}, 0.25)`);
+    root.style.setProperty('--accent', effectiveAccent);
+    root.style.setProperty('--accent-rgb', rgb);
+    root.style.setProperty('--border-subtle', `rgba(${rgb}, 0.25)`);
+
     const logoText = document.getElementById('brandTitleText') || document.getElementById('brandLogo');
+    const brandDisplayName =
+      state.adminEcosystem === 'DRAKO'
+        ? 'DRAKO'
+        : state.adminEcosystem === 'ESENZA'
+          ? 'ESENZA'
+          : state.adminEcosystem === 'WIDAX_PERFORMANCE'
+            ? 'WIDAX'
+            : state.config.brandName || 'ESENZA';
+
     if (logoText) {
-      const name = state.config.brandName || 'ESENZA';
-      if (name.length >= 2) {
-        const idx = name.length - 2;
-        logoText.innerHTML = `${escapeHtml(name.slice(0, idx))}<span class="accent-letter">${escapeHtml(name[idx])}</span>${escapeHtml(name.slice(idx + 1))}`;
+      if (brandDisplayName.length >= 2) {
+        const idx = brandDisplayName.length - 2;
+        logoText.innerHTML = `${escapeHtml(brandDisplayName.slice(0, idx))}<span class="accent-letter">${escapeHtml(brandDisplayName[idx])}</span>${escapeHtml(brandDisplayName.slice(idx + 1))}`;
       } else {
-        logoText.textContent = name;
+        logoText.textContent = brandDisplayName;
+      }
+    }
+
+    const isDrakoContext =
+      (state.route === 'admin' && state.adminEcosystem === 'DRAKO') ||
+      (state.route === 'catalog' && state.selectedUniverse === 'SUPPLEMENT');
+
+    const emblemImg = document.getElementById('brandEmblemImg');
+    if (emblemImg) {
+      emblemImg.src = isDrakoContext ? DRAKO_LOGO_SRC : WIDAX_LOGO_SRC;
+      emblemImg.alt = activeProfile.publicName || brandDisplayName;
+    }
+
+    const topBackdrop = document.getElementById('topPageBackdrop');
+    const topBackdropImg = document.getElementById('topPageBackdropImg');
+    if (topBackdrop && topBackdropImg) {
+      topBackdropImg.src = isDrakoContext ? DRAKO_LOGO_SRC : WIDAX_LOGO_SRC;
+      topBackdrop.classList.toggle('is-drako', isDrakoContext);
+    }
+
+    const subText = document.getElementById('brandSubtitleText');
+    if (subText) {
+      subText.textContent =
+        state.adminEcosystem !== 'ALL'
+          ? activeProfile.division.toUpperCase()
+          : state.route === 'admin'
+            ? 'PANEL MULTI-EMPRESA'
+            : 'ALTA PERFUMERÍA & RENDIMIENTO';
+    }
+
+    const headerPill = document.getElementById('headerCompanyPill');
+    const headerDot = document.getElementById('headerCompanyDot');
+    const headerLabel = document.getElementById('headerCompanyLabel');
+    if (headerPill && headerDot && headerLabel) {
+      const showPill = state.adminEcosystem !== 'ALL' || state.route === 'admin';
+      headerPill.hidden = !showPill;
+      if (showPill) {
+        headerDot.style.background = effectiveAccent;
+        headerLabel.textContent =
+          state.adminEcosystem !== 'ALL'
+            ? `${activeMeta.shortLabel} · ${activeProfile.division}`
+            : 'WIDAX GROUP · Global';
       }
     }
   }
@@ -975,7 +1093,7 @@
         return false;
       }
       if (q) {
-        const hay = `${p.name} ${p.inspiredBy} ${p.categoryLabel} ${p.description} ${getProductCompany(p)}`.toLowerCase();
+        const hay = `${p.name} ${p.inspiredBy} ${p.exactMeasures || ''} ${p.categoryLabel} ${p.description} ${getProductCompany(p)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1020,17 +1138,18 @@
     `;
   }
 
-  function renderProductArtworkHtml(product, large = false) {
+  function renderProductArtworkHtml(product, large = false, overrideImageUri = '') {
     const initials = product.name
       .split(' ')
       .filter(Boolean)
       .slice(0, 2)
       .map((w) => w[0].toUpperCase())
       .join('');
-    if (product.imageUri) {
+    const resolvedImg = overrideImageUri || product.imageUri;
+    if (resolvedImg) {
       return `
         <div class="card-artwork">
-          <img src="${escapeHtml(product.imageUri)}" alt="${escapeHtml(product.name)}" loading="lazy" />
+          <img src="${escapeHtml(resolvedImg)}" alt="${escapeHtml(product.name)}" loading="lazy" />
           <div class="card-vignette"></div>
           <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="card-drako-seal" />
         </div>
@@ -1064,7 +1183,7 @@
     return `
       <article class="product-card reveal-pending ${compared ? 'is-compared' : ''}" data-product-id="${escapeHtml(product.id)}" data-stagger="${index % 4}">
         <div class="card-media" data-action="open-detail" data-id="${escapeHtml(product.id)}">
-          ${renderProductArtworkHtml(product)}
+          ${renderProductArtworkHtml(product, false, activeOpt?.imageUri || '')}
           ${badgeLabel ? `<span class="card-badge ${product.isAvailable ? '' : 'out'}">${escapeHtml(badgeLabel)}</span>` : ''}
           <span class="card-rating-pill">★ ${product.rating.toFixed(1)} <small style="color:var(--muted)">(${product.reviewCount})</small></span>
           <button
@@ -1079,6 +1198,7 @@
           <div class="card-cat">${escapeHtml(product.categoryLabel)}</div>
           <h3 class="card-title" data-action="open-detail" data-id="${escapeHtml(product.id)}">${escapeHtml(product.name)}</h3>
           <p class="card-sub">${escapeHtml(product.inspiredBy || product.description)}</p>
+          ${product.exactMeasures ? `<div class="exact-measures-chip">📏 ${escapeHtml(product.exactMeasures)}</div>` : ''}
           <div class="card-price-row">
             <span class="serif-price">${prefix}${formatCop(displayPrice)}</span>
             ${product.isDiscounted && product.isAvailable ? '<span class="offer-chip">OFERTA</span>' : ''}
@@ -1309,7 +1429,6 @@
         </div>
         <div class="catalog-meta-pills">
           <span class="count-pill">✓ ${items.length} productos</span>
-          <button class="outline-btn" style="min-height:36px;padding:6px 14px;" data-route="admin">⚙ Admin</button>
         </div>
       </div>
 
@@ -1701,63 +1820,148 @@
           : '';
     state.adminTransitionDir = null;
 
+    const activeEmblemSrc = activeEco.id === 'DRAKO' ? DRAKO_LOGO_SRC : WIDAX_LOGO_SRC;
+    const brandOrder = ['DRAKO', 'ESENZA', 'WIDAX_PERFORMANCE', 'ALL'];
+    const orderedCompanies = brandOrder
+      .map((id) => ECOSYSTEM_COMPANIES.find((c) => c.id === id))
+      .filter(Boolean);
+
     return `
-      <div class="catalog-header-row">
-        <div class="modal-crest-row">
-          <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="modal-crest-img" />
-          <div>
-            <span class="eyebrow">MODO ADMINISTRACIÓN</span>
-            <h1>Panel de control</h1>
+      <div class="admin-mobile-backdrop ${state.adminSidebarOpen ? 'open' : ''}" data-action="close-admin-sidebar"></div>
+      <div class="admin-shell">
+        <aside class="admin-sidebar ${state.adminSidebarOpen ? 'open' : ''}" id="adminSidebar" style="border-color:${escapeHtml(activeProfile.accentHex)}55;" aria-label="Navegación administrativa">
+          <div class="admin-sidebar-head">
+            <div class="modal-crest-row">
+              <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="modal-crest-img" style="width:46px;height:32px;" />
+              <div>
+                <span class="eyebrow" style="font-size:9px;letter-spacing:0.16em;">MODO ADMIN</span>
+                <strong style="display:block;font-size:13px;color:var(--off-white);">WIDAX Control</strong>
+              </div>
+            </div>
+            <button type="button" class="icon-btn small admin-sidebar-close" data-action="close-admin-sidebar" aria-label="Cerrar menú lateral">✕</button>
           </div>
-        </div>
-        <div class="catalog-meta-pills">
-          <button class="outline-btn" style="min-height:38px;padding:6px 14px;" data-action="go-catalog-fragrances">Catálogo</button>
-          <button class="outline-btn danger-btn" style="min-height:38px;padding:6px 14px;" data-action="admin-lock">Bloquear</button>
-        </div>
-      </div>
 
-      <section class="ecosystem-selector-card" id="adminEcosystemSelector" style="border-color:${escapeHtml(activeProfile.accentHex)}66;">
-        <div class="eco-selector-head">
-          <span class="eyebrow-mini" style="color:${escapeHtml(activeProfile.accentHex)};">ECOSISTEMA MULTI-EMPRESA · WIDAX GROUP</span>
-          <small style="color:var(--muted);font-size:11px;">Uso exclusivo admin</small>
-        </div>
-        <div class="eco-chip-row">
-          ${ECOSYSTEM_COMPANIES.map((comp) => {
-            const prof = getEcosystemProfile(comp.id);
-            const selected = comp.id === activeEco.id;
-            const count = getEcosystemScopedProducts(comp.id).length;
-            return `
-              <button
-                type="button"
-                class="eco-chip ${selected ? 'active' : ''}"
-                style="--eco-accent:${escapeHtml(prof.accentHex)};"
-                data-action="select-admin-eco"
-                data-eco="${escapeHtml(comp.id)}"
-                aria-pressed="${selected ? 'true' : 'false'}"
-              >
-                <span class="eco-dot"></span>
-                <span>${escapeHtml(comp.shortLabel)}</span>
-                <span class="eco-count">${count}</span>
-              </button>`;
-          }).join('')}
-        </div>
-        <div class="eco-summary-bar" style="border-color:${escapeHtml(activeProfile.accentHex)}44;">
-          <div id="ecoSummaryText" class="${transitionClass}">
-            <strong>${escapeHtml(activeProfile.publicName)}</strong>
-            <small>${escapeHtml(activeProfile.division)} · ${availableCount}/${scopedProducts.length} en stock · Utilidad ${formatCop(netProfit)}</small>
+          <div class="admin-sidebar-group">
+            <span class="admin-sidebar-label">Catálogos por marca</span>
+            ${orderedCompanies
+              .map((comp) => {
+                const prof = getEcosystemProfile(comp.id);
+                const selected = comp.id === activeEco.id;
+                const count = getEcosystemScopedProducts(comp.id).length;
+                const thumb = comp.id === 'DRAKO' ? DRAKO_LOGO_SRC : WIDAX_LOGO_SRC;
+                const navTitle = comp.id === 'ALL' ? 'Todas las marcas' : comp.id === 'WIDAX_PERFORMANCE' ? 'WIDAX' : comp.shortLabel;
+                return `
+                  <button
+                    type="button"
+                    class="admin-nav-item ${selected ? 'active' : ''}"
+                    style="--eco-accent:${escapeHtml(prof.accentHex)};"
+                    data-action="select-admin-eco-catalog"
+                    data-eco="${escapeHtml(comp.id)}"
+                    aria-pressed="${selected ? 'true' : 'false'}"
+                  >
+                    <span class="admin-nav-item-left">
+                      <img src="${thumb}" alt="${escapeHtml(navTitle)}" class="admin-brand-thumb" style="border-color:${escapeHtml(prof.accentHex)}66;" />
+                      <span class="admin-nav-item-text">
+                        <strong>${escapeHtml(navTitle)}</strong>
+                        <small>${escapeHtml(prof.division)}</small>
+                      </span>
+                    </span>
+                    <span class="eco-count" style="color:${selected ? escapeHtml(prof.accentHex) : 'var(--muted)'};">${count}</span>
+                  </button>`;
+              })
+              .join('')}
           </div>
-          <button type="button" class="outline-btn" style="min-height:40px;padding:6px 14px;" data-action="eco-open-public">Vista pública →</button>
-        </div>
-        ${activeEco.id === 'ALL' ? renderAdminMultiCompanyOverviewHtml(activeEco.id) : ''}
-      </section>
 
-      <div class="filter-scroll" style="margin-bottom:14px;">
-        <button class="filter-pill ${state.adminTab === 'STORE' ? 'active' : ''}" data-action="admin-tab" data-tab="STORE">Tienda</button>
-        <button class="filter-pill ${state.adminTab === 'CATALOG' ? 'active' : ''}" data-action="admin-tab" data-tab="CATALOG">Catálogo</button>
-        <button class="filter-pill ${state.adminTab === 'FINANCE' ? 'active' : ''}" data-action="admin-tab" data-tab="FINANCE">Finanzas</button>
-      </div>
+          <div class="admin-sidebar-group">
+            <span class="admin-sidebar-label">Módulos de gestión</span>
+            <button type="button" class="admin-nav-item ${state.adminTab === 'CATALOG' ? 'active' : ''}" data-action="admin-tab" data-tab="CATALOG">
+              <span class="admin-nav-item-left">
+                <span aria-hidden="true">📦</span>
+                <span class="admin-nav-item-text">
+                  <strong>Catálogo</strong>
+                  <small>${scopedProducts.length} productos activos</small>
+                </span>
+              </span>
+            </button>
+            <button type="button" class="admin-nav-item ${state.adminTab === 'STORE' ? 'active' : ''}" data-action="admin-tab" data-tab="STORE">
+              <span class="admin-nav-item-left">
+                <span aria-hidden="true">🎨</span>
+                <span class="admin-nav-item-text">
+                  <strong>Marca y Tienda</strong>
+                  <small>Identidad y colores</small>
+                </span>
+              </span>
+            </button>
+            <button type="button" class="admin-nav-item ${state.adminTab === 'FINANCE' ? 'active' : ''}" data-action="admin-tab" data-tab="FINANCE">
+              <span class="admin-nav-item-left">
+                <span aria-hidden="true">📊</span>
+                <span class="admin-nav-item-text">
+                  <strong>Finanzas</strong>
+                  <small>Margen ${marginPct}% · ${totalOrdersCount} ped.</small>
+                </span>
+              </span>
+            </button>
+          </div>
 
-      <div id="adminScopedBody" class="${transitionClass}">
+          <div class="admin-sidebar-group" style="margin-top:auto;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">
+            <button type="button" class="outline-btn" style="min-height:40px;font-size:11px;width:100%;" data-action="eco-open-public">Vista pública (${escapeHtml(activeEco.shortLabel)}) →</button>
+          </div>
+        </aside>
+
+        <div class="admin-main">
+          <header class="admin-persisting-header" id="adminPersistingHeader" style="border-color:${escapeHtml(activeProfile.accentHex)}66;">
+            <div class="admin-persisting-brand">
+              <button type="button" class="admin-sidebar-toggle-btn" id="toggleAdminSidebarBtn" data-action="toggle-admin-sidebar" aria-label="Abrir barra lateral de marcas">☰ Marcas</button>
+              <img src="${activeEmblemSrc}" alt="${escapeHtml(activeProfile.publicName)}" class="modal-crest-img" style="width:52px;height:36px;border-color:${escapeHtml(activeProfile.accentHex)}88;" />
+              <div id="ecoSummaryText" class="${transitionClass}" style="min-width:0;">
+                <span class="eyebrow-mini" style="color:${escapeHtml(activeProfile.accentHex)};">${escapeHtml(activeProfile.division)} · ESTADO PERSISTENTE</span>
+                <h1 style="font-size:22px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(activeProfile.publicName)}</h1>
+                <small style="color:var(--muted);font-size:11px;">${availableCount}/${scopedProducts.length} en stock · Utilidad ${formatCop(netProfit)}</small>
+              </div>
+            </div>
+            <div class="admin-persisting-actions">
+              <span class="admin-accent-chip" style="border-color:${escapeHtml(activeProfile.accentHex)}77;color:${escapeHtml(activeProfile.accentHex)};">
+                <span class="eco-dot" style="background:${escapeHtml(activeProfile.accentHex)};"></span>
+                ${escapeHtml(activeEco.id === 'WIDAX_PERFORMANCE' ? 'WIDAX' : activeEco.shortLabel)}
+              </span>
+              <button type="button" class="outline-btn" style="min-height:38px;padding:6px 12px;font-size:11px;" data-action="eco-open-public">Catálogo público →</button>
+              <button type="button" class="outline-btn danger-btn" style="min-height:38px;padding:6px 12px;font-size:11px;" data-action="admin-lock">🔒 Bloquear</button>
+            </div>
+          </header>
+
+          <div class="eco-chip-row" style="margin-bottom:12px;">
+            ${orderedCompanies
+              .map((comp) => {
+                const prof = getEcosystemProfile(comp.id);
+                const selected = comp.id === activeEco.id;
+                const count = getEcosystemScopedProducts(comp.id).length;
+                const chipLabel = comp.id === 'WIDAX_PERFORMANCE' ? 'WIDAX' : comp.shortLabel;
+                return `
+                  <button
+                    type="button"
+                    class="eco-chip ${selected ? 'active' : ''}"
+                    style="--eco-accent:${escapeHtml(prof.accentHex)};"
+                    data-action="select-admin-eco-catalog"
+                    data-eco="${escapeHtml(comp.id)}"
+                    aria-pressed="${selected ? 'true' : 'false'}"
+                  >
+                    <span class="eco-dot"></span>
+                    <span>${escapeHtml(chipLabel)}</span>
+                    <span class="eco-count">${count}</span>
+                  </button>`;
+              })
+              .join('')}
+          </div>
+
+          ${activeEco.id === 'ALL' ? renderAdminMultiCompanyOverviewHtml(activeEco.id) : ''}
+
+          <div class="filter-scroll" style="margin:12px 0 14px;">
+            <button class="filter-pill ${state.adminTab === 'CATALOG' ? 'active' : ''}" data-action="admin-tab" data-tab="CATALOG">Catálogo</button>
+            <button class="filter-pill ${state.adminTab === 'STORE' ? 'active' : ''}" data-action="admin-tab" data-tab="STORE">Tienda</button>
+            <button class="filter-pill ${state.adminTab === 'FINANCE' ? 'active' : ''}" data-action="admin-tab" data-tab="FINANCE">Finanzas</button>
+          </div>
+
+          <div id="adminScopedBody" class="${transitionClass}">
       ${state.adminTab === 'STORE'
         ? activeEco.id === 'ALL'
           ? `<div class="surface-card">
@@ -1825,33 +2029,44 @@
               </form>
             </div>`
         : state.adminTab === 'CATALOG'
-          ? `<div>
-              <p style="font-size:12px;color:var(--emerald);margin-bottom:12px;">✓ ${escapeHtml(activeProfile.publicName)} · ${scopedProducts.length} productos en división</p>
+          ? (() => {
+              const esenzaFragrances = state.products.filter((p) => p.universe === 'FRAGRANCE' && p.sizes && p.sizes.length);
+              const showPresentationStudio = activeEco.id === 'ALL' || activeEco.id === 'ESENZA';
+              return `<div>
+              <p style="font-size:12px;color:var(--emerald);margin-bottom:12px;">✓ ${escapeHtml(activeProfile.publicName)} · ${scopedProducts.length} productos en división · Edita, borra o sube fotos desde multimedia</p>
               <div class="two-col-grid">
                 <div class="surface-card">
                   <h3 style="margin-bottom:12px;">Añadir producto</h3>
                   <form class="form-stack" id="adminAddProductForm">
-                    <div><label class="form-label">Nombre</label><input class="field-input" id="newProdName" required placeholder="Ej: Elixir Dorado" /></div>
+                    <div><label class="form-label" for="newProdName">Nombre</label><input class="field-input" id="newProdName" required placeholder="Ej: Elixir Dorado" /></div>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                       <div>
-                        <label class="form-label">Universo</label>
+                        <label class="form-label" for="newProdUniverse">Universo</label>
                         <select class="field-input" id="newProdUniverse">
                           <option value="FRAGRANCE" ${defaultNewUniverse === 'FRAGRANCE' ? 'selected' : ''}>Fragancias</option>
                           <option value="SUPPLEMENT" ${defaultNewUniverse === 'SUPPLEMENT' ? 'selected' : ''}>Suplementos</option>
                           <option value="TRAINING" ${defaultNewUniverse === 'TRAINING' ? 'selected' : ''}>Entrenamiento</option>
                         </select>
                       </div>
-                      <div><label class="form-label">Empresa / Marca</label><input class="field-input" id="newProdCompany" value="${escapeHtml(defaultCompanyInput)}" placeholder="Ej: DRAKO / ESENZA" /></div>
+                      <div><label class="form-label" for="newProdCompany">Empresa / Marca</label><input class="field-input" id="newProdCompany" value="${escapeHtml(defaultCompanyInput)}" placeholder="Ej: DRAKO / ESENZA" /></div>
                     </div>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                      <div><label class="form-label">Categoría</label><input class="field-input" id="newProdCat" placeholder="${escapeHtml(activeEco.defaultCategoryHint)}" /></div>
-                      <div><label class="form-label">Precio (COP)</label><input class="field-input" id="newProdPrice" type="number" required value="95000" /></div>
+                      <div><label class="form-label" for="newProdCat">Categoría</label><input class="field-input" id="newProdCat" placeholder="${escapeHtml(activeEco.defaultCategoryHint)}" /></div>
+                      <div><label class="form-label" for="newProdPrice">Precio (COP)</label><input class="field-input" id="newProdPrice" type="number" required value="95000" /></div>
                     </div>
-                    <div><label class="form-label">Descripción</label><input class="field-input" id="newProdDesc" placeholder="Descripción corta..." /></div>
+                    <div><label class="form-label" for="newProdInspired">Inspirado / Línea</label><input class="field-input" id="newProdInspired" placeholder="Ej: Inspirado en Baccarat Rouge" /></div>
+                    <div><label class="form-label" for="newProdMeasures">Medidas exactas (ml, g, lb, servicios, duración)</label><input class="field-input" id="newProdMeasures" placeholder="Ej: 100 ml (3.4 fl oz · 28% Extrait) o 300 g (100 serv de 3 g)" /></div>
+                    <div><label class="form-label" for="newProdDesc">Descripción</label><input class="field-input" id="newProdDesc" placeholder="Descripción detallada del producto..." /></div>
                     <div>
-                      <label class="form-label" for="newProdFile">Subir foto desde dispositivo</label>
-                      <input class="field-input" id="newProdFile" type="file" accept="image/*" />
-                      ${state.newProductDraftImage ? `<img src="${escapeHtml(state.newProductDraftImage)}" alt="Vista previa" style="margin-top:8px;height:72px;border-radius:10px;object-fit:cover;" />` : ''}
+                      <span class="form-label">Foto desde multimedia / galería</span>
+                      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <label class="outline-btn upload-trigger-label" style="min-height:42px;padding:8px 14px;font-size:11px;">
+                          📷 Seleccionar foto de galería
+                          <input class="sr-only-file-input" id="newProdFile" type="file" accept="image/*" />
+                        </label>
+                        ${state.newProductDraftImage ? `<button type="button" class="filter-pill danger-btn" data-action="clear-new-draft-photo">Quitar foto</button>` : ''}
+                      </div>
+                      ${state.newProductDraftImage ? `<img src="${escapeHtml(state.newProductDraftImage)}" alt="Vista previa" style="margin-top:8px;height:76px;width:76px;border-radius:10px;object-fit:cover;border:1px solid var(--border-subtle);" />` : ''}
                     </div>
                     <button type="submit" class="gold-btn" style="width:100%;">Agregar al catálogo</button>
                   </form>
@@ -1865,25 +2080,27 @@
                     ${adminFilteredProducts
                       .map(
                         (p) => `
-                      <div class="surface-card" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
-                        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                      <div class="surface-card" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
                           <div style="width:48px;height:48px;border-radius:10px;overflow:hidden;flex-shrink:0;background:var(--surface-elev);display:flex;align-items:center;justify-content:center;">
                             ${p.imageUri ? `<img src="${escapeHtml(p.imageUri)}" alt="" style="width:100%;height:100%;object-fit:cover;" />` : `<strong style="color:var(--accent);">${escapeHtml(p.name.slice(0, 2).toUpperCase())}</strong>`}
                           </div>
                           <div style="min-width:0;">
                             <strong style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name)}</strong>
-                            <small style="color:var(--muted);">${escapeHtml(getProductCompany(p))} · ${formatCop(p.basePriceCop)} · ${p.isAvailable ? 'Disponible' : 'Agotado'}</small>
+                            <small style="color:var(--muted);display:block;">${escapeHtml(getProductCompany(p))} · ${formatCop(p.basePriceCop)} · ${p.isAvailable ? 'Disponible' : 'Agotado'}</small>
+                            ${p.exactMeasures ? `<small style="color:var(--accent-light);display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📏 ${escapeHtml(p.exactMeasures)}</small>` : ''}
                           </div>
                         </div>
-                        <div style="display:flex;gap:6px;align-items:center;">
-                          <label class="filter-pill" style="cursor:pointer;padding:6px 10px;font-size:11px;" title="Subir foto">
-                            📷
-                            <input type="file" accept="image/*" hidden data-upload-id="${escapeHtml(p.id)}" />
+                        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                          <label class="filter-pill upload-trigger-label" style="padding:6px 10px;font-size:11px;" title="Subir foto desde multimedia">
+                            📷 Foto
+                            <input type="file" accept="image/*" class="sr-only-file-input" data-upload-id="${escapeHtml(p.id)}" />
                           </label>
-                          <button class="filter-pill ${p.isAvailable ? 'active' : ''}" style="padding:6px 10px;font-size:11px;" data-action="toggle-avail" data-id="${escapeHtml(p.id)}">
+                          <button type="button" class="filter-pill" style="padding:6px 10px;font-size:11px;" data-action="edit-product" data-id="${escapeHtml(p.id)}" title="Editar producto y medidas">✎ Editar</button>
+                          <button type="button" class="filter-pill ${p.isAvailable ? 'active' : ''}" style="padding:6px 10px;font-size:11px;" data-action="toggle-avail" data-id="${escapeHtml(p.id)}">
                             ${p.isAvailable ? 'Stock' : 'Off'}
                           </button>
-                          ${p.id.startsWith('custom_') ? `<button class="filter-pill danger-btn" style="padding:6px 10px;" data-action="delete-product" data-id="${escapeHtml(p.id)}">✕</button>` : ''}
+                          <button type="button" class="filter-pill danger-btn" style="padding:6px 10px;font-size:11px;" data-action="delete-product" data-id="${escapeHtml(p.id)}" title="Eliminar producto">✕</button>
                         </div>
                       </div>`
                       )
@@ -1891,7 +2108,51 @@
                   </div>
                 </div>
               </div>
-            </div>`
+
+              ${showPresentationStudio && esenzaFragrances.length
+                ? `<section class="esenza-pres-studio" id="esenzaPresentationStudio">
+                    <span class="eyebrow-mini">ESENZA PARFUMS · ESTUDIO DE PRESENTACIONES</span>
+                    <h3 style="margin:2px 0 4px;">Imágenes por presentación (10 ml, 30 ml, 50 ml, 100 ml)</h3>
+                    <p style="font-size:12px;color:var(--muted);">Monta una foto propia para cada tamaño de frasco ESENZA. Cuando el cliente seleccione esa medida en el catálogo, la tarjeta mostrará automáticamente su imagen.</p>
+                    ${esenzaFragrances
+                      .map(
+                        (frag) => `
+                      <div class="esenza-pres-item">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                          <strong style="font-size:13px;">${escapeHtml(frag.name)}</strong>
+                          <small style="color:var(--accent);font-size:11px;">${escapeHtml(frag.inspiredBy || frag.categoryLabel)}</small>
+                        </div>
+                        <div class="esenza-pres-grid">
+                          ${frag.sizes
+                            .map((opt, idx) => {
+                              const thumbSrc = opt.imageUri || frag.imageUri || '';
+                              return `
+                                <div class="esenza-pres-slot ${opt.imageUri ? 'has-photo' : ''}">
+                                  <div class="esenza-pres-thumb">
+                                    ${thumbSrc ? `<img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(frag.name)} ${escapeHtml(opt.label)}" />` : `<span>${escapeHtml(opt.label)}</span>`}
+                                  </div>
+                                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <strong style="font-size:11px;">${escapeHtml(opt.label)}</strong>
+                                    <small style="font-size:10px;color:var(--accent);">${formatCop(opt.priceCop)}</small>
+                                  </div>
+                                  <div class="esenza-pres-actions">
+                                    <label class="filter-pill upload-trigger-label" style="flex:1;padding:5px 7px;font-size:10px;">
+                                      📷 ${opt.imageUri ? 'Cambiar' : 'Montar'}
+                                      <input type="file" accept="image/*" class="sr-only-file-input" data-upload-size-product="${escapeHtml(frag.id)}" data-upload-size-idx="${idx}" />
+                                    </label>
+                                    ${opt.imageUri ? `<button type="button" class="filter-pill danger-btn" style="padding:5px 8px;font-size:10px;" data-action="clear-size-photo" data-id="${escapeHtml(frag.id)}" data-idx="${idx}" title="Quitar imagen">✕</button>` : ''}
+                                  </div>
+                                </div>`;
+                            })
+                            .join('')}
+                        </div>
+                      </div>`
+                      )
+                      .join('')}
+                  </section>`
+                : ''}
+            </div>`;
+            })()
           : `<div>
               <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">${escapeHtml(activeProfile.publicName)} · Resumen últimos 7 días</p>
               <div class="kpi-grid">
@@ -1954,6 +2215,8 @@
                 </div>
               </div>
             </div>`}
+          </div>
+        </div>
       </div>
     `;
   }
@@ -1994,13 +2257,14 @@
         </div>
       </div>
       <div class="detail-grid">
-        <div class="detail-artwork">${renderProductArtworkHtml(product, true)}</div>
+        <div class="detail-artwork">${renderProductArtworkHtml(product, true, opt?.imageUri || '')}</div>
         <div>
           <h2 id="detailTitle" style="font-size:28px;margin-bottom:4px;">${escapeHtml(product.name)}</h2>
           ${product.inspiredBy ? `<p style="color:var(--accent);font-style:italic;font-size:13px;margin-bottom:8px;">${escapeHtml(product.inspiredBy)}</p>` : ''}
           <div style="font-size:12px;color:var(--soft-white);margin-bottom:10px;">★ ${product.rating.toFixed(1)} · ${product.reviewCount} reseñas verificadas</div>
           <div class="serif-price" style="font-size:26px;margin-bottom:10px;">${formatCop(unitPrice)}</div>
           <p style="font-size:13px;color:var(--soft-white);margin-bottom:12px;">${escapeHtml(product.description)}</p>
+          ${product.exactMeasures ? `<div class="exact-measures-box"><strong>📏 Medidas exactas y especificaciones</strong><p>${escapeHtml(product.exactMeasures)}</p></div>` : ''}
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
             ${(product.highlights || []).map((h) => `<span class="micro-pill">✓ ${escapeHtml(h)}</span>`).join('')}
           </div>
@@ -2091,10 +2355,12 @@
       return u;
     };
 
-    const renderHeaderCol = (p, isBest) => `
+    const renderHeaderCol = (p, isBest) => {
+      const presImg = (p.sizes || []).find((s) => s.imageUri)?.imageUri || '';
+      return `
       <div class="compare-col-card ${isBest ? 'best-highlight' : ''}">
         <div class="compare-col-media" data-action="compare-detail" data-id="${escapeHtml(p.id)}">
-          ${renderProductArtworkHtml(p)}
+          ${renderProductArtworkHtml(p, false, presImg)}
           <button
             class="compare-remove-btn"
             data-action="toggle-compare"
@@ -2109,6 +2375,7 @@
         </div>
       </div>
     `;
+    };
 
     const renderPriceCell = (p, minVal, isBest) => `
       <div class="compare-cell">
@@ -2146,6 +2413,9 @@
             <small>Categoría</small>
             <span>${escapeHtml(p.categoryLabel)}</span>
           </div>
+          ${p.exactMeasures
+            ? `<div class="compare-kv"><small>Medidas exactas</small><span>${escapeHtml(p.exactMeasures)}</span></div>`
+            : ''}
           <div class="compare-kv">
             <small>Calificación</small>
             <strong style="color:${isTopRated ? 'var(--emerald)' : 'var(--accent)'};">★ ${p.rating.toFixed(1)} (${p.reviewCount} reseñas)</strong>
@@ -2656,6 +2926,140 @@
     if (dot) dot.hidden = !state.user;
   }
 
+  function openEditProductModal(productId) {
+    const product = state.products.find((p) => p.id === productId);
+    if (!product) return;
+    state.editingProductId = product.id;
+    state.editProductDraftImage = product.imageUri || '';
+    state.editProductSizesDraft = (product.sizes || []).map((s) => ({ ...s }));
+    renderEditProductModal();
+  }
+
+  function closeEditProductModal() {
+    state.editingProductId = null;
+    state.editProductDraftImage = '';
+    state.editProductSizesDraft = [];
+    const backdrop = document.getElementById('editBackdrop');
+    const modal = document.getElementById('editProductModal');
+    if (backdrop) backdrop.hidden = true;
+    if (modal) modal.hidden = true;
+  }
+
+  function renderEditProductModal() {
+    const backdrop = document.getElementById('editBackdrop');
+    const modal = document.getElementById('editProductModal');
+    const body = document.getElementById('editProductModalBody');
+    if (!backdrop || !modal || !body) return;
+    const product = state.products.find((p) => p.id === state.editingProductId);
+    if (!product) {
+      backdrop.hidden = true;
+      modal.hidden = true;
+      return;
+    }
+    backdrop.hidden = false;
+    modal.hidden = false;
+
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div class="modal-crest-row">
+          <img src="${WIDAX_LOGO_SRC}" alt="WIDAX GROUP" class="modal-crest-img" />
+          <div>
+            <span class="eyebrow-mini">ADMINISTRADOR · EDICIÓN COMPLETA</span>
+            <h2 id="editModalTitle" style="font-size:20px;">Editar ${escapeHtml(product.name)}</h2>
+          </div>
+        </div>
+        <button type="button" class="icon-btn small" id="closeEditModalBtn" aria-label="Cerrar editor">✕</button>
+      </div>
+      <form class="form-stack" id="adminEditProductForm">
+        <div>
+          <label class="form-label" for="editProdName">Nombre</label>
+          <input class="field-input" id="editProdName" required value="${escapeHtml(product.name)}" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label class="form-label" for="editProdUniverse">Universo / Negocio</label>
+            <select class="field-input" id="editProdUniverse">
+              <option value="FRAGRANCE" ${product.universe === 'FRAGRANCE' ? 'selected' : ''}>ESENZA · Fragancias</option>
+              <option value="SUPPLEMENT" ${product.universe === 'SUPPLEMENT' ? 'selected' : ''}>DRAKO · Suplementos</option>
+              <option value="TRAINING" ${product.universe === 'TRAINING' ? 'selected' : ''}>WIDAX · Entrenamiento</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="editProdCompany">Empresa / Marca</label>
+            <input class="field-input" id="editProdCompany" value="${escapeHtml(product.companyName || getProductCompany(product))}" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label class="form-label" for="editProdCat">Categoría / Etiqueta</label>
+            <input class="field-input" id="editProdCat" value="${escapeHtml(product.categoryLabel)}" />
+          </div>
+          <div>
+            <label class="form-label" for="editProdPrice">Precio base (COP)</label>
+            <input class="field-input" id="editProdPrice" type="number" required value="${product.basePriceCop}" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label class="form-label" for="editProdInspired">Inspirado / Línea</label>
+            <input class="field-input" id="editProdInspired" value="${escapeHtml(product.inspiredBy || '')}" />
+          </div>
+          <div>
+            <label class="form-label" for="editProdBadge">Distintivo (ej: Nuevo, -20%)</label>
+            <input class="field-input" id="editProdBadge" value="${escapeHtml(product.badgeTag || '')}" />
+          </div>
+        </div>
+        <div>
+          <label class="form-label" for="editProdMeasures">Medidas exactas (ml, fl oz, g, lb, servicios, duración)</label>
+          <textarea class="field-input" id="editProdMeasures" rows="2">${escapeHtml(product.exactMeasures || '')}</textarea>
+        </div>
+        <div>
+          <label class="form-label" for="editProdDesc">Descripción detallada</label>
+          <textarea class="field-input" id="editProdDesc" rows="3">${escapeHtml(product.description || '')}</textarea>
+        </div>
+        <div>
+          <label class="form-label" for="editProdHighlights">Beneficios (separados por coma)</label>
+          <input class="field-input" id="editProdHighlights" value="${escapeHtml((product.highlights || []).join(', '))}" />
+        </div>
+        <div>
+          <span class="form-label">Imagen principal desde multimedia</span>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <label class="outline-btn upload-trigger-label" style="min-height:40px;padding:7px 14px;font-size:11px;">
+              📷 Cambiar foto de galería
+              <input class="sr-only-file-input" id="editProdFile" type="file" accept="image/*" />
+            </label>
+            ${state.editProductDraftImage ? `<button type="button" class="filter-pill danger-btn" data-action="clear-edit-photo">Quitar imagen</button>` : ''}
+          </div>
+          ${state.editProductDraftImage ? `<img src="${escapeHtml(state.editProductDraftImage)}" alt="Vista previa" style="margin-top:8px;height:78px;width:78px;border-radius:10px;object-fit:cover;border:1px solid var(--border-subtle);" />` : ''}
+        </div>
+        ${state.editProductSizesDraft.length
+          ? `<div class="form-stack" style="gap:8px;">
+              <span class="form-label">Presentaciones y precios</span>
+              ${state.editProductSizesDraft
+                .map(
+                  (opt, idx) => `
+                <div class="edit-sizes-row">
+                  <div>
+                    <label class="form-label" style="font-size:9px;">Medida #${idx + 1}</label>
+                    <input class="field-input" data-edit-size-label="${idx}" value="${escapeHtml(opt.label)}" />
+                  </div>
+                  <div>
+                    <label class="form-label" style="font-size:9px;">Precio COP</label>
+                    <input class="field-input" type="number" data-edit-size-price="${idx}" value="${opt.priceCop}" />
+                  </div>
+                </div>`
+                )
+                .join('')}
+            </div>`
+          : ''}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
+          <button type="button" class="outline-btn" id="cancelEditModalBtn">Cancelar</button>
+          <button type="submit" class="gold-btn">Guardar cambios</button>
+        </div>
+      </form>
+    `;
+  }
+
   function render() {
     applyTheme();
     syncNavChrome();
@@ -2671,14 +3075,59 @@
 
     renderDetailModal();
     renderCompareModal();
+    renderEditProductModal();
     renderCartDrawer();
     observeRevealCards();
   }
 
   function readImageFileAsDataUrl(file, callback) {
     if (!file) return;
+    const isSvg = file.type === 'image/svg+xml';
+    if (isSvg) {
+      const reader = new FileReader();
+      reader.onload = () => callback(String(reader.result || ''));
+      reader.onerror = () => showToast('No se pudo leer el archivo seleccionado');
+      reader.readAsDataURL(file);
+      return;
+    }
+
     const reader = new FileReader();
-    reader.onload = () => callback(String(reader.result || ''));
+    reader.onload = () => {
+      const rawDataUrl = String(reader.result || '');
+      if (!rawDataUrl) {
+        showToast('No se pudo procesar la foto seleccionada');
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 880;
+          let w = img.naturalWidth || img.width || maxDim;
+          let h = img.naturalHeight || img.height || maxDim;
+          if (w > maxDim || h > maxDim) {
+            const scale = Math.min(maxDim / w, maxDim / h);
+            w = Math.max(1, Math.round(w * scale));
+            h = Math.max(1, Math.round(h * scale));
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            callback(rawDataUrl);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressed = canvas.toDataURL('image/jpeg', 0.82);
+          callback(compressed && compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+        } catch {
+          callback(rawDataUrl);
+        }
+      };
+      img.onerror = () => callback(rawDataUrl);
+      img.src = rawDataUrl;
+    };
+    reader.onerror = () => showToast('No se pudo leer la imagen desde multimedia');
     reader.readAsDataURL(file);
   }
 
@@ -2732,6 +3181,10 @@
       }
       if (target.id === 'closeCheckoutBtn' || target.id === 'closeCheckoutDoneBtn') {
         closeCheckoutModal();
+        return;
+      }
+      if (target.id === 'closeEditModalBtn' || target.id === 'cancelEditModalBtn') {
+        closeEditProductModal();
         return;
       }
 
@@ -2911,20 +3364,25 @@
           renderCartDrawer(true);
         }
       } else if (action === 'admin-tab') {
-        const tabOrder = ['STORE', 'CATALOG', 'FINANCE'];
+        const tabOrder = ['CATALOG', 'STORE', 'FINANCE'];
         const nextTab = target.dataset.tab;
         const prevIdx = tabOrder.indexOf(state.adminTab);
         const nextIdx = tabOrder.indexOf(nextTab);
         state.adminTransitionDir = nextIdx >= prevIdx ? 'next' : 'prev';
         state.adminTab = nextTab;
+        state.adminSidebarOpen = false;
+        persistAdminNavState();
         render();
+      } else if (action === 'toggle-admin-sidebar') {
+        state.adminSidebarOpen = !state.adminSidebarOpen;
+        render();
+      } else if (action === 'close-admin-sidebar') {
+        state.adminSidebarOpen = false;
+        render();
+      } else if (action === 'select-admin-eco-catalog') {
+        switchAdminCompany(target.dataset.eco || 'ALL', 'CATALOG');
       } else if (action === 'select-admin-eco') {
-        const nextEco = target.dataset.eco || 'ALL';
-        const prevIdx = ECOSYSTEM_COMPANIES.findIndex((c) => c.id === state.adminEcosystem);
-        const nextIdx = ECOSYSTEM_COMPANIES.findIndex((c) => c.id === nextEco);
-        state.adminTransitionDir = nextIdx >= prevIdx ? 'next' : 'prev';
-        state.adminEcosystem = nextEco;
-        render();
+        switchAdminCompany(target.dataset.eco || 'ALL');
       } else if (action === 'eco-open-public') {
         const eco = getEcosystemMeta();
         if (eco.id === 'WIDAX_PERFORMANCE') {
@@ -2953,6 +3411,7 @@
         render();
       } else if (action === 'admin-lock') {
         state.isAdminUnlocked = false;
+        state.adminSidebarOpen = false;
         showToast('Panel bloqueado');
         render();
       } else if (action === 'preset-color') {
@@ -2970,10 +3429,33 @@
         const id = target.dataset.id;
         state.products = state.products.filter((p) => p.id !== id);
         state.wishlist = state.wishlist.filter((w) => w.productId !== id);
+        state.cart = state.cart.filter((c) => c.productId !== id);
+        state.compareIds = state.compareIds.filter((cid) => cid !== id);
+        if (state.detailProductId === id) state.detailProductId = null;
+        if (state.editingProductId === id) closeEditProductModal();
         saveJson(STORAGE_KEYS.PRODUCTS, state.products);
         saveJson(STORAGE_KEYS.WISHLIST, state.wishlist);
-        showToast('Producto eliminado');
+        saveJson(STORAGE_KEYS.CART, state.cart);
+        showToast('Producto eliminado del catálogo');
         render();
+      } else if (action === 'edit-product') {
+        openEditProductModal(target.dataset.id);
+      } else if (action === 'clear-new-draft-photo') {
+        state.newProductDraftImage = '';
+        render();
+      } else if (action === 'clear-edit-photo') {
+        state.editProductDraftImage = '';
+        renderEditProductModal();
+      } else if (action === 'clear-size-photo') {
+        const pid = target.dataset.id;
+        const idx = Number(target.dataset.idx);
+        const prod = state.products.find((p) => p.id === pid);
+        if (prod && prod.sizes && prod.sizes[idx]) {
+          prod.sizes[idx].imageUri = '';
+          saveJson(STORAGE_KEYS.PRODUCTS, state.products);
+          showToast(`Imagen quitada de ${prod.sizes[idx].label}`);
+          render();
+        }
       } else if (action === 'delete-expense') {
         const id = Number(target.dataset.id);
         state.expenses = state.expenses.filter((ex) => ex.id !== id);
@@ -3034,18 +3516,45 @@
 
     document.addEventListener('change', (e) => {
       if (e.target.id === 'newProdFile' && e.target.files?.[0]) {
-        readImageFileAsDataUrl(e.target.files[0], (dataUrl) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        readImageFileAsDataUrl(file, (dataUrl) => {
           state.newProductDraftImage = dataUrl;
+          showToast('✓ Foto cargada para el nuevo producto');
           render();
+        });
+      } else if (e.target.id === 'editProdFile' && e.target.files?.[0]) {
+        const file = e.target.files[0];
+        e.target.value = '';
+        readImageFileAsDataUrl(file, (dataUrl) => {
+          state.editProductDraftImage = dataUrl;
+          showToast('✓ Foto cargada en el editor');
+          renderEditProductModal();
         });
       } else if (e.target.dataset.uploadId && e.target.files?.[0]) {
         const pid = e.target.dataset.uploadId;
-        readImageFileAsDataUrl(e.target.files[0], (dataUrl) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        readImageFileAsDataUrl(file, (dataUrl) => {
           const p = state.products.find((item) => item.id === pid);
           if (p) {
             p.imageUri = dataUrl;
-            saveJson(STORAGE_KEYS.PRODUCTS, state.products);
-            showToast('✓ Foto actualizada en catálogo');
+            const ok = saveJson(STORAGE_KEYS.PRODUCTS, state.products);
+            showToast(ok ? '✓ Foto actualizada en catálogo' : 'Espacio lleno; prueba una imagen más ligera');
+            render();
+          }
+        });
+      } else if (e.target.dataset.uploadSizeProduct && e.target.files?.[0]) {
+        const pid = e.target.dataset.uploadSizeProduct;
+        const idx = Number(e.target.dataset.uploadSizeIdx);
+        const file = e.target.files[0];
+        e.target.value = '';
+        readImageFileAsDataUrl(file, (dataUrl) => {
+          const p = state.products.find((item) => item.id === pid);
+          if (p && p.sizes && p.sizes[idx]) {
+            p.sizes[idx].imageUri = dataUrl;
+            const ok = saveJson(STORAGE_KEYS.PRODUCTS, state.products);
+            showToast(ok ? `✓ Foto montada en ${p.name} (${p.sizes[idx].label})` : 'Espacio lleno; prueba una imagen más ligera');
             render();
           }
         });
@@ -3227,8 +3736,25 @@
         const companyName = document.getElementById('newProdCompany')?.value.trim() || '';
         const cat = document.getElementById('newProdCat').value.trim() || 'EDICIÓN BOUTIQUE';
         const price = Number(document.getElementById('newProdPrice').value || 0);
+        const inspiredBy = document.getElementById('newProdInspired')?.value.trim() || '';
+        const measuresInput = document.getElementById('newProdMeasures')?.value.trim() || '';
         const desc = document.getElementById('newProdDesc').value.trim() || 'Edición exclusiva WIDAX GROUP.';
         if (!name || price <= 0) return;
+        const defaultMeasures =
+          universe === 'FRAGRANCE'
+            ? 'Extrait 25% · 10 ml (0.34 fl oz), 30 ml (1.0 fl oz), 50 ml (1.7 fl oz), 100 ml (3.4 fl oz)'
+            : universe === 'SUPPLEMENT'
+              ? 'Contenido neto especificado por presentación · Dosificación exacta en etiqueta'
+              : 'Programa digital personalizado · Seguimiento semanal con métricas';
+        const defaultSizes =
+          universe === 'FRAGRANCE'
+            ? [
+                { value: 10, label: '10 ml', priceCop: price, imageUri: '' },
+                { value: 30, label: '30 ml', priceCop: Math.round(price * 2.1), imageUri: '' },
+                { value: 50, label: '50 ml', priceCop: Math.round(price * 3.1), imageUri: '' },
+                { value: 100, label: '100 ml', priceCop: Math.round(price * 5.0), imageUri: '' },
+              ]
+            : [];
         state.products.unshift({
           id: `custom_${Date.now()}`,
           name,
@@ -3236,25 +3762,64 @@
           companyName,
           categoryLabel: cat.toUpperCase(),
           gender: 'UNISEX',
-          inspiredBy: '',
+          inspiredBy,
+          exactMeasures: measuresInput || defaultMeasures,
           description: desc,
           highlights: ['Edición Boutique', 'Stock disponible'],
           olfactoryTop: '', olfactoryHeart: '', olfactoryBase: '',
           intensityLevel: 5,
-          longevityText: '',
+          longevityText: universe === 'FRAGRANCE' ? '10 - 12 horas' : '',
           rating: 5.0,
           reviewCount: 1,
           badgeTag: 'Nuevo',
           isDiscounted: false,
-          sizes: [],
+          sizes: defaultSizes,
           basePriceCop: price,
           accentTintHex: state.config.accentHex,
           imageUri: state.newProductDraftImage || '',
           isAvailable: true,
         });
         state.newProductDraftImage = '';
-        saveJson(STORAGE_KEYS.PRODUCTS, state.products);
-        showToast('✓ Producto añadido al catálogo');
+        const ok = saveJson(STORAGE_KEYS.PRODUCTS, state.products);
+        showToast(ok ? '✓ Producto añadido al catálogo' : 'Añadido (foto muy pesada para guardar en disco)');
+        render();
+      } else if (e.target.id === 'adminEditProductForm') {
+        const prod = state.products.find((p) => p.id === state.editingProductId);
+        if (!prod) return;
+        const nextName = document.getElementById('editProdName').value.trim();
+        if (!nextName) return;
+        const nextPrice = Number(document.getElementById('editProdPrice').value || prod.basePriceCop);
+        const updatedSizes = state.editProductSizesDraft.map((opt, idx) => {
+          const lblInput = document.querySelector(`[data-edit-size-label="${idx}"]`);
+          const priceInput = document.querySelector(`[data-edit-size-price="${idx}"]`);
+          const nextLbl = lblInput ? lblInput.value.trim() : opt.label;
+          const parsedPrice = priceInput ? Number(priceInput.value) : opt.priceCop;
+          return {
+            ...opt,
+            label: nextLbl || opt.label,
+            priceCop: parsedPrice > 0 ? parsedPrice : opt.priceCop,
+          };
+        });
+        const minSizePrice = updatedSizes.length ? Math.min(...updatedSizes.map((s) => s.priceCop)) : nextPrice;
+        prod.name = nextName;
+        prod.universe = document.getElementById('editProdUniverse').value;
+        prod.companyName = document.getElementById('editProdCompany').value.trim();
+        prod.categoryLabel = (document.getElementById('editProdCat').value.trim() || prod.categoryLabel).toUpperCase();
+        prod.inspiredBy = document.getElementById('editProdInspired').value.trim();
+        prod.badgeTag = document.getElementById('editProdBadge').value.trim();
+        prod.exactMeasures = document.getElementById('editProdMeasures').value.trim();
+        prod.description = document.getElementById('editProdDesc').value.trim();
+        prod.highlights = document
+          .getElementById('editProdHighlights')
+          .value.split(',')
+          .map((h) => h.trim())
+          .filter(Boolean);
+        prod.imageUri = state.editProductDraftImage;
+        prod.sizes = updatedSizes;
+        prod.basePriceCop = updatedSizes.length ? minSizePrice : nextPrice;
+        const ok = saveJson(STORAGE_KEYS.PRODUCTS, state.products);
+        closeEditProductModal();
+        showToast(ok ? `✓ ${prod.name} actualizado` : 'Cambios guardados en sesión (espacio lleno)');
         render();
       } else if (e.target.id === 'adminExpenseForm') {
         const concept = document.getElementById('expConcept').value.trim();
@@ -3279,10 +3844,11 @@
       }
     });
 
-    ['detailBackdrop', 'compareBackdrop', 'cartBackdrop', 'authBackdrop', 'checkoutBackdrop'].forEach((id) => {
+    ['detailBackdrop', 'compareBackdrop', 'editBackdrop', 'cartBackdrop', 'authBackdrop', 'checkoutBackdrop'].forEach((id) => {
       document.getElementById(id)?.addEventListener('click', () => {
         state.detailProductId = null;
         state.isCompareOpen = false;
+        closeEditProductModal();
         renderDetailModal();
         renderCompareModal();
         renderCartDrawer(false);
@@ -3293,9 +3859,10 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && (state.isCompareOpen || state.detailProductId)) {
+      if (e.key === 'Escape' && (state.isCompareOpen || state.detailProductId || state.editingProductId)) {
         state.detailProductId = null;
         state.isCompareOpen = false;
+        closeEditProductModal();
         renderDetailModal();
         renderCompareModal();
         updateCartIndicators();

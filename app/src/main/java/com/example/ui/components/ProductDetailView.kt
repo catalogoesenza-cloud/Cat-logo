@@ -169,6 +169,7 @@ fun ProductDetailView(
                         ) {
                             LargeHeroArtworkCard(
                                 product = product,
+                                overrideImageUri = selectedOption?.imageUri.orEmpty(),
                                 accent = accent,
                                 borderSubtle = borderSubtle,
                                 modifier = Modifier
@@ -220,6 +221,7 @@ fun ProductDetailView(
                     Box(modifier = Modifier.fillMaxWidth()) {
                         LargeHeroArtworkCard(
                             product = product,
+                            overrideImageUri = selectedOption?.imageUri.orEmpty(),
                             accent = accent,
                             borderSubtle = borderSubtle,
                             isFullBleed = true,
@@ -407,6 +409,7 @@ private fun DetailTopBar(
 @Composable
 private fun LargeHeroArtworkCard(
     product: Product,
+    overrideImageUri: String = "",
     accent: Color,
     borderSubtle: Color,
     modifier: Modifier = Modifier,
@@ -426,6 +429,7 @@ private fun LargeHeroArtworkCard(
     ) {
         ProductArtwork(
             product = product,
+            overrideImageUri = overrideImageUri,
             modifier = Modifier.matchParentSize(),
         )
 
@@ -589,6 +593,30 @@ private fun DetailInformationSection(
             color = accent,
             modifier = Modifier.padding(top = 4.dp),
         )
+    }
+
+    if (product.exactMeasures.isNotBlank()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(ElevatedSurface)
+                .border(1.dp, accent.copy(alpha = 0.34f), RoundedCornerShape(14.dp))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Text(
+                text = "MEDIDAS EXACTAS Y ESPECIFICACIONES",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
+                color = accent,
+            )
+            Text(
+                text = product.exactMeasures,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = OffWhite,
+                modifier = Modifier.testTag("detail_exact_measures"),
+            )
+        }
     }
 
     // Full Product Description Card

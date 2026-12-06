@@ -17,11 +17,11 @@
     <!-- Top Sticky Luxury Header -->
     <header class="topbar" id="topbar">
       <div class="topbar-inner">
-        <a href="#inicio" class="brand-logo brand-lockup" id="brandLogo" data-nav="home" aria-label="Inicio WIDAX GROUP">
-          <img src="./assets/widax-group-logo.jpg" alt="Logo WIDAX GROUP" class="brand-emblem widax-chip" />
+        <a href="#inicio" class="brand-logo brand-lockup" id="brandLogo" data-nav="home" aria-label="Inicio">
+          <img src="./assets/widax-group-logo.jpg" alt="Logo" class="brand-emblem widax-chip" id="brandEmblemImg" />
           <span class="brand-lockup-text">
             <span id="brandTitleText">ESEN<span class="accent-letter">Z</span>A</span>
-            <small class="brand-sub">BOUTIQUE · DRAKO × ESENZA</small>
+            <small class="brand-sub" id="brandSubtitleText">ALTA PERFUMERÍA &amp; RENDIMIENTO</small>
           </span>
         </a>
 
@@ -31,6 +31,11 @@
           <button class="nav-pill" data-route="training">Entreno</button>
           <button class="nav-pill" data-route="orders">Pedidos</button>
         </nav>
+
+        <div class="header-company-pill" id="headerCompanyPill" hidden>
+          <span class="eco-dot" id="headerCompanyDot"></span>
+          <span id="headerCompanyLabel">ESENZA</span>
+        </div>
 
         <div class="topbar-actions">
           <button class="icon-btn" id="profileNavBtn" aria-label="Perfil y cuenta" title="Perfil y cuenta">
@@ -47,6 +52,12 @@
         </div>
       </div>
     </header>
+
+    <!-- Top Business Watermark Backdrop -->
+    <div class="top-page-backdrop" id="topPageBackdrop" aria-hidden="true">
+      <img src="./assets/widax-group-logo.jpg" alt="" id="topPageBackdropImg" />
+      <div class="top-page-backdrop-fade"></div>
+    </div>
 
     <!-- Main Dynamic View Container -->
     <main class="main-content" id="mainContent">
@@ -165,6 +176,12 @@
   <div class="modal-backdrop" id="checkoutBackdrop" hidden></div>
   <section class="modal-sheet checkout-modal" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle" hidden>
     <div id="checkoutModalBody"></div>
+  </section>
+
+  <!-- Admin Edit Product Modal -->
+  <div class="modal-backdrop" id="editBackdrop" hidden></div>
+  <section class="modal-sheet edit-modal" id="editProductModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" hidden>
+    <div id="editProductModalBody"></div>
   </section>
 
   <!-- Toast Feedback -->

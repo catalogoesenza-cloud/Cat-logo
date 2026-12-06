@@ -32,6 +32,8 @@ class EsenzaRepository(
 
     val storeConfig: Flow<StoreConfig> = dataStore.storeConfig
     val userAccountDetails: Flow<UserAccountDetails> = dataStore.userAccountDetails
+    val adminSelectedCompanyName: Flow<String> = dataStore.adminSelectedCompanyName
+    val adminSelectedTabName: Flow<String> = dataStore.adminSelectedTabName
     val wishlistItems: Flow<List<WishlistEntity>> = wishlistDao.observeWishlist()
 
     val catalogProducts: Flow<List<Product>> = combine(
@@ -53,6 +55,7 @@ class EsenzaRepository(
                 categoryLabel = entity.categoryLabel,
                 gender = gender,
                 inspiredBy = entity.inspiredBy,
+                exactMeasures = entity.exactMeasures,
                 description = entity.description,
                 highlights = entity.highlights,
                 olfactoryTop = entity.olfactoryTop,
@@ -134,6 +137,18 @@ class EsenzaRepository(
             val legacyProtein = productDao.findById("sup_whey_gold")
             if (legacyProtein != null && (legacyProtein.sizes.isEmpty() || legacyProtein.imageUri.isBlank())) {
                 productDao.upsert(drakoMassEvolutionEntity())
+            }
+            // Populate exactMeasures for existing seeded products if still empty
+            initialBoutiqueEntities().forEach { seed ->
+                val existing = productDao.findById(seed.id)
+                if (existing != null && existing.exactMeasures.isBlank() && seed.exactMeasures.isNotBlank()) {
+                    productDao.upsert(
+                        existing.copy(
+                            exactMeasures = seed.exactMeasures,
+                            description = seed.description,
+                        )
+                    )
+                }
             }
         }
         if (!dataStore.isFinanceSeeded() && expenseDao.count() == 0) {
@@ -275,6 +290,14 @@ class EsenzaRepository(
         dataStore.updateUserAccountDetails(details)
     }
 
+    suspend fun setAdminSelectedCompanyName(name: String) {
+        dataStore.setAdminSelectedCompanyName(name)
+    }
+
+    suspend fun setAdminSelectedTabName(name: String) {
+        dataStore.setAdminSelectedTabName(name)
+    }
+
     suspend fun setProductAvailability(productId: String, available: Boolean, @Suppress("UNUSED_PARAMETER") featured: Boolean) {
         productDao.updateAvailability(productId, available)
     }
@@ -283,9 +306,62 @@ class EsenzaRepository(
         productDao.updateImageUri(productId, imageUri)
     }
 
+    suspend fun updateProductPresentationPhoto(
+        productId: String,
+        sizeIndex: Int,
+        imageUri: String,
+    ) {
+        val existing = productDao.findById(productId) ?: return
+        if (sizeIndex !in existing.sizes.indices) return
+        val updatedSizes = existing.sizes.mapIndexed { idx, opt ->
+            if (idx == sizeIndex) opt.copy(imageUri = imageUri) else opt
+        }
+        productDao.upsert(existing.copy(sizes = updatedSizes))
+    }
+
+    suspend fun upsertProduct(product: Product) {
+        val existing = productDao.findById(product.id)
+        val sortOrder = existing?.sortOrder ?: (100 + productDao.count())
+        val normalizedSizes = if (product.sizes.isNotEmpty()) {
+            product.sizes
+        } else {
+            existing?.sizes.orEmpty()
+        }
+        val minSizePrice = if (normalizedSizes.isNotEmpty()) normalizedSizes.minOf { it.priceCop } else product.basePriceCop
+        productDao.upsert(
+            ProductEntity(
+                id = product.id,
+                name = product.name.trim(),
+                universeName = product.universe.name,
+                categoryLabel = product.categoryLabel.trim(),
+                genderName = product.gender.name,
+                inspiredBy = product.inspiredBy.trim(),
+                exactMeasures = product.exactMeasures.trim(),
+                description = product.description.trim(),
+                highlights = product.highlights,
+                olfactoryTop = product.olfactoryTop.trim(),
+                olfactoryHeart = product.olfactoryHeart.trim(),
+                olfactoryBase = product.olfactoryBase.trim(),
+                intensityLevel = product.intensityLevel.coerceIn(1, 5),
+                longevityText = product.longevityText.trim(),
+                rating = product.rating,
+                reviewCount = product.reviewCount,
+                badgeTag = product.badgeTag.trim(),
+                isDiscounted = product.isDiscounted,
+                sizes = normalizedSizes,
+                basePriceCop = if (normalizedSizes.isNotEmpty()) minSizePrice else product.basePriceCop,
+                accentTintHex = product.accentTintHex,
+                imageUri = product.imageUri,
+                isAvailable = product.isAvailable,
+                sortOrder = sortOrder,
+            )
+        )
+    }
+
     suspend fun deleteProduct(productId: String) {
         productDao.deleteById(productId)
         wishlistDao.delete(productId)
+        cartDao.deleteByProductId(productId)
     }
 
     suspend fun addCustomProduct(
@@ -296,9 +372,31 @@ class EsenzaRepository(
         priceCop: Long,
         badgeTag: String,
         imageUri: String = "",
+        exactMeasures: String = "",
+        inspiredBy: String = "",
+        sizes: List<ProductSizeOption> = emptyList(),
     ) {
         val id = "custom_${System.currentTimeMillis()}"
         val currentCount = productDao.count()
+        val effectiveSizes = if (sizes.isNotEmpty()) {
+            sizes
+        } else if (universe == ProductUniverse.FRAGRANCE) {
+            listOf(
+                ProductSizeOption(10, "10 ml", priceCop),
+                ProductSizeOption(30, "30 ml", (priceCop * 2.1).toLong()),
+                ProductSizeOption(50, "50 ml", (priceCop * 3.1).toLong()),
+                ProductSizeOption(100, "100 ml", (priceCop * 5.0).toLong()),
+            )
+        } else {
+            emptyList()
+        }
+        val effectiveMeasures = exactMeasures.ifBlank {
+            when (universe) {
+                ProductUniverse.FRAGRANCE -> "Extrait 25% · 10 ml (0.34 fl oz), 30 ml (1.0 fl oz), 50 ml (1.7 fl oz), 100 ml (3.4 fl oz)"
+                ProductUniverse.SUPPLEMENT -> "Contenido neto especificado por presentación · Dosificación exacta en etiqueta"
+                ProductUniverse.TRAINING -> "Programa digital personalizado · Seguimiento semanal con métricas"
+            }
+        }
         productDao.upsert(
             ProductEntity(
                 id = id,
@@ -306,19 +404,20 @@ class EsenzaRepository(
                 universeName = universe.name,
                 categoryLabel = categoryLabel,
                 genderName = GenderCategory.UNISEX.name,
-                inspiredBy = "",
+                inspiredBy = inspiredBy,
+                exactMeasures = effectiveMeasures,
                 description = description,
                 highlights = listOf("Edición Boutique", "Stock local"),
                 olfactoryTop = "",
                 olfactoryHeart = "",
                 olfactoryBase = "",
                 intensityLevel = 4,
-                longevityText = "",
+                longevityText = if (universe == ProductUniverse.FRAGRANCE) "10 - 12 horas" else "",
                 rating = 5.0f,
                 reviewCount = 1,
                 badgeTag = badgeTag,
                 isDiscounted = false,
-                sizes = emptyList(),
+                sizes = effectiveSizes,
                 basePriceCop = priceCop,
                 accentTintHex = 0xFFC9A961,
                 imageUri = imageUri,
@@ -336,8 +435,9 @@ class EsenzaRepository(
             categoryLabel = "HOMBRE · EXTRAIT DE PARFUM",
             genderName = GenderCategory.HOMBRE.name,
             inspiredBy = "Inspirado en Sauvage",
-            description = "Estela magnética de bergamota calabresa, pimienta de Sichuan y ambroxan amaderado de alta fijación.",
-            highlights = listOf("Fijación +10h", "Alta proyección", "Maceración artesanal"),
+            exactMeasures = "Concentración 28% Extrait · 10 ml (0.34 fl oz · 140 sprays), 30 ml (1.0 fl oz · 420 sprays), 50 ml (1.7 fl oz · 700 sprays), 100 ml (3.4 fl oz · 1.400 sprays)",
+            description = "Extrait de Parfum al 28% de concentración oleosa. Estela magnética de bergamota calabresa, pimienta de Sichuan y ambroxan amaderado. Disponible en 10 ml (0.34 fl oz / ~140 atomizaciones), 30 ml (1.0 fl oz / ~420), 50 ml (1.7 fl oz / ~700) y 100 ml (3.4 fl oz / ~1.400).",
+            highlights = listOf("Fijación +10h", "28% Extrait", "10–100 ml exactos"),
             olfactoryTop = "Bergamota de Calabria, Pimienta Rosa",
             olfactoryHeart = "Lavanda Silvestre, Geranio, Vetiver",
             olfactoryBase = "Ambroxan, Cedro Negro, Ládano",
@@ -364,8 +464,9 @@ class EsenzaRepository(
             categoryLabel = "UNISEX · OUD DE AUTOR",
             genderName = GenderCategory.UNISEX.name,
             inspiredBy = "Inspirado en Oud Wood",
-            description = "Madera de agar ahumada envuelta en cardamomo especiado, sándalo cremoso y vainilla oscura.",
-            highlights = listOf("Edición Oro", "Oud Ahumado", "Larga duración"),
+            exactMeasures = "Concentración 30% Oud Extrait · 10 ml (0.34 fl oz), 30 ml (1.0 fl oz), 50 ml (1.7 fl oz), 100 ml (3.4 fl oz) · Atomizador micro-bruma 0.07 ml/spray",
+            description = "Concentración pura del 30% en madera de agar ahumada, cardamomo especiado, sándalo cremoso y vainilla oscura. Presentaciones selladas de 10 ml (9.2 cm bolso), 30 ml, 50 ml y 100 ml con atomizador de alta precisión (0.07 ml por pulsación).",
+            highlights = listOf("30% Concentración", "Oud Ahumado", "12+ horas en piel"),
             olfactoryTop = "Cardamomo Negro, Palo de Rosa",
             olfactoryHeart = "Madera de Oud, Sándalo Australiano",
             olfactoryBase = "Haba Tonka, Ámbar Seco, Vetiver",
@@ -392,8 +493,9 @@ class EsenzaRepository(
             categoryLabel = "MUJER · FLORAL CHYPRE",
             genderName = GenderCategory.MUJER.name,
             inspiredBy = "Inspirado en Miss Dior",
-            description = "Bouquet aterciopelado de rosa de Grasse, peonía luminosa y almizcle blanco sedoso.",
-            highlights = listOf("Elegancia diaria", "Floral aterciopelado", "Fijación 9h"),
+            exactMeasures = "Concentración 24% Eau de Parfum Intense · 10 ml (0.34 fl oz), 30 ml (1.0 fl oz), 50 ml (1.7 fl oz), 100 ml (3.4 fl oz)",
+            description = "Bouquet aterciopelado al 24% de concentración con rosa de Grasse, peonía luminosa y almizcle blanco sedoso. Envasado al vacío en vidrio UV en 10 ml (140 sprays), 30 ml (420 sprays), 50 ml (700 sprays) y 100 ml (1.400 sprays).",
+            highlights = listOf("24% EDP Intense", "Vidrio UV sellado", "Fijación 9h+"),
             olfactoryTop = "Mandarina Sanguina, Pera Fresca",
             olfactoryHeart = "Rosa Centifolia, Peonía, Lirio",
             olfactoryBase = "Almizcle Blanco, Pachulí Suave",
@@ -420,8 +522,9 @@ class EsenzaRepository(
             categoryLabel = "MUJER · ORIENTAL GOURMAND",
             genderName = GenderCategory.MUJER.name,
             inspiredBy = "Inspirado en Black Opium",
-            description = "Café espresso recién molido fundido con vainilla de Madagascar, flor de azahar y cedro.",
-            highlights = listOf("Noche & Gala", "Vainilla Bourbon", "Adicción intensa"),
+            exactMeasures = "Concentración 27% Extrait Gourmand · 10 ml (0.34 fl oz), 30 ml (1.0 fl oz), 50 ml (1.7 fl oz), 100 ml (3.4 fl oz)",
+            description = "Fórmula de alta densidad (27% esencia pura): café espresso recién molido fundido con vainilla de Madagascar, flor de azahar y cedro. Frascos medidos con precisión de 10 ml, 30 ml, 50 ml y 100 ml.",
+            highlights = listOf("27% Extrait", "Vainilla Bourbon", "Proyección 1.5 m"),
             olfactoryTop = "Pimienta Rosa, Flor de Naranjo",
             olfactoryHeart = "Café Negro, Jazmín Sambac",
             olfactoryBase = "Vainilla Negra, Pachulí, Cedro",
@@ -448,8 +551,9 @@ class EsenzaRepository(
             categoryLabel = "HOMBRE · AMADERADO AROMÁTICO",
             genderName = GenderCategory.HOMBRE.name,
             inspiredBy = "Inspirado en Bleu de Chanel",
-            description = "Frescura cítrica cristalina sobre incienso noble, jengibre y sándalo de Nueva Caledonia.",
-            highlights = listOf("Versátil 24/7", "Firma ejecutiva", "Estela limpia"),
+            exactMeasures = "Concentración 25% Parfum · 10 ml (0.34 fl oz), 30 ml (1.0 fl oz), 50 ml (1.7 fl oz), 100 ml (3.4 fl oz)",
+            description = "Parfum equilibrado al 25% con frescura cítrica cristalina sobre incienso noble, jengibre y sándalo de Nueva Caledonia. Presentaciones exactas de 10 ml (viaje), 30 ml, 50 ml y 100 ml.",
+            highlights = listOf("25% Parfum", "Maceración 30 días", "Estela limpia 10h"),
             olfactoryTop = "Pomelo, Limón Siciliano, Menta",
             olfactoryHeart = "Jengibre, Nuez Moscada, Jazmín",
             olfactoryBase = "Incienso, Sándalo, Cedro",
@@ -476,8 +580,9 @@ class EsenzaRepository(
             categoryLabel = "UNISEX · CUERO & SÁNDALO",
             genderName = GenderCategory.UNISEX.name,
             inspiredBy = "Inspirado en Santal 33",
-            description = "Acorde icónico de sándalo cremoso, cuero suave, iris empolvado y papiro especiado.",
-            highlights = listOf("Nicho Unisex", "Pureza botánica", "Alta concentración"),
+            exactMeasures = "Concentración 28% Niche Extrait · 10 ml (0.34 fl oz), 30 ml (1.0 fl oz), 50 ml (1.7 fl oz), 100 ml (3.4 fl oz)",
+            description = "Acorde icónico al 28% de sándalo cremoso, cuero suave, iris empolvado y papiro especiado. Calibrado en formatos exactos de 10 ml (140 aplicaciones), 30 ml, 50 ml y 100 ml.",
+            highlights = listOf("28% Niche Extrait", "Pureza botánica", "4 tamaños reales"),
             olfactoryTop = "Cardamomo, Violeta, Iris",
             olfactoryHeart = "Sándalo, Cedro de Virginia",
             olfactoryBase = "Cuero Blanco, Papiro, Ámbar",
@@ -503,11 +608,12 @@ class EsenzaRepository(
             id = "sup_ignite",
             name = "Pre-Entreno Ignite",
             universeName = ProductUniverse.SUPPLEMENT.name,
-            categoryLabel = "30 SERVICIOS · FOCO EXTREMO",
+            categoryLabel = "360 G NETOS · 30 SERVICIOS",
             genderName = GenderCategory.UNISEX.name,
-            inspiredBy = "",
-            description = "Matriz de L-Citrulina, Beta-Alanina y cafeína anhidra para congestión muscular y enfoque láser.",
-            highlights = listOf("6g Citrulina", "Energía sostenida", "Sin crash"),
+            inspiredBy = "DRAKO Nitro Formula",
+            exactMeasures = "Peso neto 360 g · 30 servicios de 12 g (1 scoop) · 6.000 mg L-Citrulina, 3.200 mg Beta-Alanina, 200 mg Cafeína",
+            description = "Envase de 360 g netos con 30 servicios exactos de 12 g (1 scoop raso). Cada dosis aporta 6.000 mg de L-Citrulina Malato, 3.200 mg de Beta-Alanina y 200 mg de cafeína anhidra para congestión muscular sin bajón.",
+            highlights = listOf("360 g · 30 serv", "6.000 mg Citrulina", "12 g por scoop"),
             olfactoryTop = "",
             olfactoryHeart = "",
             olfactoryBase = "",
@@ -526,11 +632,12 @@ class EsenzaRepository(
             id = "sup_shaker",
             name = "Shaker Premium",
             universeName = ProductUniverse.SUPPLEMENT.name,
-            categoryLabel = "700 ML · ACERO & ORO",
+            categoryLabel = "700 ML · 22.5 × 9.5 CM",
             genderName = GenderCategory.UNISEX.name,
-            inspiredBy = "",
-            description = "Mezclador hermético libre de BPA con rejilla silenciosa y compartimento inferior para dosis.",
-            highlights = listOf("Antifugas 100%", "Acabado mate", "700 ml"),
+            inspiredBy = "DRAKO Gear",
+            exactMeasures = "Capacidad 700 ml (24 oz) + compartimento polvo 120 ml · Altura 22.5 cm × Diámetro 9.5 cm · Peso 210 g",
+            description = "Vaso mezclador hermético libre de BPA de 700 ml (24 oz) con rosca de 22.5 cm de alto × 9.5 cm de diámetro, rejilla mezcladora silenciosa de 65 mm y compartimento inferior enroscable de 120 ml (~60 g de polvo).",
+            highlights = listOf("700 ml (24 oz)", "22.5 × 9.5 cm", "Extra 120 ml base"),
             olfactoryTop = "",
             olfactoryHeart = "",
             olfactoryBase = "",
@@ -549,11 +656,12 @@ class EsenzaRepository(
             id = "sup_bcaa_elite",
             name = "BCAA Recovery Elite",
             universeName = ProductUniverse.SUPPLEMENT.name,
-            categoryLabel = "30 SERVICIOS · 2:1:1 + ELECTRO",
+            categoryLabel = "390 G NETOS · 30 SERVICIOS",
             genderName = GenderCategory.UNISEX.name,
-            inspiredBy = "",
-            description = "Aminoácidos esenciales ramificados con electrolitos marinos para entrenar sin fatiga ni calambres.",
-            highlights = listOf("Ratio 2:1:1", "Hidratación celular", "Cero calorías"),
+            inspiredBy = "DRAKO Amino 2:1:1",
+            exactMeasures = "Peso neto 390 g · 30 servicios de 13 g · 7.000 mg BCAA (3.5 g Leucina, 1.75 g Isoleucina, 1.75 g Valina) + 1.000 mg Electrolitos",
+            description = "Tarro de 390 g netos con 30 porciones de 13 g. Entrega 7.000 mg de aminoácidos ramificados ratio exacto 2:1:1 (3.500 mg L-Leucina) más 1.000 mg de electrolitos (Sodio 300 mg, Potasio 400 mg, Magnesio 300 mg).",
+            highlights = listOf("390 g · 30 serv", "7.000 mg BCAA 2:1:1", "1.000 mg Electro"),
             olfactoryTop = "",
             olfactoryHeart = "",
             olfactoryBase = "",
@@ -572,11 +680,12 @@ class EsenzaRepository(
             id = "sup_omega3",
             name = "Omega-3 Ultra Pure",
             universeName = ProductUniverse.SUPPLEMENT.name,
-            categoryLabel = "90 CÁPSULAS · EPA/DHA",
+            categoryLabel = "90 CÁPSULAS · 1.200 MG C/U",
             genderName = GenderCategory.UNISEX.name,
-            inspiredBy = "",
-            description = "Aceite marino destilado molecularmente para salud cardiovascular, articular y cognitiva.",
-            highlights = listOf("1000mg EPA/DHA", "Sin retrogusto", "90 días"),
+            inspiredBy = "DRAKO Essentials",
+            exactMeasures = "Frasco 90 cápsulas blandas (108 g netos) · 1.200 mg aceite/cápsula · 600 mg EPA + 400 mg DHA por servicio (2 cáps.)",
+            description = "Frasco sellado con 90 cápsulas blandas de 1.200 mg c/u (108 g netos · 45–90 días). Destilado molecularmente con aporte certificado de 1.000 mg EPA/DHA totales cada 2 cápsulas (600 mg EPA + 400 mg DHA).",
+            highlights = listOf("90 cáps × 1.200 mg", "600 EPA / 400 DHA", "Sin retrogusto"),
             olfactoryTop = "",
             olfactoryHeart = "",
             olfactoryBase = "",
@@ -595,11 +704,12 @@ class EsenzaRepository(
             id = "trn_esencia_4s",
             name = "Plan Esencia 4 Semanas",
             universeName = ProductUniverse.TRAINING.name,
-            categoryLabel = "COACHING · ONLINE 1:1",
+            categoryLabel = "28 DÍAS · 4–5 SESIONES/SEM",
             genderName = GenderCategory.UNISEX.name,
-            inspiredBy = "",
-            description = "Rutina periodizada a tu biotipo, guía nutricional flexible por macros y check-in semanal por WhatsApp.",
-            highlights = listOf("Plan a medida", "Guía de macros", "Check-in semanal"),
+            inspiredBy = "WIDAX Coaching 1:1",
+            exactMeasures = "Duración 4 semanas (28 días) · 4 a 5 sesiones/sem (45–60 min) · 4 check-ins semanales + cálculo exacto kcal/macros",
+            description = "Protocolo de 28 días exactos con 4–5 entrenamientos semanales (45–60 min por sesión), distribución exacta de calorías y macronutrientes (g/kg de peso corporal) y 4 evaluaciones semanales 1:1 por WhatsApp.",
+            highlights = listOf("28 días · 4 check-ins", "45–60 min/sesión", "Macros g/kg"),
             olfactoryTop = "",
             olfactoryHeart = "",
             olfactoryBase = "",
@@ -618,11 +728,12 @@ class EsenzaRepository(
             id = "trn_transformacion_12s",
             name = "Transformación 12 Semanas",
             universeName = ProductUniverse.TRAINING.name,
-            categoryLabel = "COACHING · CAMBIO TOTAL",
+            categoryLabel = "84 DÍAS · 6 AJUSTES QUINCENALES",
             genderName = GenderCategory.UNISEX.name,
-            inspiredBy = "",
-            description = "Programa integral de recomposición corporal con ajustes quincenales, videos de técnica y soporte diario.",
-            highlights = listOf("3 meses completos", "Soporte WhatsApp", "Corrección técnica"),
+            inspiredBy = "WIDAX Recomposición Pro",
+            exactMeasures = "Duración 12 semanas (84 días) · 3 bloques de 4 semanas · 6 ajustes quincenales de cargas/macros + revisión técnica 48h",
+            description = "Programa integral de 84 días dividido en 3 mesociclos de 4 semanas. Incluye 6 reajustes quincenales de volumen, intensidad (RIR/RPE) y macros, más análisis de videos técnicos con respuesta menor a 48 horas.",
+            highlights = listOf("84 días (3 bloques)", "6 ajustes quincenales", "Control RIR/RPE"),
             olfactoryTop = "",
             olfactoryHeart = "",
             olfactoryBase = "",
@@ -641,11 +752,12 @@ class EsenzaRepository(
             id = "trn_elite_stack",
             name = "Coaching Élite + Stack",
             universeName = ProductUniverse.TRAINING.name,
-            categoryLabel = "VIP · ENTRENO + SUPLEMENTOS",
-            genderName = GenderCategory.UNISEX.name,
-            inspiredBy = "",
-            description = "Asesoría mensual VIP más Creatina Monohidratada y asesoría de suplementación según tus metas.",
-            highlights = listOf("Incluye Creatina", "Acceso prioritario", "Protocolo completo"),
+            categoryLabel = "30 DÍAS VIP + CREATINA 300 G",
+            genderName = ProductUniverse.TRAINING.name,
+            inspiredBy = "WIDAX × DRAKO Bundle",
+            exactMeasures = "30 días coaching prioritario + Creatina 300 g (100 servicios de 3.000 mg) · Respuesta < 12h + protocolo timing",
+            description = "Membresía mensual VIP de 30 días junto a 1 tarro físico de Creatina Monohidratada de 300 g (100 servicios exactos de 3.000 mg), guía de timing peri-entreno y soporte prioritario diario.",
+            highlights = listOf("Incluye 300 g Creatina", "30 días soporte VIP", "Timing exacto"),
             olfactoryTop = "",
             olfactoryHeart = "",
             olfactoryBase = "",
@@ -669,8 +781,9 @@ class EsenzaRepository(
         categoryLabel = "2, 4 Y 10 LB · GANADOR DE PESO",
         genderName = GenderCategory.UNISEX.name,
         inspiredBy = "Smart Nutrition · Vainilla",
-        description = "Proteína hipercalórica ganadora de peso Smart Nutrition (150 g por servicio). Ideal para aumentar masa muscular con presentaciones de 2 lb, 4 lb y 10 lb.",
-        highlights = listOf("150 g por servicio", "Smart Nutrition", "2 lb · 4 lb · 10 lb"),
+        exactMeasures = "Servicio 150 g (3 scoops · 600 kcal · 40 g proteína) · Formatos: 2 lb (908 g · 6 serv), 4 lb (1.816 g · 12 serv), 10 lb (4.540 g · 30 serv)",
+        description = "Proteína hipercalórica Smart Nutrition de 150 g por servicio (3 scoops = 600 kcal y 40 g de proteína). Pesos netos exactos: bolsa 2 lb (908 g / 6 serv), tarro 4 lb (1.816 g / 12 serv) y bolsa 10 lb (4.540 g / 30 serv).",
+        highlights = listOf("150 g (3 scoops)", "908 g / 1.816 g / 4.540 g", "40 g proteína/serv"),
         olfactoryTop = "",
         olfactoryHeart = "",
         olfactoryBase = "",
@@ -681,9 +794,9 @@ class EsenzaRepository(
         badgeTag = "Top Ventas",
         isDiscounted = false,
         sizes = listOf(
-            ProductSizeOption(2, "2 lb", 89_000L),
-            ProductSizeOption(4, "4 lb", 159_000L),
-            ProductSizeOption(10, "10 lb", 329_000L),
+            ProductSizeOption(2, "2 lb (908 g)", 89_000L),
+            ProductSizeOption(4, "4 lb (1.81 kg)", 159_000L),
+            ProductSizeOption(10, "10 lb (4.54 kg)", 329_000L),
         ),
         basePriceCop = 89_000L,
         accentTintHex = 0xFFD94A38,
@@ -698,8 +811,9 @@ class EsenzaRepository(
         categoryLabel = "50 Y 100 SERVICIOS · MICRONIZADA",
         genderName = GenderCategory.UNISEX.name,
         inspiredBy = "Creatine Monohydrate 3000",
-        description = "Creatina Monohidratada micronizada de 3000 mg por porción (Healthy Sports). Máxima fuerza explosiva, rendimiento y recuperación muscular.",
-        highlights = listOf("3000 mg por porción", "50 y 100 servicios", "Micronizada pura"),
+        exactMeasures = "Dosis 3.000 mg (3 g · 1 scoop raso) · 50 servicios (150 g netos) y 100 servicios (300 g netos) · Pureza 99.9% malla 200",
+        description = "Creatina Monohidratada micronizada malla 200 de 3.000 mg (3 g exactos por scoop). Disponible en tarro de 50 servicios (150 g peso neto) y 100 servicios (300 g peso neto) con cuchara dosificadora interna.",
+        highlights = listOf("3.000 mg (3 g) scoop", "150 g (50) / 300 g (100)", "Micronizada 99.9%"),
         olfactoryTop = "",
         olfactoryHeart = "",
         olfactoryBase = "",
@@ -710,8 +824,8 @@ class EsenzaRepository(
         badgeTag = "Más Vendida",
         isDiscounted = false,
         sizes = listOf(
-            ProductSizeOption(50, "50 servicios", 85_000L),
-            ProductSizeOption(100, "100 servicios", 145_000L),
+            ProductSizeOption(50, "50 serv (150 g)", 85_000L),
+            ProductSizeOption(100, "100 serv (300 g)", 145_000L),
         ),
         basePriceCop = 85_000L,
         accentTintHex = 0xFFE68A2E,

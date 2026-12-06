@@ -81,6 +81,7 @@ import com.example.auth.attemptAutoSignIn
 import com.example.auth.authStateFlow
 import com.example.auth.signOut
 import com.example.data.model.CurrencyFormatter
+import com.example.data.model.EcosystemCompany
 import com.example.data.repository.EsenzaRepository
 import com.example.ui.components.CartBottomSheet
 import com.example.ui.components.CheckoutBottomSheet
@@ -186,7 +187,7 @@ private fun EsenzaStorefrontContent(
         }
     }
 
-    EsenzaTheme(accentHex = state.storeConfig.accentHex) {
+    EsenzaTheme(accentHex = state.effectiveHeaderAccentHex) {
         val accent = LocalEsenzaAccent.current.accent
         val borderSubtle = LocalEsenzaAccent.current.borderSubtle
         val hasOpenModal = state.isCartOpen ||
@@ -219,7 +220,49 @@ private fun EsenzaStorefrontContent(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            EsenzaBrandLogo(brandName = state.storeConfig.brandName)
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                EsenzaBrandLogo(
+                                    brandName = state.effectiveHeaderBrandName,
+                                    subtitle = state.effectiveHeaderDivision,
+                                    useDrakoEmblem = state.adminSelectedCompany == EcosystemCompany.DRAKO,
+                                )
+                                if (state.adminSelectedCompany != EcosystemCompany.ALL || isAdminRoute) {
+                                    Surface(
+                                        shape = RoundedCornerShape(99.dp),
+                                        color = accent.copy(alpha = 0.14f),
+                                        border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
+                                        modifier = Modifier.testTag("top_active_brand_pill"),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(7.dp)
+                                                    .clip(CircleShape)
+                                                    .background(accent),
+                                            )
+                                            Text(
+                                                text = when (state.adminSelectedCompany) {
+                                                    EcosystemCompany.ALL -> "GLOBAL"
+                                                    EcosystemCompany.WIDAX_PERFORMANCE -> "WIDAX"
+                                                    else -> state.adminSelectedCompany.shortLabel
+                                                },
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                                color = accent,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
 
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),

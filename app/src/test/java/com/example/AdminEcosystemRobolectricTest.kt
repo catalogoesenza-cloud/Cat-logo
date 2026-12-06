@@ -23,6 +23,7 @@ import com.example.data.model.EcosystemCompany
 import com.example.data.model.ProductUniverse
 import com.example.data.repository.EsenzaRepository
 import com.example.ui.components.AdminScreen
+import com.example.ui.screens.HomeScreen
 import com.example.ui.state.EsenzaUiState
 import com.example.ui.state.EsenzaViewModel
 import com.example.ui.theme.EsenzaTheme
@@ -88,7 +89,11 @@ class AdminEcosystemRobolectricTest {
         var latestState = EsenzaUiState()
         try {
             val repository = EsenzaRepository(db, EsenzaDataStore(context))
-            runBlocking(Dispatchers.IO) { repository.initializeDefaults() }
+            runBlocking(Dispatchers.IO) {
+                repository.setAdminSelectedCompanyName(EcosystemCompany.ALL.name)
+                repository.setAdminSelectedTabName("STORE")
+                repository.initializeDefaults()
+            }
             val viewModel = createTestViewModel(repository, store)
             testScope.launch { viewModel.uiState.collect { latestState = it } }
 
@@ -149,7 +154,11 @@ class AdminEcosystemRobolectricTest {
             .build()
         val store = ViewModelStore()
         val repository = EsenzaRepository(db, EsenzaDataStore(context))
-        runBlocking(Dispatchers.IO) { repository.initializeDefaults() }
+        runBlocking(Dispatchers.IO) {
+            repository.setAdminSelectedCompanyName(EcosystemCompany.ALL.name)
+            repository.setAdminSelectedTabName("STORE")
+            repository.initializeDefaults()
+        }
         val viewModel = createTestViewModel(repository, store)
         var openedPublicCompany: EcosystemCompany? = null
 
@@ -226,6 +235,188 @@ class AdminEcosystemRobolectricTest {
             composeRule.onNodeWithTag("admin_eco_open_public").performScrollTo().performClick()
             assertEquals(EcosystemCompany.WIDAX_PERFORMANCE, openedPublicCompany)
         } finally {
+            store.clear()
+            db.close()
+        }
+    }
+
+    @Test
+    fun `unified admin sidebar switches brand catalogs in real time and persists header branding`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, EsenzaDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val dataStore = EsenzaDataStore(context)
+        val firstStore = ViewModelStore()
+        val secondStore = ViewModelStore()
+        val repository = EsenzaRepository(db, dataStore)
+        runBlocking(Dispatchers.IO) {
+            repository.setAdminSelectedCompanyName(EcosystemCompany.ALL.name)
+            repository.setAdminSelectedTabName("STORE")
+            repository.initializeDefaults()
+        }
+        val firstVm = createTestViewModel(repository, firstStore)
+
+        try {
+            composeRule.setContent {
+                val state by firstVm.uiState.collectAsStateWithLifecycle()
+                EsenzaTheme(accentHex = state.effectiveHeaderAccentHex) {
+                    AdminScreen(
+                        state = state,
+                        viewModel = firstVm,
+                        onGoToFragranceCatalog = {},
+                        onOpenEcosystemPublicView = {},
+                        onLockAndExit = {},
+                    )
+                }
+            }
+
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                firstVm.uiState.value.products.isNotEmpty()
+            }
+
+            // Unlock admin panel
+            composeRule.onNodeWithTag("admin_pin_input").performScrollTo().performTextReplacement("2398")
+            composeRule.onNodeWithTag("admin_pin_submit").performScrollTo().performClick()
+
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                composeRule.onAllNodesWithTag("admin_persisting_header").fetchSemanticsNodes().isNotEmpty()
+            }
+
+            // Open unified admin navigation sidebar on compact width
+            composeRule.onNodeWithTag("admin_sidebar_toggle").performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                composeRule.onAllNodesWithTag("admin_unified_sidebar").fetchSemanticsNodes().isNotEmpty()
+            }
+
+            // Click DRAKO brand catalog inside unified sidebar -> switches to DRAKO + Catalog tab
+            composeRule.onNodeWithTag("admin_sidebar_brand_drako").performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                firstVm.uiState.value.adminSelectedCompany == EcosystemCompany.DRAKO &&
+                    composeRule.onAllNodesWithTag("admin_catalog_scope_label").fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals("DRAKO", firstVm.uiState.value.effectiveHeaderBrandName)
+            assertEquals("#C95D5D", firstVm.uiState.value.effectiveHeaderAccentHex)
+            composeRule.onNodeWithTag("admin_persisting_header_title").assertTextContains("DRAKO Suplementos")
+            composeRule.onNodeWithTag("admin_catalog_scope_label")
+                .assertTextContains("DRAKO Suplementos · 6 productos en división")
+
+            // Re-open unified sidebar and switch to WIDAX Performance catalog
+            composeRule.onNodeWithTag("admin_sidebar_toggle").performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                composeRule.onAllNodesWithTag("admin_sidebar_brand_widax_performance").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("admin_sidebar_brand_widax_performance").performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                firstVm.uiState.value.adminSelectedCompany == EcosystemCompany.WIDAX_PERFORMANCE
+            }
+            assertEquals("WIDAX", firstVm.uiState.value.effectiveHeaderBrandName)
+            assertEquals("#4CA67A", firstVm.uiState.value.effectiveHeaderAccentHex)
+            composeRule.onNodeWithTag("admin_persisting_header_title").assertTextContains("WIDAX Performance")
+
+            // Verify DataStore persistence across a fresh ViewModel instance
+            val persistedVm = createTestViewModel(repository, secondStore)
+            val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+            var restored = EsenzaUiState()
+            val collectJob = testScope.launch { persistedVm.uiState.collect { restored = it } }
+            try {
+                val restoredState = awaitUiState(provider = { restored }) {
+                    it.adminSelectedCompany == EcosystemCompany.WIDAX_PERFORMANCE
+                }
+                assertEquals("WIDAX", restoredState.effectiveHeaderBrandName)
+                assertEquals("#4CA67A", restoredState.effectiveHeaderAccentHex)
+            } finally {
+                collectJob.cancel()
+                testScope.cancel()
+            }
+        } finally {
+            runBlocking(Dispatchers.IO) {
+                repository.setAdminSelectedCompanyName(EcosystemCompany.ALL.name)
+                repository.setAdminSelectedTabName("STORE")
+            }
+            firstStore.clear()
+            secondStore.clear()
+            db.close()
+        }
+    }
+
+    @Test
+    fun `universal product edit delete esenza presentation photo and no footer admin button`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, EsenzaDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val store = ViewModelStore()
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        var latestState = EsenzaUiState()
+        try {
+            val repository = EsenzaRepository(db, EsenzaDataStore(context))
+            runBlocking(Dispatchers.IO) {
+                repository.setAdminSelectedCompanyName(EcosystemCompany.ESENZA.name)
+                repository.setAdminSelectedTabName("CATALOG")
+                repository.initializeDefaults()
+            }
+            val viewModel = createTestViewModel(repository, store)
+            testScope.launch { viewModel.uiState.collect { latestState = it } }
+
+            val seeded = awaitUiState(provider = { latestState }) { it.products.size == 15 }
+            val noir = seeded.products.first { it.id == "frag_noir_absolu" }
+            assertTrue(noir.exactMeasures.contains("28% Extrait"))
+
+            // Edit built-in product name and exactMeasures
+            viewModel.updateProduct(
+                noir.copy(
+                    name = "Noir Absolu Edición Prive",
+                    exactMeasures = "30% Extrait · 50 ml (1.7 fl oz · 700 sprays)",
+                )
+            )
+            val afterEdit = awaitUiState(provider = { latestState }) { state ->
+                state.products.any {
+                    it.id == "frag_noir_absolu" &&
+                        it.name == "Noir Absolu Edición Prive" &&
+                        it.exactMeasures.contains("30% Extrait")
+                }
+            }
+            assertEquals(15, afterEdit.products.size)
+
+            // Mount presentation-specific photo on 50 ml slot (index 2)
+            viewModel.updateProductPresentationPhoto("frag_noir_absolu", 2, "file:///tmp/noir_50ml.jpg")
+            val afterPresPhoto = awaitUiState(provider = { latestState }) { state ->
+                val prod = state.products.firstOrNull { it.id == "frag_noir_absolu" }
+                prod != null && prod.sizes.getOrNull(2)?.imageUri == "file:///tmp/noir_50ml.jpg"
+            }
+            assertEquals(
+                "file:///tmp/noir_50ml.jpg",
+                afterPresPhoto.products.first { it.id == "frag_noir_absolu" }.sizes[2].imageUri,
+            )
+
+            // Delete a built-in product cleanly
+            viewModel.deleteProduct("sup_shaker")
+            val afterDelete = awaitUiState(provider = { latestState }) { state ->
+                state.products.none { it.id == "sup_shaker" }
+            }
+            assertEquals(14, afterDelete.products.size)
+
+            // Render HomeScreen and assert bottom footer_admin_button was removed
+            composeRule.setContent {
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                EsenzaTheme(accentHex = state.storeConfig.accentHex) {
+                    HomeScreen(state = state, viewModel = viewModel)
+                }
+            }
+            composeRule.waitForIdle()
+            assertEquals(
+                0,
+                composeRule.onAllNodesWithTag("footer_admin_button").fetchSemanticsNodes().size,
+            )
+        } finally {
+            testScope.cancel()
             store.clear()
             db.close()
         }

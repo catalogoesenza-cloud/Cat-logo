@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -55,25 +56,35 @@ import com.example.ui.theme.LocalEsenzaAccent
 import com.example.ui.theme.MutedGray
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.PlayfairDisplayFamily
+import java.io.File
 import kotlin.math.max
 
 @Composable
 fun ProductArtwork(
     product: Product,
     modifier: Modifier = Modifier,
+    overrideImageUri: String = "",
 ) {
     val accent = LocalEsenzaAccent.current.accent
     val accentLight = LocalEsenzaAccent.current.accentLight
     val tintColor = remember(product.accentTintHex) { Color(product.accentTintHex) }
+    val activeUri = overrideImageUri.ifBlank { product.imageUri }
 
-    if (product.imageUri.isNotBlank()) {
-        val bundledResId = when (product.imageUri) {
+    if (activeUri.isNotBlank()) {
+        val bundledResId = when (activeUri) {
             "drawable://creatina_healthy_sports" -> R.drawable.creatina_healthy_sports
             "drawable://mass_evolution" -> R.drawable.mass_evolution
             "drawable://drako_banner" -> R.drawable.drako_banner
             else -> null
         }
         val context = LocalContext.current
+        val coilData: Any = remember(activeUri) {
+            if (activeUri.startsWith("file://")) {
+                File(Uri.parse(activeUri).path ?: activeUri.removePrefix("file://"))
+            } else {
+                activeUri
+            }
+        }
         Box(
             modifier = modifier.background(Color(0xFF0C0C0C)),
         ) {
@@ -87,7 +98,7 @@ fun ProductArtwork(
             } else {
                 AsyncImage(
                     model = ImageRequest.Builder(context)
-                        .data(product.imageUri)
+                        .data(coilData)
                         .crossfade(true)
                         .build(),
                     contentDescription = product.name,

@@ -78,6 +78,7 @@ import kotlinx.coroutines.delay
 import com.example.R
 import com.example.data.model.CatalogSortOption
 import com.example.data.model.CurrencyFormatter
+import com.example.data.model.EcosystemCompany
 import com.example.data.model.GenderCategory
 import com.example.data.model.Product
 import com.example.data.model.ProductUniverse
@@ -90,6 +91,7 @@ import com.example.ui.components.OfferCountdownBanner
 import com.example.ui.components.ProductArtwork
 import com.example.ui.components.ProductCard
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.TopBusinessBackdrop
 import com.example.ui.components.TrustStrip
 import com.example.ui.components.WidaxCommunityBanner
 import com.example.ui.components.WidaxGroupLogoBadge
@@ -479,16 +481,6 @@ fun HomeScreen(
                         color = MutedGray,
                         textAlign = TextAlign.Center,
                     )
-                    TextButton(
-                        onClick = onOpenAdmin,
-                        modifier = Modifier.testTag("footer_admin_button"),
-                    ) {
-                        Text(
-                            text = "ACCESO ADMIN",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MutedGray.copy(alpha = 0.7f),
-                        )
-                    }
                 }
             }
         }
@@ -626,6 +618,11 @@ fun CatalogScreen(
         }
         val horizontalPadding = if (maxWidth >= 600.dp) 24.dp else 16.dp
         val gridSpacing = if (maxWidth >= 600.dp) 16.dp else 12.dp
+
+        TopBusinessBackdrop(
+            company = EcosystemCompany.fromUniverse(state.selectedUniverse),
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),

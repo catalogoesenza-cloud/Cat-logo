@@ -1,11 +1,15 @@
 package com.example.ui.theme
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -31,7 +35,12 @@ fun EsenzaTheme(
     accentHex: String = "#C9A961",
     content: @Composable () -> Unit,
 ) {
-    val accent = parseHexColor(accentHex, GoldPrimary)
+    val targetAccent = parseHexColor(accentHex, GoldPrimary)
+    val accent by animateColorAsState(
+        targetValue = targetAccent,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "esenzaThemeAccent",
+    )
     val accentLight = mixAccentLight(accent, 0.42f)
     val borderSubtle = accent.copy(alpha = 0.28f)
 

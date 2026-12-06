@@ -61,6 +61,7 @@ data class ProductSizeOption(
     val value: Int,
     val label: String,
     val priceCop: Long,
+    val imageUri: String = "",
 )
 
 data class Product(
@@ -70,6 +71,7 @@ data class Product(
     val categoryLabel: String,
     val gender: GenderCategory = GenderCategory.UNISEX,
     val inspiredBy: String = "",
+    val exactMeasures: String = "",
     val description: String,
     val highlights: List<String> = emptyList(),
     val olfactoryTop: String = "",

@@ -43,12 +43,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.CurrencyFormatter
+import com.example.data.model.EcosystemCompany
 import com.example.data.model.OrderRecord
 import com.example.data.model.ProductUniverse
 import com.example.data.model.TrainingGoal
 import com.example.ui.components.GoldGradientButton
 import com.example.ui.components.ProductCard
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.TopBusinessBackdrop
 import com.example.ui.components.WidaxCommunityBanner
 import com.example.ui.components.WidaxGroupLogoBadge
 import com.example.ui.state.EsenzaUiState
@@ -84,11 +86,16 @@ fun TrainingScreen(
     val recSup = state.products.find { it.id == goal.recommendedSupplementId }
     val recFrag = state.products.find { it.id == goal.recommendedFragranceId }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 84.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
+        TopBusinessBackdrop(
+            company = EcosystemCompany.WIDAX_PERFORMANCE,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 84.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
         item {
             SectionHeader(
                 titleLeading = "Entrenamiento",
@@ -287,6 +294,7 @@ fun TrainingScreen(
                 compact = true,
             )
         }
+    }
     }
 }
 

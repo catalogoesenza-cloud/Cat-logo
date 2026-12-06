@@ -39,6 +39,8 @@ class EsenzaDataStore(private val context: Context) {
         val USER_CITY = stringPreferencesKey("user_city")
         val USER_ADDRESS = stringPreferencesKey("user_address")
         val USER_PAYMENT = stringPreferencesKey("user_payment")
+        val ADMIN_SELECTED_COMPANY = stringPreferencesKey("admin_selected_company")
+        val ADMIN_SELECTED_TAB = stringPreferencesKey("admin_selected_tab")
     }
 
     val storeConfig: Flow<StoreConfig> = context.esenzaDataStore.data.map { prefs ->
@@ -142,6 +144,26 @@ class EsenzaDataStore(private val context: Context) {
             prefs[Keys.USER_CITY] = details.city.trim().ifBlank { "Medellín" }
             prefs[Keys.USER_ADDRESS] = details.address.trim()
             prefs[Keys.USER_PAYMENT] = details.preferredPaymentMethod.trim().ifBlank { "Pago contra entrega" }
+        }
+    }
+
+    val adminSelectedCompanyName: Flow<String> = context.esenzaDataStore.data.map { prefs ->
+        prefs[Keys.ADMIN_SELECTED_COMPANY] ?: "ALL"
+    }
+
+    val adminSelectedTabName: Flow<String> = context.esenzaDataStore.data.map { prefs ->
+        prefs[Keys.ADMIN_SELECTED_TAB] ?: "STORE"
+    }
+
+    suspend fun setAdminSelectedCompanyName(name: String) {
+        context.esenzaDataStore.edit { prefs ->
+            prefs[Keys.ADMIN_SELECTED_COMPANY] = name
+        }
+    }
+
+    suspend fun setAdminSelectedTabName(name: String) {
+        context.esenzaDataStore.edit { prefs ->
+            prefs[Keys.ADMIN_SELECTED_TAB] = name
         }
     }
 }

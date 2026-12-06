@@ -1,9 +1,11 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -51,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
@@ -140,6 +143,52 @@ fun WidaxGroupLogoBadge(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape((cornerRadius - 2.dp).coerceAtLeast(4.dp))),
+        )
+    }
+}
+
+@Composable
+fun TopBusinessBackdrop(
+    company: EcosystemCompany,
+    modifier: Modifier = Modifier,
+) {
+    val isDrako = company == EcosystemCompany.DRAKO
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp))
+            .testTag("top_business_backdrop_${company.name.lowercase()}"),
+    ) {
+        Crossfade(
+            targetState = isDrako,
+            animationSpec = tween(durationMillis = 320),
+            label = "topBusinessBackdropLogo",
+        ) { drakoActive ->
+            Image(
+                painter = painterResource(
+                    id = if (drakoActive) R.drawable.drako_logo else R.drawable.widax_group_logo
+                ),
+                contentDescription = null,
+                contentScale = if (drakoActive) ContentScale.Crop else ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(176.dp)
+                    .alpha(if (drakoActive) 0.22f else 0.18f),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            ObsidianBg.copy(alpha = 0.25f),
+                            ObsidianBg.copy(alpha = 0.72f),
+                            ObsidianBg,
+                        )
+                    )
+                ),
         )
     }
 }
@@ -484,6 +533,8 @@ fun DrakoCrestMedallion(
 fun EsenzaBrandLogo(
     brandName: String,
     modifier: Modifier = Modifier,
+    subtitle: String = "ALTA PERFUMERÍA & RENDIMIENTO",
+    useDrakoEmblem: Boolean = false,
 ) {
     val accent = LocalEsenzaAccent.current.accent
     val clean = brandName.trim().ifEmpty { "ESENZA" }.uppercase()
@@ -505,7 +556,11 @@ fun EsenzaBrandLogo(
         horizontalArrangement = Arrangement.spacedBy(9.dp),
         modifier = modifier,
     ) {
-        WidaxGroupLogoBadge(width = 48.dp, height = 32.dp, cornerRadius = 8.dp)
+        if (useDrakoEmblem) {
+            DrakoLogoBadge(size = 38.dp, cornerRadius = 8.dp)
+        } else {
+            WidaxGroupLogoBadge(width = 48.dp, height = 32.dp, cornerRadius = 8.dp)
+        }
         Column {
             Text(
                 text = annotated,
@@ -518,7 +573,7 @@ fun EsenzaBrandLogo(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "BOUTIQUE · DRAKO × ESENZA",
+                text = subtitle,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 1.sp),
                 color = MutedGray,
                 maxLines = 1,
@@ -598,11 +653,18 @@ fun HeroSection(
                         ObsidianBg,
                     ),
                 )
-            )
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            ),
     ) {
+        TopBusinessBackdrop(
+            company = EcosystemCompany.ALL,
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopCenter),
+        )
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(
@@ -981,6 +1043,7 @@ fun ProductCard(
             ) {
                 ProductArtwork(
                     product = product,
+                    overrideImageUri = activeOption?.imageUri.orEmpty(),
                     modifier = Modifier.matchParentSize(),
                 )
 
@@ -1122,6 +1185,17 @@ fun ProductCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+
+                if (product.exactMeasures.isNotBlank()) {
+                    Text(
+                        text = product.exactMeasures,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.2.sp),
+                        color = SoftWhite.copy(alpha = 0.88f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 1.dp),
+                    )
+                }
 
                 val displayPrice = activeOption?.priceCop ?: product.basePriceCop
                 val pricePrefix = if (product.sizes.isNotEmpty() && selectedSizeIdx == 0) "Desde " else ""
